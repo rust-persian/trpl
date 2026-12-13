@@ -1,0 +1,5 @@
+procs:
+  web:
+    shell: "bacon web"
+  db:
+    shell: "docker compose logs -f db"
