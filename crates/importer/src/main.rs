@@ -6,5 +6,12 @@ fn main() -> anyhow::Result<()> {
     )?;
     println!("upstream commit: {sha}");
 
+    let book = std::path::Path::new("upstream/book");
+    let out = std::path::Path::new("upstream/build");
+
+    importer::mdbook::build(book, out)?;
+    let chapters = importer::mdbook::read_chapters(book, out)?;
+    println!("chapters: {}", chapters.len());
+
     Ok(())
 }
