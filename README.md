@@ -9,9 +9,13 @@
 - just
 - bacon
 - mprocs
+- mdbook
 
 ```bash
 cargo install --locked just bacon mprocs
+```
+```bash
+cargo install mdbook --locked --version 0.5.1
 ```
 
 ## اجرا
