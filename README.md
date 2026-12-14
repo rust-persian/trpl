@@ -10,12 +10,16 @@
 - bacon
 - mprocs
 - mdbook
+- sea-orm-cli: `v2.0`
 
 ```bash
 cargo install --locked just bacon mprocs
 ```
 ```bash
 cargo install mdbook --locked --version 0.5.1
+```
+```bash
+cargo install sea-orm-cli@^2.0
 ```
 
 ## اجرا
