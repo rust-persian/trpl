@@ -13,5 +13,9 @@ check:
     cargo fmt --all
     cargo clippy --workspace --all-targets -- -D warnings
 
+import:
+    docker compose up -d --wait
+    cargo run -p importer
+
 stop:
     docker compose down
