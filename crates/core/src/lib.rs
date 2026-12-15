@@ -12,6 +12,19 @@ pub enum BlockKind {
     Other,
 }
 
+impl BlockKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Heading => "heading",
+            Self::Paragraph => "paragraph",
+            Self::Code => "code",
+            Self::Quote => "quote",
+            Self::Html => "html",
+            Self::Other => "other",
+        }
+    }
+}
+
 pub struct Block {
     position: usize,
     kind: BlockKind,
@@ -89,6 +102,25 @@ pub fn split_blocks(markdown: &str) -> Vec<Block> {
     }
 
     blocks
+}
+
+/// Returns the reference link definitions of a chapter, in source order.
+pub fn link_definitions(markdown: &str) -> String {
+    let parser = Parser::new(markdown);
+
+    let mut spans: Vec<_> = parser
+        .reference_definitions()
+        .iter()
+        .map(|(_, def)| def.span.clone())
+        .collect();
+
+    spans.sort_by_key(|span| span.start);
+
+    spans
+        .into_iter()
+        .map(|s| markdown[s].trim_end())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Returns the hex SHA-256 of a block. Whitespace differences
