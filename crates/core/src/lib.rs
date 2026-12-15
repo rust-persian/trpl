@@ -9,6 +9,8 @@ pub enum BlockKind {
     Code,
     Quote,
     Html,
+    List,
+    Table,
     Other,
 }
 
@@ -20,6 +22,8 @@ impl BlockKind {
             Self::Code => "code",
             Self::Quote => "quote",
             Self::Html => "html",
+            Self::List => "list",
+            Self::Table => "table",
             Self::Other => "other",
         }
     }
@@ -77,6 +81,8 @@ pub fn split_blocks(markdown: &str) -> Vec<Block> {
                         Tag::Heading { .. } => BlockKind::Heading,
                         Tag::CodeBlock(_) => BlockKind::Code,
                         Tag::BlockQuote(_) => BlockKind::Quote,
+                        Tag::List(_) => BlockKind::List,
+                        Tag::Table(_) => BlockKind::Table,
                         Tag::HtmlBlock => BlockKind::Html,
                         _ => BlockKind::Other,
                     }
