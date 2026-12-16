@@ -14,31 +14,110 @@
     font-display: swap;
 }
 
+/* ---------- توکن‌های رنگ: پیش‌فرض روشن ---------- */
 :root {
-    --bg: #fff;
-    --text: #1f2328;
-    --code-bg: #f6f8fa;
-    --muted: #6e7781;
-    --note: #fff8c5;
     color-scheme: light dark;
+
+    --background: #ffffff;
+    --surface: #f6f8fa;
+    --surface-2: #eef1f5;
+    --border: #d0d7de;
+    --border-strong: #afb8c1;
+
+    --foreground: #1f2328;
+    --muted: #59636e;
+
+    --accent: #0969da;
+    --accent-2: #8250df;
+    --success: #1a7f37;
+    --warning: #9a6700;
+    --danger: #cf222e;
+
+    /* بلوک کد در هر دو تم تیره می‌ماند (مثل ادیتور) */
+    --code-bg: #1e1f22;
+    --code-head: #2b2d30;
+    --code-fg: #bcbec4;
+    --code-border: #393b40;
+    --code-muted: #7a7e85;
+
+    --font-sans: "IRANSansX", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas,
+    "IRANSansX", monospace;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: #0d1117;
-        --text: #e6edf3;
-        --code-bg: #161b22;
+        --background: #0d1117;
+        --surface: #161b22;
+        --surface-2: #1c2128;
+        --border: #3d444d;
+        --border-strong: #4b535d;
+
+        --foreground: #e6edf3;
         --muted: #8b949e;
-        --note: #3d3200;
+
+        --accent: #58a6ff;
+        --accent-2: #a371f7;
+        --success: #3fb950;
+        --warning: #d29922;
+        --danger: #f85149;
     }
+}
+
+/* ---------- پایه ---------- */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "IRANSansX", system-ui, sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), sans-serif;
+    font-feature-settings: "ss04" 1;
     line-height: 1.9;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+a {
+    color: var(--accent);
+}
+
+img {
+    max-width: 100%;
+}
+
+/* ---------- هدر و چیدمان ---------- */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--background) 85%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+}
+
+.site-header a {
+    font-weight: 700;
+    color: var(--foreground);
+    text-decoration: none;
 }
 
 .container {
@@ -47,79 +126,194 @@ body {
     padding: 1rem 1.5rem;
 }
 
-pre {
-    direction: ltr;
-    text-align: left;
-    overflow-x: auto;
-    padding: 1rem;
-    background: var(--code-bg);
-    border-radius: 8px;
-}
-
-code {
-    direction: ltr;
-    unicode-bidi: isolate;
-}
-
-img {
-    max-width: 100%;
+main > h1 {
+    margin: 1rem 0 0.25rem;
+    font-size: 2rem;
+    line-height: 1.5;
 }
 
 .meta {
+    margin: 0;
     color: var(--muted);
 }
 
-.untranslated {
+/* ---------- فهرست فصل‌ها ---------- */
+.chapter-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: chapter;
+}
+
+.chapter-list li {
+    counter-increment: chapter;
+}
+
+.chapter-list a {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.6rem 1rem;
+    color: var(--foreground);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.chapter-list a::before {
+    content: counter(chapter, persian);
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 2rem;
+    height: 2rem;
+    padding-inline: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 9999px;
+}
+
+.chapter-list a:hover {
+    background: var(--surface-2);
+    border-color: var(--accent);
+}
+
+/* فصل‌های ترجمه‌نشده کم‌رنگ‌ترند */
+.chapter-list .todo a {
     color: var(--muted);
 }
 
-.badge {
-    display: inline-block;
-    font-size: .75rem;
-    padding: 0 .5rem;
-    border: 1px solid var(--muted);
-    border-radius: 4px;
-    margin-bottom: .25rem;
+.chapter-list .todo a::before {
+    color: var(--muted);
+    background: transparent;
+    border-color: var(--border);
 }
 
-section.note {
-    background: var(--note);
-    padding: .5rem 1rem;
-    border-radius: 8px;
-}
-
+/* ---------- قبلی / بعدی ---------- */
 .pager {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    margin-block: 2rem;
+    margin-block: 2.5rem;
 }
 
-.block-translated {
-    position: relative;
-}
-
-.block-actions {
-    display: flex;
-    gap: .25rem;
-    justify-content: flex-end;
-    margin-bottom: .25rem;
-}
-
-.block-actions .btn-edit,
-.block-actions .btn-delete {
-    cursor: pointer;
-    background: transparent;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    padding: .1rem .4rem;
-    font-size: 1rem;
-    line-height: 1;
-    color: #333;
+.pager a {
+    padding: 0.45rem 1rem;
+    color: var(--foreground);
     text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    transition: border-color 0.2s, color 0.2s;
 }
 
-.block-actions .btn-delete:hover { color: #b00; border-color: #b00; }
-.block-actions .btn-edit:hover   { color: #06c; border-color: #06c; }
+.pager a:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
 
-.inline-form { display: inline; margin: 0; }
+/* اگر فقط «بعدی» باشد، باز هم سمت مخالف قرار بگیرد */
+.pager .next {
+    margin-inline-start: auto;
+}
+
+/* ---------- کد (عمومی؛ بلوک‌های داخل فصل در prose.css کامل‌تر می‌شوند) ---------- */
+code {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--font-mono), sans-serif;
+}
+
+:not(pre) > code {
+    padding: 0.1em 0.4em;
+    font-size: 0.88em;
+    background: var(--surface-2);
+    border-radius: 0.4rem;
+}
+
+pre {
+    direction: ltr;
+    text-align: left;
+    overflow-x: auto;
+    margin: 0 0 1.5rem;
+    padding: 1rem 1.25rem;
+    font-family: var(--font-mono), sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--code-fg);
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 1rem;
+}
+
+pre code {
+    padding: 0;
+    background: none;
+}
+
+/* متن اصلی در فرم ترجمه: بلند است، پس خط بشکند */
+pre.source {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- فرم ترجمه ---------- */
+.source-label {
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+}
+
+.alert {
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+}
+
+.alert.error {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+main > form textarea {
+    display: block;
+    width: 100%;
+    min-height: 14rem;
+    padding: 0.9rem 1.1rem;
+    font: inherit;
+    line-height: 1.95;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    resize: vertical;
+}
+
+main > form textarea:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+main > form button[type="submit"] {
+    margin-top: 1rem;
+    padding: 0.5rem 1.75rem;
+    font: inherit;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    background: var(--accent);
+    border: 0;
+    border-radius: 9999px;
+}
+
+main > form button[type="submit"]:hover {
+    filter: brightness(1.1);
+}

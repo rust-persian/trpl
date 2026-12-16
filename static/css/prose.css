@@ -1,0 +1,512 @@
+/* ===== محتوای فصل ===== */
+
+.prose-content {
+    --lh: 1.95;
+    --soft: color-mix(in srgb, var(--accent) 10%, transparent);
+    --line: color-mix(in srgb, var(--accent) 60%, transparent);
+    --soft-2: color-mix(in srgb, var(--accent-2) 10%, transparent);
+    --line-2: color-mix(in srgb, var(--accent-2) 35%, transparent);
+
+    margin-top: 2rem;
+    font-size: 1.0625rem;
+    line-height: var(--lh);
+    color: color-mix(in srgb, var(--foreground) 88%, transparent);
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+    .prose-content {
+        --lh: 2;
+        font-size: 1.125rem;
+    }
+}
+
+/* حاشیه‌ی پیش‌فرض مرورگر حذف می‌شود؛ فاصله‌ها را خودمان می‌دهیم.
+   :where یعنی اولویت صفر، تا قاعده‌ی فاصله‌ی پایین‌تر بتواند غلبه کند. */
+.prose-content :where(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table, figure, hr) {
+    margin: 0;
+}
+
+/* هر بلوک (div یا عنصر مستقیم) از قبلی 1.5rem فاصله دارد */
+.prose-content > * + * {
+    margin-top: 1.5rem;
+}
+
+.prose-content > :first-child {
+    margin-top: 0;
+}
+
+/* ---------- عنوان‌ها ----------
+   عنوان‌ها همیشه داخل div.block-translated یا div.untranslated هستند،
+   پس فاصله‌ی بالای آن‌ها را روی خود wrapper (با :has) می‌دهیم. */
+.prose-content > :has(> h2, > .badge + h2) { margin-top: 3.25rem; }
+.prose-content > :has(> h3, > .badge + h3) { margin-top: 2.5rem; }
+.prose-content > :has(> h4, > .badge + h4) { margin-top: 2rem; }
+
+/* بلوک بعد از عنوان به آن نزدیک‌تر است */
+.prose-content > :has(> :is(h1, h2, h3, h4), > .badge + :is(h1, h2, h3, h4)) + * {
+    margin-top: 0.9rem;
+}
+
+.prose-content > :first-child {
+    margin-top: 0;
+}
+
+.prose-content :is(h1, h2, h3, h4) {
+    position: relative;
+    color: var(--foreground);
+    font-weight: 700;
+    line-height: 1.7;
+    scroll-margin-top: 5rem; /* هدر sticky روی عنوان نیفتد */
+}
+
+.prose-content h1 {
+    padding-bottom: 0.9rem;
+    font-size: clamp(1.8rem, 1.4rem + 1.6vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.5;
+    border-bottom: 1px solid var(--border);
+}
+
+.prose-content h1::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: -1px;
+    width: 6rem;
+    height: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--accent), var(--accent-2));
+}
+
+/* h2: نوار گرادیانی کنار عنوان */
+.prose-content h2 {
+    padding-inline-start: 1.1rem;
+    font-size: clamp(1.4rem, 1.15rem + 1vw, 1.8rem);
+}
+
+.prose-content h2::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0.3em;
+    bottom: 0.3em;
+    width: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent-2));
+}
+
+/* h3: لوزی کوچک */
+.prose-content h3 {
+    padding-inline-start: 1.5rem;
+    font-size: 1.3rem;
+}
+
+.prose-content h3::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0.2rem;
+    top: calc(0.85em - 0.25rem);
+    width: 0.5rem;
+    height: 0.5rem;
+    rotate: 45deg;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.prose-content h4 {
+    font-size: 1.1rem;
+    color: var(--accent-2);
+}
+
+/* ---------- لینک و متن ---------- */
+.prose-content a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    transition: color 0.2s, text-decoration-color 0.2s;
+}
+
+.prose-content a:hover {
+    text-decoration-color: currentColor;
+}
+
+.prose-content strong {
+    color: var(--foreground);
+    font-weight: 700;
+}
+
+.prose-content del {
+    color: var(--muted);
+}
+
+.prose-content hr {
+    height: 1px;
+    border: 0;
+    background: linear-gradient(to right, transparent, var(--line), transparent);
+}
+
+.prose-content kbd {
+    padding: 0.1em 0.5em;
+    font-family: var(--font-mono), monospace;
+    font-size: 0.85em;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 0.4rem;
+}
+
+/* ---------- لیست‌ها ---------- */
+.prose-content :is(ul, ol) {
+    padding: 0;
+    list-style: none;
+}
+
+.prose-content li {
+    position: relative;
+    padding-inline-start: 1.6rem;
+}
+
+.prose-content li + li {
+    margin-top: 0.5rem;
+}
+
+.prose-content li > :is(ul, ol) {
+    margin-top: 0.5rem;
+}
+
+/* نامرتب: لوزی آبی؛ سطح دوم دایره‌ی بنفش */
+.prose-content ul > li::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0.25rem;
+    top: calc(var(--lh) * 0.5em - 0.2rem);
+    width: 0.4rem;
+    height: 0.4rem;
+    rotate: 45deg;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.prose-content ul ul > li::before {
+    rotate: 0deg;
+    border-radius: 9999px;
+    background: var(--accent-2);
+}
+
+/* مرتب: عدد داخل دایره (فارسی برای متن ترجمه‌شده) */
+.prose-content ol {
+    counter-reset: prose-ol;
+}
+
+.prose-content ol > li {
+    counter-increment: prose-ol;
+    padding-inline-start: 2.6rem;
+}
+
+.prose-content ol > li::before {
+    content: counter(prose-ol, persian);
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(var(--lh) * 0.5em - 0.875rem);
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 9999px;
+}
+
+/* متن انگلیسی (ترجمه‌نشده) عدد لاتین می‌گیرد */
+.prose-content .untranslated ol > li::before {
+    content: counter(prose-ol);
+}
+
+/* ---------- نقل‌قول و کادر نکته ---------- */
+.prose-content blockquote {
+    padding: 1.1rem 1.5rem;
+    color: color-mix(in srgb, var(--foreground) 85%, transparent);
+    background: var(--soft-2);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--accent-2);
+    border-radius: 1rem;
+}
+
+.prose-content blockquote > * + * {
+    margin-top: 0.75rem;
+}
+
+.prose-content section.note {
+    padding: 1rem 1.25rem;
+    background: color-mix(in srgb, var(--warning) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border));
+    border-inline-start: 4px solid var(--warning);
+    border-radius: 1rem;
+}
+
+/* ---------- کد درون‌خطی ---------- */
+.prose-content :not(pre) > code {
+    padding: 0.12em 0.45em;
+    font-size: 0.88em;
+    color: color-mix(in srgb, var(--accent) 80%, var(--foreground));
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+}
+
+/* ---------- بلوک کد ---------- */
+.prose-content pre {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+    margin-bottom: 0;
+    font-size: 0.9rem;
+    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6);
+    transition: border-color 0.3s;
+}
+
+.prose-content pre:hover {
+    border-color: var(--line);
+}
+
+/* سربرگ: نام زبان */
+.prose-content pre::before {
+    content: "Text";
+    display: block;
+    height: 2.5rem;
+    padding-left: 1.25rem;
+    font-family: var(--font-mono), monospace;
+    font-size: 0.75rem;
+    line-height: 2.5rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--code-muted);
+    background: var(--code-head);
+    border-bottom: 1px solid var(--code-border);
+}
+
+.prose-content pre > code {
+    display: block;
+    overflow-x: auto;
+    padding: 1rem 1.25rem 1.1rem;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    font-size: inherit;
+    tab-size: 4;
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-border) transparent;
+}
+
+/* کلاس‌ها مثل language-rust,ignore هستند؛ پس ^= (شروع با) */
+.prose-content pre:has(> code[class^="language-rust"])::before { content: "Rust"; }
+.prose-content pre:has(> code[class^="language-toml"])::before { content: "TOML"; }
+.prose-content pre:has(> code[class^="language-json"])::before { content: "JSON"; }
+.prose-content pre:has(> code[class^="language-sh"])::before,
+.prose-content pre:has(> code[class^="language-bash"])::before,
+.prose-content pre:has(> code[class^="language-console"])::before { content: "Shell"; }
+.prose-content pre:has(> code[class^="language-text"])::before,
+.prose-content pre:has(> code[class^="language-plaintext"])::before { content: "Text"; }
+
+/* برچسب‌های آموزشی کتاب: مثال‌هایی که کامپایل نمی‌شوند یا پنیک می‌کنند */
+.prose-content pre:has(> code[class*="does_not_compile"])::before {
+    content: "Rust · does not compile";
+    color: var(--danger);
+}
+
+.prose-content pre:has(> code[class*="should_panic"])::before {
+    content: "Rust · should panic";
+    color: var(--warning);
+}
+
+/* دکمه‌ی کپی (با code-copy.js ساخته می‌شود) */
+.prose-content .code-copy {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.6rem;
+    height: 1.75rem;
+    padding: 0 0.7rem;
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--code-muted);
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+
+.prose-content .code-copy:hover {
+    color: var(--code-fg);
+    background: var(--code-bg);
+    border-color: var(--code-border);
+}
+
+/* اسم فایل و کپشن لیستینگ‌ها (اگر خروجی mdbook این کلاس‌ها را داشته باشد) */
+.prose-content .filename,
+.prose-content .caption {
+    font-family: var(--font-mono), monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.prose-content > :has(.filename, .caption) + * {
+    margin-top: 0.5rem;
+}
+
+/* ---------- جدول ---------- */
+.prose-content table {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.95em;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    scrollbar-width: thin;
+}
+
+.prose-content th,
+.prose-content td {
+    padding: 0.7rem 1.1rem;
+    line-height: 1.8;
+    text-align: start;
+    border-bottom: 1px solid var(--border);
+}
+
+.prose-content th + th,
+.prose-content td + td {
+    border-inline-start: 1px solid var(--border);
+}
+
+.prose-content th {
+    white-space: nowrap;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--soft);
+    border-bottom-color: var(--line);
+}
+
+.prose-content tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.prose-content tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+
+.prose-content tbody tr:hover {
+    background: var(--surface-2);
+}
+
+/* ---------- تصویر ----------
+   دیاگرام‌های کتاب SVG شفاف با خط سیاه‌اند؛ زمینه‌ی سفید لازم دارند. */
+.prose-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    padding: 0.75rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+}
+
+/* ====== رابط ترجمه (نشان، ویرایش، حذف) ====== */
+
+.prose-content .block-translated {
+    position: relative;
+}
+
+/* دکمه‌ها روی گوشه‌ی بلوک شناورند و فقط با hover دیده می‌شوند */
+.prose-content .block-actions {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    gap: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.prose-content .block-translated:hover .block-actions,
+.prose-content .block-actions:focus-within {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .prose-content .block-actions {
+        opacity: 0.7;
+    }
+}
+
+.prose-content .block-actions .btn-edit,
+.prose-content .block-actions .btn-delete {
+    padding: 0.1rem 0.45rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--muted);
+    text-decoration: none;
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+}
+
+.prose-content .block-actions .btn-edit:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.prose-content .block-actions .btn-delete:hover {
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.prose-content .inline-form {
+    display: inline;
+    margin: 0;
+}
+
+/* بلوک ترجمه‌نشده: متن انگلیسی کم‌رنگ‌تر با خط‌چین کنار */
+.prose-content .untranslated {
+    padding-inline-start: 1rem;
+    color: color-mix(in srgb, var(--foreground) 70%, transparent);
+    border-inline-start: 2px dashed var(--border-strong);
+}
+
+.prose-content .untranslated :is(h1, h2, h3, h4, strong) {
+    color: inherit;
+}
+
+.prose-content .badge {
+    display: inline-block;
+    margin-bottom: 0.35rem;
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+    line-height: 1.9;
+    color: var(--warning);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+    border-radius: 9999px;
+}
+
+.prose-content a.badge:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}

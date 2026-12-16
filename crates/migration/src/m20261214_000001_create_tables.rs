@@ -14,14 +14,16 @@ impl MigrationTrait for Migration {
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(
-                Table::drop()
-                    .table("translations")
-                    .table("blocks")
-                    .table("chapters")
-                    .table("versions")
-                    .to_owned(),
-            )
+            .drop_table(Table::drop().table("translations").to_owned())
+            .await?;
+        manager
+            .drop_table(Table::drop().table("blocks").to_owned())
+            .await?;
+        manager
+            .drop_table(Table::drop().table("chapters").to_owned())
+            .await?;
+        manager
+            .drop_table(Table::drop().table("versions").to_owned())
             .await
     }
 }

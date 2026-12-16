@@ -29,6 +29,7 @@ fn layout(title: &str, content: Markup) -> Markup {
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
                 link rel="stylesheet" href="/static/css/app.css";
+                link rel="stylesheet" href="/static/css/prose.css";
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"
@@ -41,10 +42,13 @@ fn layout(title: &str, content: Markup) -> Markup {
                     as="font"
                     type="font/woff2"
                     crossorigin="anonymous";
+                script src="/static/js/code-copy.js" defer {}
             }
             body {
-                header class="container" {
-                    a href="/" { "کتاب Rust به فارسی" }
+                header class="site-header" {
+                    div class="container" {
+                        a href="/" { "کتاب Rust به فارسی" }
+                    }
                 }
                 main class="container" { (content) }
             }
@@ -58,11 +62,15 @@ pub fn index(commit_sha: &str, items: &[IndexItem]) -> Markup {
         html! {
             h1 { "کتاب Rust به فارسی" }
             p class="meta" { "همگام با کامیت " code { (&commit_sha[..7]) } }
-            ol {
+            ol class="chapter-list" {
                 @for item in items {
-                    li {
-                        a href=(item.href) lang=(if item.translated { "fa" } else { "en" })
-                          dir=(if item.translated { "rtl" } else { "ltr" }) { (item.title) }
+                    li class=(if item.translated { "done" } else { "todo" }) {
+                        a href=(item.href) {
+                            span lang=(if item.translated { "fa" } else { "en" })
+                                 dir=(if item.translated { "rtl" } else { "ltr" }) {
+                                (item.title)
+                            }
+                        }
                     }
                 }
             }
@@ -80,7 +88,7 @@ pub fn chapter(
     layout(
         title,
         html! {
-            article {
+            article class="prose-content" {
                 @for block in blocks {
                     @if block.html.is_empty() {
                     } @else if block.translated {
@@ -130,10 +138,14 @@ pub fn chapter(
             }
             nav class="pager" {
                 @if let Some(link) = previous {
-                    a href=(link.href) { "← " (link.title) }
+                    a class="prev" href=(link.href) {
+                        "→ " bdi dir="ltr" { (link.title) }
+                    }
                 }
                 @if let Some(link) = next {
-                    a href=(link.href) { (link.title) " →" }
+                    a class="next" href=(link.href) {
+                        bdi dir="ltr" { (link.title) } " ←"
+                    }
                 }
             }
         },
