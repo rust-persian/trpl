@@ -97,3 +97,33 @@ pub async fn insert_translation(
     };
     Ok(model.insert(db).await?)
 }
+
+/// Updates the body of an existing translation.
+/// Returns `Ok(None)` if no translation with this hash exists.
+pub async fn update_translation(
+    db: &DatabaseConnection,
+    hash: &str,
+    body: String,
+) -> Result<Option<translations::Model>> {
+    let existing = translations::Entity::find()
+        .filter(translations::Column::Hash.eq(hash))
+        .one(db)
+        .await?;
+
+    let Some(model) = existing else {
+        return Ok(None);
+    };
+
+    let mut active: translations::ActiveModel = model.into();
+    active.body = Set(body);
+    Ok(Some(active.update(db).await?))
+}
+
+/// Deletes the translation for `hash`. Returns the number of affected rows.
+pub async fn delete_translation(db: &DatabaseConnection, hash: &str) -> Result<u64> {
+    let result = translations::Entity::delete_many()
+        .filter(translations::Column::Hash.eq(hash))
+        .exec(db)
+        .await?;
+    Ok(result.rows_affected)
+}
