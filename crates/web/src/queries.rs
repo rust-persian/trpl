@@ -1,0 +1,65 @@
+use anyhow::Result;
+use entity::{blocks, chapters, translations, versions};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
+use std::collections::HashMap;
+
+pub async fn latest_version(db: &DatabaseConnection) -> Result<Option<versions::Model>> {
+    let version = versions::Entity::find().order_by_id_desc().one(db).await?;
+
+    Ok(version)
+}
+
+pub async fn chapters_of(db: &DatabaseConnection, version_id: i32) -> Result<Vec<chapters::Model>> {
+    let chapters = chapters::Entity::find()
+        .filter(chapters::Column::VersionId.eq(version_id))
+        .order_by_asc(chapters::Column::Position)
+        .all(db)
+        .await?;
+
+    Ok(chapters)
+}
+
+pub async fn blocks_of(db: &DatabaseConnection, chapter_id: i32) -> Result<Vec<blocks::Model>> {
+    let blocks = blocks::Entity::find()
+        .filter(blocks::Column::ChapterId.eq(chapter_id))
+        .order_by_asc(blocks::Column::Position)
+        .all(db)
+        .await?;
+
+    Ok(blocks)
+}
+
+/// Returns `hash -> Persian body` for every hash that has a translation.
+pub async fn translations_for(
+    db: &DatabaseConnection,
+    hashes: Vec<String>,
+) -> Result<HashMap<String, String>> {
+    let rows = translations::Entity::find()
+        .filter(translations::Column::Hash.is_in(hashes))
+        .all(db)
+        .await?;
+
+    Ok(rows.into_iter().map(|row| (row.hash, row.body)).collect())
+}
+
+/// Returns the first heading block of every chapter, by chapter id.
+pub async fn first_headings(
+    db: &DatabaseConnection,
+    chapter_ids: Vec<i32>,
+) -> Result<HashMap<i32, blocks::Model>> {
+    let headings = blocks::Entity::find()
+        .filter(blocks::Column::ChapterId.is_in(chapter_ids))
+        .filter(blocks::Column::Kind.eq("heading"))
+        .order_by_asc(blocks::Column::ChapterId)
+        .order_by_asc(blocks::Column::Position)
+        .all(db)
+        .await?;
+
+    let mut first = HashMap::new();
+
+    for heading in headings {
+        first.entry(heading.chapter_id).or_insert(heading);
+    }
+
+    Ok(first)
+}

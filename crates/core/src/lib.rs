@@ -1,4 +1,4 @@
-use pulldown_cmark::{Event, Options, Parser, Tag};
+use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd, html};
 use sha2::{Digest, Sha256};
 use std::ops::Range;
 
@@ -155,4 +155,111 @@ fn push_block(blocks: &mut Vec<Block>, kind: BlockKind, source: &str) {
     let hash = hash_source(&kind, source);
 
     blocks.push(Block::new(blocks.len(), kind, source, &hash));
+}
+
+/// Renders one block to HTML. `link_defs` are the chapter's reference
+/// link definitions, so `[text][label]` links keep working.
+pub fn render_html(kind: &BlockKind, source: &str, link_defs: &str) -> String {
+    if let BlockKind::Html = kind {
+        // Comments are notes for the book's authors, not content.
+        return if source.trim_start().starts_with("<!--") {
+            String::new()
+        } else {
+            source.to_string()
+        };
+    }
+
+    let full = format!("{source}\n\n{link_defs}");
+    let events = prepare_events(Parser::new_ext(&full, Options::ENABLE_TABLES).collect());
+
+    let mut html_buf = String::new();
+    html::push_html(&mut html_buf, events.into_iter());
+
+    html_buf
+}
+
+/// Adds heading ids and removes hidden (`# `) lines from Rust code.
+fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
+    let mut out = Vec::with_capacity(events.len());
+    let mut in_rust = false;
+
+    for (i, event) in events.iter().enumerate() {
+        match event {
+            Event::Start(Tag::Heading {
+                level,
+                id: None,
+                classes,
+                attrs,
+            }) => {
+                let mut text = String::new();
+
+                for next in &events[i + 1..] {
+                    match next {
+                        Event::End(TagEnd::Heading(_)) => break,
+                        Event::Text(t) | Event::Code(t) => text.push_str(t),
+                        _ => {}
+                    }
+                }
+
+                out.push(Event::Start(Tag::Heading {
+                    level: *level,
+                    id: Some(slugify(&text).into()),
+                    classes: classes.clone(),
+                    attrs: attrs.clone(),
+                }));
+            }
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(lang))) => {
+                in_rust = lang.split(',').any(|p| p.trim() == "rust");
+
+                out.push(event.clone());
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                in_rust = false;
+
+                out.push(event.clone());
+            }
+            Event::Text(t) if in_rust => {
+                let visible = strip_hidden_lines(t);
+
+                if !visible.is_empty() {
+                    out.push(Event::Text(visible.into()));
+                }
+            }
+            _ => out.push(event.clone()),
+        }
+    }
+
+    out
+}
+
+fn slugify(text: &str) -> String {
+    let mut slug = String::new();
+
+    for c in text.trim().chars() {
+        if c.is_whitespace() {
+            slug.push('-');
+        } else if c.is_alphanumeric() || c == '_' || c == '-' {
+            slug.extend(c.to_lowercase());
+        }
+    }
+
+    slug
+}
+
+/// Rustdoc rules: `# code` is hidden, `## code` shows as `# code`.
+fn strip_hidden_lines(text: &str) -> String {
+    text.split_inclusive('\n')
+        .filter_map(|line| {
+            let indent = line.len() - line.trim_start().len();
+            let body = &line[indent..];
+
+            if body.trim_end() == "#" || body.starts_with("# ") {
+                None
+            } else if body.starts_with("##") {
+                Some(format!("{}{}", &line[..indent], &body[1..]))
+            } else {
+                Some(line.to_string())
+            }
+        })
+        .collect()
 }
