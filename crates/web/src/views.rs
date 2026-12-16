@@ -29,6 +29,18 @@ fn layout(title: &str, content: Markup) -> Markup {
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
                 link rel="stylesheet" href="/static/css/app.css";
+                link
+                    rel="preload"
+                    href="/static/fonts/IRANSansX-Regular.woff2"
+                    as="font"
+                    type="font/woff2"
+                    crossorigin="anonymous";
+                link
+                    rel="preload"
+                    href="/static/fonts/IRANSansX-Bold.woff2"
+                    as="font"
+                    type="font/woff2"
+                    crossorigin="anonymous";
             }
             body {
                 header class="container" {
