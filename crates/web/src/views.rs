@@ -43,6 +43,7 @@ fn layout(title: &str, content: Markup) -> Markup {
                     type="font/woff2"
                     crossorigin="anonymous";
                 script src="/static/js/code-copy.js" defer {}
+                script src="/static/js/callouts.js" defer {}
             }
             body {
                 header class="site-header" {

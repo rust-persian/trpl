@@ -243,12 +243,89 @@
     margin-top: 0.75rem;
 }
 
-.prose-content section.note {
-    padding: 1rem 1.25rem;
-    background: color-mix(in srgb, var(--warning) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border));
-    border-inline-start: 4px solid var(--warning);
+/* ---------- کادر نکته / هشدار ----------
+   section.note: خروجی خودکار کتاب برای Note
+   blockquote.callout-*: با callouts.js روی نقل‌قول‌های «Warning:» و مانند آن گذاشته می‌شود */
+.prose-content :is(section.note, blockquote.callout) {
+    --c: var(--accent);
+    --label: "نکته";
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+
+    position: relative;
+    padding: 1.25rem 1.5rem;
+    padding-inline-start: 3.5rem;
+    color: color-mix(in srgb, var(--foreground) 90%, transparent);
+    background:
+            linear-gradient(to left, color-mix(in srgb, var(--c) 10%, transparent), transparent 75%),
+            var(--surface);
+    border: 1px solid color-mix(in srgb, var(--c) 28%, var(--border));
+    border-inline-start: 4px solid var(--c);
     border-radius: 1rem;
+}
+
+/* آیکن: با mask ساخته می‌شود تا رنگش از --c بیاید */
+.prose-content :is(section.note, blockquote.callout)::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 1.1rem;
+    top: 1.5rem;
+    width: 1.4rem;
+    height: 1.4rem;
+    background: var(--c);
+    -webkit-mask-image: var(--icon);
+    mask-image: var(--icon);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+/* برچسب گرد روی لبه‌ی بالای کادر */
+.prose-content :is(section.note, blockquote.callout)::after {
+    content: var(--label);
+    position: absolute;
+    inset-inline-end: 1rem;
+    top: -0.85rem;
+    padding: 0 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.7rem;
+    color: var(--c);
+    background: var(--background);
+    border: 1px solid color-mix(in srgb, var(--c) 40%, var(--border));
+    border-radius: 9999px;
+}
+
+/* فاصله‌ی بین بلوک‌های داخل کادر */
+.prose-content :is(section.note, blockquote.callout) > :first-child {
+    margin-top: 0;
+}
+
+.prose-content :is(section.note, blockquote.callout) > * + * {
+    margin-top: 0.75rem;
+}
+
+/* داخل کادر، خط‌چین بلوک‌های ترجمه‌نشده لازم نیست */
+.prose-content section.note .untranslated {
+    padding-inline-start: 0;
+    color: inherit;
+    border-inline-start: 0;
+}
+
+/* هشدار */
+.prose-content blockquote.callout-warning {
+    --c: var(--warning);
+    --label: "هشدار";
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+/* احتیاط / مهم */
+.prose-content blockquote.callout-danger {
+    --c: var(--danger);
+    --label: "احتیاط";
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16h.01'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/%3E%3C/svg%3E");
 }
 
 /* ---------- کد درون‌خطی ---------- */
@@ -507,6 +584,21 @@
 }
 
 .prose-content a.badge:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* داخل کادر نکته، نشان «ترجمه نشده» سبک‌تر باشد */
+.prose-content section.note .badge {
+    margin-bottom: 0.25rem;
+    font-size: 0.7rem;
+    line-height: 1.7;
+    color: var(--muted);
+    background: transparent;
+    border-color: var(--border);
+}
+
+.prose-content section.note a.badge:hover {
     color: var(--accent);
     border-color: var(--accent);
 }
