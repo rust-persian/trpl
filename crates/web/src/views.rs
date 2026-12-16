@@ -45,7 +45,7 @@ pub fn index(commit_sha: &str, items: &[IndexItem]) -> Markup {
         "کتاب Rust به فارسی",
         html! {
             h1 { "کتاب Rust به فارسی" }
-            p class="meta" { "همگام با commit " code { (&commit_sha[..7]) } }
+            p class="meta" { "همگام با کامیت " code { (&commit_sha[..7]) } }
             ol {
                 @for item in items {
                     li {

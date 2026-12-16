@@ -69,6 +69,7 @@ pub fn split_blocks(markdown: &str) -> Vec<Block> {
     let mut depth: usize = 0;
     let mut start_range: Option<Range<usize>> = None;
     let mut current_kind = BlockKind::Other;
+    let mut paragraph_has_text = false;
 
     let parser = Parser::new_ext(markdown, Options::ENABLE_TABLES);
     for (event, range) in parser.into_offset_iter() {
@@ -85,9 +86,18 @@ pub fn split_blocks(markdown: &str) -> Vec<Block> {
                         Tag::Table(_) => BlockKind::Table,
                         Tag::HtmlBlock => BlockKind::Html,
                         _ => BlockKind::Other,
-                    }
+                    };
+                    paragraph_has_text = false;
                 }
                 depth += 1;
+            }
+            Event::Text(t)
+                if matches!(current_kind, BlockKind::Paragraph) && !t.trim().is_empty() =>
+            {
+                paragraph_has_text = true;
+            }
+            Event::Code(_) if matches!(current_kind, BlockKind::Paragraph) => {
+                paragraph_has_text = true;
             }
             Event::End(_) => {
                 depth = depth.saturating_sub(1);
@@ -95,7 +105,13 @@ pub fn split_blocks(markdown: &str) -> Vec<Block> {
                     && let Some(s) = start_range.take()
                 {
                     let source = &markdown[s];
-                    push_block(&mut blocks, current_kind, source);
+                    let kind =
+                        if matches!(current_kind, BlockKind::Paragraph) && !paragraph_has_text {
+                            BlockKind::Html
+                        } else {
+                            current_kind
+                        };
+                    push_block(&mut blocks, kind, source);
                 }
             }
             Event::Rule if depth == 0 => {
