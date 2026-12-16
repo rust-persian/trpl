@@ -3151,8 +3151,14 @@ dependencies = [
 name = "web"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "axum",
+ "book-core",
+ "dotenvy",
+ "entity",
  "maud",
+ "sea-orm",
+ "thiserror",
  "tokio",
  "tower",
  "tower-http",
