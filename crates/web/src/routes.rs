@@ -110,7 +110,8 @@ async fn chapter(
                 translated: translation.is_some(),
                 translatable: matches!(
                     kind,
-                    BlockKind::Heading | BlockKind::Paragraph | BlockKind::Quote
+                    BlockKind::Heading | BlockKind::Paragraph | BlockKind::Quote |
+                    BlockKind::List | BlockKind::Table
                 ),
             }
         })
