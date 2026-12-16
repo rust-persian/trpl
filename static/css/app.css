@@ -78,3 +78,32 @@ section.note {
     gap: 1rem;
     margin-block: 2rem;
 }
+
+.block-translated {
+    position: relative;
+}
+
+.block-actions {
+    display: flex;
+    gap: .25rem;
+    justify-content: flex-end;
+    margin-bottom: .25rem;
+}
+
+.block-actions .btn-edit,
+.block-actions .btn-delete {
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: .1rem .4rem;
+    font-size: 1rem;
+    line-height: 1;
+    color: #333;
+    text-decoration: none;
+}
+
+.block-actions .btn-delete:hover { color: #b00; border-color: #b00; }
+.block-actions .btn-edit:hover   { color: #06c; border-color: #06c; }
+
+.inline-form { display: inline; margin: 0; }

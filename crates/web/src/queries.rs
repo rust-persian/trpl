@@ -1,6 +1,8 @@
 use anyhow::Result;
 use entity::{blocks, chapters, translations, versions};
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+};
 use std::collections::HashMap;
 
 pub async fn latest_version(db: &DatabaseConnection) -> Result<Option<versions::Model>> {
@@ -62,4 +64,66 @@ pub async fn first_headings(
     }
 
     Ok(first)
+}
+
+pub async fn block_by_hash(db: &DatabaseConnection, hash: &str) -> Result<Option<blocks::Model>> {
+    let block = blocks::Entity::find()
+        .filter(blocks::Column::Hash.eq(hash))
+        .one(db)
+        .await?;
+    Ok(block)
+}
+
+pub async fn translation_by_hash(
+    db: &DatabaseConnection,
+    hash: &str,
+) -> Result<Option<translations::Model>> {
+    let row = translations::Entity::find()
+        .filter(translations::Column::Hash.eq(hash))
+        .one(db)
+        .await?;
+    Ok(row)
+}
+
+pub async fn insert_translation(
+    db: &DatabaseConnection,
+    hash: String,
+    body: String,
+) -> Result<translations::Model> {
+    let model = translations::ActiveModel {
+        hash: Set(hash),
+        body: Set(body),
+        ..Default::default()
+    };
+    Ok(model.insert(db).await?)
+}
+
+/// Updates the body of an existing translation.
+/// Returns `Ok(None)` if no translation with this hash exists.
+pub async fn update_translation(
+    db: &DatabaseConnection,
+    hash: &str,
+    body: String,
+) -> Result<Option<translations::Model>> {
+    let existing = translations::Entity::find()
+        .filter(translations::Column::Hash.eq(hash))
+        .one(db)
+        .await?;
+
+    let Some(model) = existing else {
+        return Ok(None);
+    };
+
+    let mut active: translations::ActiveModel = model.into();
+    active.body = Set(body);
+    Ok(Some(active.update(db).await?))
+}
+
+/// Deletes the translation for `hash`. Returns the number of affected rows.
+pub async fn delete_translation(db: &DatabaseConnection, hash: &str) -> Result<u64> {
+    let result = translations::Entity::delete_many()
+        .filter(translations::Column::Hash.eq(hash))
+        .exec(db)
+        .await?;
+    Ok(result.rows_affected)
 }

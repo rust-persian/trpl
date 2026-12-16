@@ -10,6 +10,9 @@ pub struct RenderedBlock {
     pub html: String,
     pub translated: bool,
     pub translatable: bool,
+    pub translate_href: Option<String>,
+    pub edit_href: Option<String>,
+    pub delete_hash: Option<String>,
 }
 
 pub struct NavLink {
@@ -42,7 +45,7 @@ pub fn index(commit_sha: &str, items: &[IndexItem]) -> Markup {
         "کتاب Rust به فارسی",
         html! {
             h1 { "کتاب Rust به فارسی" }
-            p class="meta" { "همگام با commit " code { (&commit_sha[..7]) } }
+            p class="meta" { "همگام با کامیت " code { (&commit_sha[..7]) } }
             ol {
                 @for item in items {
                     li {
@@ -60,6 +63,7 @@ pub fn chapter(
     blocks: &[RenderedBlock],
     previous: Option<NavLink>,
     next: Option<NavLink>,
+    back: &str,
 ) -> Markup {
     layout(
         title,
@@ -68,10 +72,43 @@ pub fn chapter(
                 @for block in blocks {
                     @if block.html.is_empty() {
                     } @else if block.translated {
-                        div class="fa" dir="rtl" lang="fa" { (PreEscaped(&block.html)) }
+                        div class="fa block-translated" dir="rtl" lang="fa" {
+                            @if block.translatable {
+                                div class="block-actions" {
+                                    @if let Some(href) = &block.edit_href {
+                                        a class="btn-edit"
+                                          href=(href)
+                                          title="ویرایش ترجمه"
+                                          dir="rtl" lang="fa" { "✎" }
+                                    }
+                                    @if let Some(hash) = &block.delete_hash {
+                                        form method="post"
+                                             action="/book/translate/delete"
+                                             class="inline-form"
+                                             onsubmit="return confirm('آیا از حذف این ترجمه مطمئن هستید؟');" {
+                                            input type="hidden" name="hash" value=(hash);
+                                            input type="hidden" name="back" value=(back);
+                                            button type="submit"
+                                                   class="btn-delete"
+                                                   title="حذف ترجمه"
+                                                   dir="rtl" lang="fa" { "🗑" }
+                                        }
+                                    }
+                                }
+                            }
+                            (PreEscaped(&block.html))
+                        }
                     } @else if block.translatable {
                         div class="untranslated" dir="ltr" lang="en" {
-                            span class="badge" dir="rtl" lang="fa" { "هنوز ترجمه نشده" }
+                            @if let Some(href) = &block.translate_href {
+                                a class="badge" href=(href) dir="rtl" lang="fa" {
+                                    "هنوز ترجمه نشده"
+                                }
+                            } @else {
+                                span class="badge" dir="rtl" lang="fa" {
+                                    "هنوز ترجمه نشده"
+                                }
+                            }
                             (PreEscaped(&block.html))
                         }
                     } @else {
@@ -87,6 +124,55 @@ pub fn chapter(
                     a href=(link.href) { (link.title) " →" }
                 }
             }
+        },
+    )
+}
+
+#[derive(Clone, Copy)]
+pub enum FormMode {
+    New,
+    Edit,
+}
+
+pub fn translate_form(
+    mode: FormMode,
+    source: &str,
+    body: &str,
+    hash: &str,
+    back: &str,
+    error: Option<&str>,
+) -> Markup {
+    let (page_title, action, button_label) = match mode {
+        FormMode::New => ("ثبت ترجمه", "/book/translate/new", "ثبت"),
+        FormMode::Edit => ("ویرایش ترجمه", "/book/translate/edit", "ذخیره تغییرات"),
+    };
+
+    layout(
+        page_title,
+        html! {
+            @if let Some(err) = error {
+                div class="alert error" { (err) }
+            }
+
+            p class="source-label" { "متن اصلی:" }
+            pre class="source" dir="ltr" lang="en" { (source) }
+
+            form method="post" action=(action) {
+                input type="hidden" name="hash" value=(hash);
+                input type="hidden" name="back" value=(back);
+
+                textarea class="translate-box"
+                         rows="30" cols="80"
+                         autocomplete="off"
+                         name="translate-box"
+                         placeholder="ترجمه فارسی را اینجا بنویسید..." { (body) }
+
+                div {
+                    button type="submit" { (button_label) }
+                }
+            }
+
+            p { a href=(back) { "→ بازگشت به فصل" } }
         },
     )
 }
