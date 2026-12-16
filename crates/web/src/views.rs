@@ -10,6 +10,7 @@ pub struct RenderedBlock {
     pub html: String,
     pub translated: bool,
     pub translatable: bool,
+    pub translate_href: Option<String>,
 }
 
 pub struct NavLink {
@@ -71,7 +72,15 @@ pub fn chapter(
                         div class="fa" dir="rtl" lang="fa" { (PreEscaped(&block.html)) }
                     } @else if block.translatable {
                         div class="untranslated" dir="ltr" lang="en" {
-                            span class="badge" dir="rtl" lang="fa" { "هنوز ترجمه نشده" }
+                            @if let Some(href) = &block.translate_href {
+                                a class="badge" href=(href) dir="rtl" lang="fa" {
+                                    "هنوز ترجمه نشده"
+                                }
+                            } @else {
+                                span class="badge" dir="rtl" lang="fa" {
+                                    "هنوز ترجمه نشده"
+                                }
+                            }
                             (PreEscaped(&block.html))
                         }
                     } @else {
@@ -87,6 +96,37 @@ pub fn chapter(
                     a href=(link.href) { (link.title) " →" }
                 }
             }
+        },
+    )
+}
+
+pub fn translate_form(source: &str, hash: &str, back: &str, error: Option<&str>) -> Markup {
+    layout(
+        "ثبت ترجمه",
+        html! {
+            @if let Some(err) = error {
+                div class="alert error" { (err) }
+            }
+
+            p class="source-label" { "متن اصلی:" }
+            pre class="source" dir="ltr" lang="en" { (source) }
+
+            form method="post" action="/book/translate/new" {
+                input type="hidden" name="hash" value=(hash);
+                input type="hidden" name="back" value=(back);
+
+                textarea class="translate-box"
+                         rows="30" cols="80"
+                         autocomplete="off"
+                         name="translate-box"
+                         placeholder="ترجمه فارسی را اینجا بنویسید..." {}
+
+                div {
+                    button type="submit" { "ثبت" }
+                }
+            }
+
+            p { a href=(back) { "→ بازگشت به فصل" } }
         },
     )
 }
