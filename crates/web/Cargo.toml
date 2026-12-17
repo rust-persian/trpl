@@ -4,16 +4,20 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+ammonia = "4"
 anyhow = "1.0.105"
 axum = "0.8.9"
+base64 = "0.22"
 book-core = { version = "0.1.0", path = "../core" }
 dotenvy = "0.15.7"
 entity = { version = "0.1.0", path = "../entity" }
 maud = { version = "0.27.0", features = ["axum"] }
+moka = { version = "0.12", features = ["future"] }
 sea-orm = { version = "2.0", features = ["sqlx-postgres", "runtime-tokio-rustls"] }
+subtle = "2"
 thiserror = "2.0.21"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net"] }
-tower-http = { version = "0.7.1", features = ["fs", "trace"] }
+tower-http = { version = "0.7.1", features = ["fs", "trace", "compression-gzip", "set-header"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 urlencoding = "2"
