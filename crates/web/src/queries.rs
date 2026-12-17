@@ -1,10 +1,11 @@
 use anyhow::Result;
+use book_core::similarity;
 use entity::{blocks, chapters, translations, versions};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
     QueryOrder, QuerySelect, QueryTrait, Set,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub async fn latest_version(db: &DatabaseConnection) -> Result<Option<versions::Model>> {
     let version = versions::Entity::find().order_by_id_desc().one(db).await?;
@@ -161,4 +162,132 @@ pub async fn progress(db: &DatabaseConnection, version_id: i32) -> Result<(u64, 
         .await?;
 
     Ok((done, total))
+}
+
+/// A translation of an older version of a block, offered as a starting point.
+pub struct Draft {
+    pub old_source: String,
+    pub body: String,
+    pub score: f64,
+}
+
+/// Looks in the older versions of the same chapter for the block whose
+/// text is most similar to `block` and that already has a translation.
+/// Returns `None` if nothing is at least 50% similar.
+pub async fn find_draft(db: &DatabaseConnection, block: &blocks::Model) -> Result<Option<Draft>> {
+    let Some(chapter) = chapters::Entity::find_by_id(block.chapter_id)
+        .one(db)
+        .await?
+    else {
+        return Ok(None);
+    };
+
+    // Blocks that still exist in this chapter are not "old": never offer them.
+    let live: HashSet<String> = blocks_of(db, chapter.id)
+        .await?
+        .into_iter()
+        .map(|b| b.hash)
+        .collect();
+
+    // Same file name and same kind, but from other (older) versions.
+    let candidates = blocks::Entity::find()
+        .inner_join(chapters::Entity)
+        .filter(chapters::Column::FileName.eq(chapter.file_name.as_str()))
+        .filter(chapters::Column::VersionId.ne(chapter.version_id))
+        .filter(blocks::Column::Kind.eq(block.kind.as_str()))
+        .all(db)
+        .await?;
+
+    let hashes: Vec<String> = candidates
+        .iter()
+        .filter(|c| !live.contains(&c.hash))
+        .map(|c| c.hash.clone())
+        .collect();
+
+    if hashes.is_empty() {
+        return Ok(None);
+    }
+
+    let translations = translations_for(db, hashes).await?;
+
+    let mut best: Option<Draft> = None;
+
+    for candidate in candidates {
+        let Some(body) = translations.get(&candidate.hash) else {
+            continue;
+        };
+
+        let score = similarity(&block.source, &candidate.source);
+        if score < 0.5 {
+            continue;
+        }
+
+        if best.as_ref().is_none_or(|b| score > b.score) {
+            best = Some(Draft {
+                old_source: candidate.source,
+                body: body.clone(),
+                score,
+            });
+        }
+    }
+
+    Ok(best)
+}
+
+/// A translation whose block is not in the latest version anymore.
+pub struct Orphan {
+    pub hash: String,
+    pub body: String,
+    /// The English text it was written for (from an older version), if we still have it.
+    pub old_source: Option<String>,
+}
+
+/// Translations whose hash does not appear in any block of the latest version.
+pub async fn orphan_translations(db: &DatabaseConnection) -> Result<Vec<Orphan>> {
+    let Some(version) = latest_version(db).await? else {
+        return Ok(Vec::new());
+    };
+
+    // Subquery: the hashes of all blocks of the latest version.
+    let live = blocks::Entity::find()
+        .select_only()
+        .column(blocks::Column::Hash)
+        .inner_join(chapters::Entity)
+        .filter(chapters::Column::VersionId.eq(version.id))
+        .into_query();
+
+    let rows = translations::Entity::find()
+        .filter(translations::Column::Hash.not_in_subquery(live))
+        .order_by_desc(translations::Column::UpdatedAt)
+        .all(db)
+        .await?;
+
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let hashes: Vec<String> = rows.iter().map(|row| row.hash.clone()).collect();
+
+    // Old versions are never deleted, so the old English text is still there.
+    let old_blocks = blocks::Entity::find()
+        .filter(blocks::Column::Hash.is_in(hashes))
+        .order_by_desc(blocks::Column::Id)
+        .all(db)
+        .await?;
+
+    let mut sources: HashMap<String, String> = HashMap::new();
+    for block in old_blocks {
+        sources.entry(block.hash).or_insert(block.source);
+    }
+
+    let orphans = rows
+        .into_iter()
+        .map(|row| Orphan {
+            old_source: sources.get(&row.hash).cloned(),
+            hash: row.hash,
+            body: row.body,
+        })
+        .collect();
+
+    Ok(orphans)
 }

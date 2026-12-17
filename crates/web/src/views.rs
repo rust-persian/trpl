@@ -1,3 +1,4 @@
+use crate::queries::Orphan;
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 
 const ICON_EDIT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>"#;
@@ -25,6 +26,11 @@ pub struct NavLink {
     pub href: String,
     pub title: String,
     pub translated: bool,
+}
+
+pub struct DraftNote {
+    pub old_source: String,
+    pub percent_label: String,
 }
 
 fn layout(title: &str, content: Markup) -> Markup {
@@ -211,6 +217,7 @@ pub fn translate_form(
     hash: &str,
     back: &str,
     error: Option<&str>,
+    draft: Option<DraftNote>,
 ) -> Markup {
     let (page_title, action, button_label) = match mode {
         FormMode::New => ("ثبت ترجمه", "/book/translate/new", "ثبت"),
@@ -222,6 +229,18 @@ pub fn translate_form(
         html! {
             @if let Some(err) = error {
                 div class="alert error" { (err) }
+            }
+
+            @if let Some(note) = &draft {
+                div class="alert warning" {
+                    "متن اصلی این بخش نسبت به نسخه‌ی قبل تغییر کرده است. "
+                    "ترجمه‌ی نسخه‌ی قبلی (شباهت " (note.percent_label) "٪) "
+                    "به‌عنوان پیش‌نویس در کادر قرار گرفت؛ حتماً آن را بازبینی کنید."
+                }
+                details {
+                    summary { "نمایش متن انگلیسی قدیمی" }
+                    pre class="source" dir="ltr" lang="en" { (note.old_source) }
+                }
             }
 
             p class="source-label" { "متن اصلی:" }
@@ -243,6 +262,44 @@ pub fn translate_form(
             }
 
             p { a href=(back) { "→ بازگشت به فصل" } }
+        },
+    )
+}
+
+pub fn orphans(items: &[Orphan]) -> Markup {
+    layout(
+        "ترجمه‌های یتیم",
+        html! {
+            h1 { "ترجمه‌های یتیم" }
+            p class="meta" {
+                "ترجمه‌هایی که بلوک اصلی‌شان در آخرین نسخه نیست "
+                "(متن اصلی تغییر کرده یا حذف شده)."
+            }
+
+            @if items.is_empty() {
+                p { "ترجمه‌ی یتیمی وجود ندارد." }
+            }
+
+            @for item in items {
+                div class="orphan" {
+                    @if let Some(source) = &item.old_source {
+                        pre class="source" dir="ltr" lang="en" { (source) }
+                    } @else {
+                        p class="meta" { "متن اصلی این ترجمه در دیتابیس پیدا نشد." }
+                    }
+
+                    div class="orphan-body" dir="rtl" lang="fa" { (item.body) }
+
+                    form method="post"
+                         action="/book/translate/orphans/delete"
+                         data-confirm="آیا از حذف این ترجمه مطمئن هستید؟" {
+                        input type="hidden" name="hash" value=(item.hash);
+                        button type="submit" { "حذف" }
+                    }
+                }
+            }
+
+            p { a href="/" { "→ بازگشت به صفحه اول" } }
         },
     )
 }

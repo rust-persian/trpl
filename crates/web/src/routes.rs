@@ -26,7 +26,7 @@ use crate::{
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, FormMode, IndexItem, NavLink, RenderedBlock},
+    views::{self, DraftNote, FormMode, IndexItem, NavLink, RenderedBlock},
 };
 
 const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
@@ -44,6 +44,8 @@ pub fn router(state: AppState) -> Router {
             get(translate_edit_get).post(translate_edit_post),
         )
         .route("/book/translate/delete", post(translate_delete_post))
+        .route("/book/translate/orphans", get(orphans_get))
+        .route("/book/translate/orphans/delete", post(orphans_delete_post))
         .layer(DefaultBodyLimit::max(256 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
         .route_layer(middleware::from_fn_with_state(
@@ -494,13 +496,28 @@ async fn translate_new_get(
 
     let error = query.error.as_deref().map(error_message);
 
+    let draft = queries::find_draft(db, &block).await?;
+    let (body, note) = match &draft {
+        Some(d) => {
+            let percent = (d.score * 100.0).round() as u32;
+            let note = DraftNote {
+                old_source: d.old_source.clone(),
+                percent_label: persian_digits(percent),
+            };
+
+            (d.body.as_str(), Some(note))
+        }
+        None => ("", None),
+    };
+
     Ok(views::translate_form(
         FormMode::New,
         &block.source,
-        "",
+        body,
         &query.hash,
         &back,
         error,
+        note,
     ))
 }
 
@@ -569,6 +586,7 @@ async fn translate_edit_get(
         &query.hash,
         &back,
         error,
+        None,
     ))
 }
 
@@ -615,6 +633,31 @@ async fn translate_delete_post(
     state.pages.invalidate_all();
 
     Ok(Redirect::to(&back).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct OrphanDeleteForm {
+    pub hash: String,
+}
+
+async fn orphans_get(State(state): State<AppState>) -> Result<Markup, AppError> {
+    let orphans = queries::orphan_translations(&state.db).await?;
+
+    Ok(views::orphans(&orphans))
+}
+
+async fn orphans_delete_post(
+    State(state): State<AppState>,
+    Form(form): Form<OrphanDeleteForm>,
+) -> Result<Response, AppError> {
+    let db = &state.db;
+
+    // Safety check: never delete a translation that is still in use.
+    if queries::block_by_hash(db, &form.hash).await?.is_none() {
+        queries::delete_translation(db, &form.hash).await?;
+    }
+
+    Ok(Redirect::to("/book/translate/orphans").into_response())
 }
 
 fn redirect_form_error(mode: &str, hash: &str, back: &str, code: &str) -> Response {
