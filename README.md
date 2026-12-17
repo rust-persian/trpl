@@ -28,6 +28,12 @@ cargo install sea-orm-cli@^2.0
 just dev     # http://localhost:3000
 just check   # قالب‌بندی، لینت و تست
 just stop    # توقف دیتابیس
+
+# restore data:
+docker compose up -d --wait
+just migrate
+just import
+just restore
 ```
 
 ## ساختار

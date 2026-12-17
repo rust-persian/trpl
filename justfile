@@ -19,3 +19,13 @@ import:
 
 stop:
     docker compose down
+
+backup:
+    docker compose up -d --wait
+    mkdir -p backups
+    docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only --table=translations --column-inserts --on-conflict-do-nothing' > backups/translations.sql.tmp
+    mv backups/translations.sql.tmp backups/translations.sql
+
+restore file="backups/translations.sql":
+    docker compose up -d --wait
+    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < {{file}}
