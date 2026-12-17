@@ -11,6 +11,7 @@ pub struct Model {
     #[sea_orm(column_type = "Text")]
     pub body: String,
     pub updated_at: DateTimeWithTimeZone,
+    pub status: String,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

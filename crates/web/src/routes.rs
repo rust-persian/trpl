@@ -44,6 +44,7 @@ pub fn router(state: AppState) -> Router {
             get(translate_edit_get).post(translate_edit_post),
         )
         .route("/book/translate/delete", post(translate_delete_post))
+        .route("/book/translate/status", post(translate_status_post))
         .route("/book/translate/orphans", get(orphans_get))
         .route("/book/translate/orphans/delete", post(orphans_delete_post))
         .layer(DefaultBodyLimit::max(256 * 1024))
@@ -191,7 +192,7 @@ async fn chapter_titles(
             let heading = headings.get(&chapter.id);
             let translation = heading.and_then(|h| translations.get(&h.hash));
             let title = match (translation, heading) {
-                (Some(body), _) => heading_text(body),
+                (Some((body, _status)), _) => heading_text(body),
                 (None, Some(h)) => heading_text(&h.source),
                 (None, None) => chapter.file_name.clone(),
             };
@@ -341,8 +342,10 @@ async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, A
             let translatable = is_translatable(&kind);
 
             let translation = translations.get(&block.hash).filter(|_| translatable);
-            let source = translation.map_or(block.source.as_str(), |body| body.as_str());
+            let source = translation.map_or(block.source.as_str(), |(body, _)| body.as_str());
             let translated = translation.is_some();
+            let reviewed =
+                translation.is_some_and(|(_, status)| status == queries::STATUS_REVIEWED);
 
             let translate_href = if translatable && !translated {
                 Some(format!(
@@ -370,6 +373,12 @@ async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, A
                 None
             };
 
+            let status_hash = if translatable && translated {
+                Some(block.hash.clone())
+            } else {
+                None
+            };
+
             let raw_html = render_html(&kind, source, &current.link_definitions);
             let html = if translated {
                 security::sanitize_html(&raw_html)
@@ -384,6 +393,8 @@ async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, A
                 translate_href,
                 edit_href,
                 delete_hash,
+                reviewed,
+                status_hash,
             }
         })
         .collect();
@@ -441,6 +452,13 @@ pub struct TranslateForm {
 pub struct DeleteForm {
     pub hash: String,
     pub back: String,
+}
+
+#[derive(Deserialize)]
+pub struct StatusForm {
+    pub hash: String,
+    pub back: String,
+    pub status: String,
 }
 
 async fn validate_back(db: &DatabaseConnection, back: &str) -> Result<Option<String>, AppError> {
@@ -630,6 +648,26 @@ async fn translate_delete_post(
         .ok_or(AppError::NotFound)?;
 
     queries::delete_translation(db, &form.hash).await?;
+    state.pages.invalidate_all();
+
+    Ok(Redirect::to(&back).into_response())
+}
+
+async fn translate_status_post(
+    State(state): State<AppState>,
+    Form(form): Form<StatusForm>,
+) -> Result<Response, AppError> {
+    let db = &state.db;
+
+    let back = validate_back(db, &form.back)
+        .await?
+        .ok_or(AppError::NotFound)?;
+
+    if form.status != queries::STATUS_DRAFT && form.status != queries::STATUS_REVIEWED {
+        return Err(AppError::NotFound);
+    }
+
+    queries::set_translation_status(db, &form.hash, &form.status).await?;
     state.pages.invalidate_all();
 
     Ok(Redirect::to(&back).into_response())

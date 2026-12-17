@@ -7,6 +7,9 @@ use sea_orm::{
 };
 use std::collections::{HashMap, HashSet};
 
+pub const STATUS_DRAFT: &str = "draft";
+pub const STATUS_REVIEWED: &str = "reviewed";
+
 pub async fn latest_version(db: &DatabaseConnection) -> Result<Option<versions::Model>> {
     let version = versions::Entity::find().order_by_id_desc().one(db).await?;
 
@@ -33,17 +36,20 @@ pub async fn blocks_of(db: &DatabaseConnection, chapter_id: i32) -> Result<Vec<b
     Ok(blocks)
 }
 
-/// Returns `hash -> Persian body` for every hash that has a translation.
+/// Returns `hash -> (Persian body, status)` for every hash that has a translation.
 pub async fn translations_for(
     db: &DatabaseConnection,
     hashes: Vec<String>,
-) -> Result<HashMap<String, String>> {
+) -> Result<HashMap<String, (String, String)>> {
     let rows = translations::Entity::find()
         .filter(translations::Column::Hash.is_in(hashes))
         .all(db)
         .await?;
 
-    Ok(rows.into_iter().map(|row| (row.hash, row.body)).collect())
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.hash, (row.body, row.status)))
+        .collect())
 }
 
 /// Returns the first heading block of every chapter, by chapter id.
@@ -109,6 +115,7 @@ pub async fn insert_translation(
 }
 
 /// Updates the body of an existing translation.
+/// Editing the text resets the status to draft.
 /// Returns `Ok(None)` if no translation with this hash exists.
 pub async fn update_translation(
     db: &DatabaseConnection,
@@ -126,7 +133,30 @@ pub async fn update_translation(
 
     let mut active: translations::ActiveModel = model.into();
     active.body = Set(body);
+    active.status = Set(STATUS_DRAFT.to_string());
     active.updated_at = Set(chrono::Utc::now().fixed_offset());
+
+    Ok(Some(active.update(db).await?))
+}
+
+/// Sets the status of a translation.
+/// Returns `Ok(None)` if no translation with this hash exists.
+pub async fn set_translation_status(
+    db: &DatabaseConnection,
+    hash: &str,
+    status: &str,
+) -> Result<Option<translations::Model>> {
+    let existing = translations::Entity::find()
+        .filter(translations::Column::Hash.eq(hash))
+        .one(db)
+        .await?;
+
+    let Some(model) = existing else {
+        return Ok(None);
+    };
+
+    let mut active: translations::ActiveModel = model.into();
+    active.status = Set(status.to_string());
 
     Ok(Some(active.update(db).await?))
 }
@@ -213,7 +243,7 @@ pub async fn find_draft(db: &DatabaseConnection, block: &blocks::Model) -> Resul
     let mut best: Option<Draft> = None;
 
     for candidate in candidates {
-        let Some(body) = translations.get(&candidate.hash) else {
+        let Some((body, _status)) = translations.get(&candidate.hash) else {
             continue;
         };
 
@@ -226,6 +256,7 @@ pub async fn find_draft(db: &DatabaseConnection, block: &blocks::Model) -> Resul
             best = Some(Draft {
                 old_source: candidate.source,
                 body: body.clone(),
+
                 score,
             });
         }

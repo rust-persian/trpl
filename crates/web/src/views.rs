@@ -5,6 +5,8 @@ const ICON_EDIT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 
 const ICON_DELETE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>"#;
 
+const ICON_CHECK: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>"#;
+
 pub struct IndexItem {
     pub href: String,
     pub title: String,
@@ -20,6 +22,8 @@ pub struct RenderedBlock {
     pub translate_href: Option<String>,
     pub edit_href: Option<String>,
     pub delete_hash: Option<String>,
+    pub reviewed: bool,
+    pub status_hash: Option<String>,
 }
 
 pub struct NavLink {
@@ -59,6 +63,7 @@ fn layout(title: &str, content: Markup) -> Markup {
                 script src="/static/js/code-copy.js" defer {}
                 script src="/static/js/callouts.js" defer {}
                 script src="/static/js/confirm.js" defer {}
+                script src="/static/js/edit-mode.js" defer {}
             }
             body {
                 header class="site-header" {
@@ -132,9 +137,24 @@ pub fn chapter(
                 @for block in blocks {
                     @if block.html.is_empty() {
                     } @else if block.translated {
-                        div class="fa block-translated" dir="rtl" lang="fa" {
-                            @if block.translatable {
+                        div class=(format!("fa block-translated {}", if block.reviewed { "is-reviewed" } else { "is-draft" })) dir="rtl" lang="fa" {                            @if block.translatable {
                                 div class="block-actions" {
+                                    @if let Some(hash) = &block.status_hash {
+                                        form method="post"
+                                             action="/book/translate/status"
+                                             class="inline-form" {
+                                            input type="hidden" name="hash" value=(hash);
+                                            input type="hidden" name="back" value=(back);
+                                            input type="hidden" name="status"
+                                                  value=(if block.reviewed { "draft" } else { "reviewed" });
+                                            button type="submit"
+                                                   class="btn-status"
+                                                   title=(if block.reviewed { "بازگشت به پیش‌نویس" } else { "تأیید بازبینی" })
+                                                   aria-label=(if block.reviewed { "بازگشت به پیش‌نویس" } else { "تأیید بازبینی" }) {
+                                                (PreEscaped(ICON_CHECK))
+                                            }
+                                        }
+                                    }
                                     @if let Some(href) = &block.edit_href {
                                         a class="btn-edit"
                                           href=(href)
