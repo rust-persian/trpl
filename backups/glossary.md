@@ -1,0 +1,37 @@
+واژه‌نامه‌ اجباری (هر اصطلاح همیشه با همین معادل ترجمه می شود):
+
+- ownership = مالکیت
+- borrowing = قرض‌گیری
+- borrow checker = borrow checker (ترجمه نشود)
+- reference = ارجاع
+- mutable = تغییرپذیر
+- immutable = تغییرناپذیر
+- lifetime = طول عمر (lifetime)
+- trait = trait (ترجمه نشود)
+- crate = crate (ترجمه نشود)
+- package = بسته
+- module = ماژول
+- enum = enum (ترجمه نشود)
+- struct = struct (ترجمه نشود)
+- pattern matching = تطبیق الگو
+- closure = closure (ترجمه نشود)
+- iterator = iterator (ترجمه نشود)
+- smart pointer = اشاره‌گر هوشمند
+- stack = پشته
+- heap = هیپ
+- slice = برش
+- vector = وکتور (vector)
+- string = رشته
+- variable = متغیر
+- shadowing = سایه‌اندازی (shadowing)
+- compiler = کامپایلر
+- panic = panic (ترجمه نشود)
+- error handling = مدیریت خطا
+- generic = جنریک
+- concurrency = همروندی
+- macro = ماکرو
+- cargo = cargo (ترجمه نشود)
+- edition = ویرایش (edition)
+- idioms = اصطلاحات یا الگوهای نگارشی (idioms)
+- community = جامعه‌ی کاربران
+- systems programming = برنامه‌نویسی سیستمی (systems programming)
