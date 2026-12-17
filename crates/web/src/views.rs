@@ -66,7 +66,13 @@ fn layout(title: &str, content: Markup) -> Markup {
     }
 }
 
-pub fn index(commit_sha: &str, committed_at: Option<&str>, items: &[IndexItem]) -> Markup {
+pub fn index(
+    commit_sha: &str,
+    committed_at: Option<&str>,
+    progress_label: &str,
+    percent: u32,
+    items: &[IndexItem],
+) -> Markup {
     layout(
         "کتاب Rust به فارسی",
         html! {
@@ -75,6 +81,12 @@ pub fn index(commit_sha: &str, committed_at: Option<&str>, items: &[IndexItem]) 
                 "همگام با کامیت " code { (&commit_sha[..7]) }
                 @if let Some(date) = committed_at {
                     " " bdi dir="ltr" { "(" (date) ")" }
+                }
+            }
+            div class="progress" {
+                p class="progress-label" { (progress_label) }
+                div class="progress-track" {
+                    div class="progress-bar" style=(format!("width: {percent}%")) {}
                 }
             }
             ol class="chapter-list" {

@@ -384,6 +384,34 @@ main > form button[type="submit"]:hover {
     filter: brightness(1.1);
 }
 
+/* ---------- نوار پیشرفت ترجمه ---------- */
+.progress {
+    margin-top: 1.5rem;
+    padding: 0.9rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+}
+
+.progress-label {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.progress-track {
+    height: 0.6rem;
+    overflow: hidden;
+    background: var(--surface-2);
+    border-radius: 9999px;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(to left, var(--accent), var(--accent-2));
+    border-radius: 9999px;
+}
+
 /* ---------- بدون انیمیشن ----------
    روی دستگاه‌های ضعیف روان‌تر است. این بلوک باید آخر فایل بماند. */
 *,

@@ -1,7 +1,8 @@
 use anyhow::Result;
 use entity::{blocks, chapters, translations, versions};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
+    QueryOrder, QuerySelect, QueryTrait, Set,
 };
 use std::collections::HashMap;
 
@@ -66,11 +67,19 @@ pub async fn first_headings(
     Ok(first)
 }
 
+/// Finds a block by hash, but only inside the latest version.
 pub async fn block_by_hash(db: &DatabaseConnection, hash: &str) -> Result<Option<blocks::Model>> {
+    let Some(version) = latest_version(db).await? else {
+        return Ok(None);
+    };
+
     let block = blocks::Entity::find()
+        .inner_join(chapters::Entity)
+        .filter(chapters::Column::VersionId.eq(version.id))
         .filter(blocks::Column::Hash.eq(hash))
         .one(db)
         .await?;
+
     Ok(block)
 }
 
@@ -116,6 +125,8 @@ pub async fn update_translation(
 
     let mut active: translations::ActiveModel = model.into();
     active.body = Set(body);
+    active.updated_at = Set(chrono::Utc::now().fixed_offset());
+
     Ok(Some(active.update(db).await?))
 }
 
@@ -126,4 +137,28 @@ pub async fn delete_translation(db: &DatabaseConnection, hash: &str) -> Result<u
         .exec(db)
         .await?;
     Ok(result.rows_affected)
+}
+
+/// Returns `(translated, total)` for the translatable blocks of a version.
+pub async fn progress(db: &DatabaseConnection, version_id: i32) -> Result<(u64, u64)> {
+    let translatable = ["heading", "paragraph", "quote", "list", "table"];
+
+    let base = blocks::Entity::find()
+        .inner_join(chapters::Entity)
+        .filter(chapters::Column::VersionId.eq(version_id))
+        .filter(blocks::Column::Kind.is_in(translatable));
+
+    let total = base.clone().count(db).await?;
+
+    let translated_hashes = translations::Entity::find()
+        .select_only()
+        .column(translations::Column::Hash)
+        .into_query();
+
+    let done = base
+        .filter(blocks::Column::Hash.in_subquery(translated_hashes))
+        .count(db)
+        .await?;
+
+    Ok((done, total))
 }

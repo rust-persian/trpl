@@ -250,6 +250,15 @@ async fn render_index(db: &DatabaseConnection) -> Result<Markup, AppError> {
         .ok_or(AppError::NotFound)?;
     let chapters = queries::chapters_of(db, version.id).await?;
 
+    let (done, total) = queries::progress(db, version.id).await?;
+    let percent = (done * 100).checked_div(total).unwrap_or(0);
+    let progress_label = format!(
+        "{} از {} بخش ترجمه شده ({}٪)",
+        persian_digits(u32::try_from(done).unwrap_or(u32::MAX)),
+        persian_digits(u32::try_from(total).unwrap_or(u32::MAX)),
+        persian_digits(u32::try_from(percent).unwrap_or(100)),
+    );
+
     let chapter_refs: Vec<&entity::chapters::Model> = chapters.iter().collect();
     let titles = chapter_titles(db, &chapter_refs).await?;
 
@@ -279,6 +288,8 @@ async fn render_index(db: &DatabaseConnection) -> Result<Markup, AppError> {
     Ok(views::index(
         &version.commit_sha,
         committed_at.as_deref(),
+        &progress_label,
+        u32::try_from(percent).unwrap_or(100),
         &items,
     ))
 }
@@ -618,11 +629,11 @@ fn redirect_form_error(mode: &str, hash: &str, back: &str, code: &str) -> Respon
 }
 
 fn is_unique_violation(err: &anyhow::Error) -> bool {
-    use sea_orm::DbErr;
-    matches!(
-        err.downcast_ref::<DbErr>(),
-        Some(DbErr::RecordNotInserted) | Some(DbErr::Exec(_))
-    ) && err.to_string().to_lowercase().contains("unique")
+    use sea_orm::{DbErr, SqlErr};
+
+    err.downcast_ref::<DbErr>()
+        .and_then(DbErr::sql_err)
+        .is_some_and(|e| matches!(e, SqlErr::UniqueConstraintViolation(_)))
 }
 
 fn kind_from_str(kind: &str) -> BlockKind {
