@@ -4,7 +4,7 @@ use book_core::{Block, link_definitions, split_blocks};
 use entity::{blocks, chapters, versions};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait,
-    QueryFilter, Set, TransactionTrait,
+    QueryFilter, Set, TransactionTrait, prelude::DateTimeWithTimeZone,
 };
 
 /// Returns `true` if this upstream commit is already imported.
@@ -17,16 +17,40 @@ pub async fn version_exists(db: &DatabaseConnection, commit_sha: &str) -> Result
     Ok(version.is_some())
 }
 
+/// Fills in the commit date of an already imported version.
+pub async fn set_commit_date(
+    db: &DatabaseConnection,
+    commit_sha: &str,
+    committed_at: DateTimeWithTimeZone,
+) -> Result<()> {
+    let version = versions::Entity::find()
+        .filter(versions::Column::CommitSha.eq(commit_sha))
+        .one(db)
+        .await?;
+
+    let Some(version) = version else {
+        return Ok(());
+    };
+
+    let mut active: versions::ActiveModel = version.into();
+    active.committed_at = Set(Some(committed_at));
+    active.update(db).await?;
+
+    Ok(())
+}
+
 /// Saves a version with all its chapters and blocks, atomically.
 pub async fn save_version(
     db: &DatabaseConnection,
     commit_sha: &str,
+    committed_at: DateTimeWithTimeZone,
     chapters: &[Chapter],
 ) -> Result<()> {
     let db_transaction = db.begin().await?;
 
     let version = versions::ActiveModel {
         commit_sha: Set(commit_sha.to_string()),
+        committed_at: Set(Some(committed_at)),
         ..Default::default()
     }
     .insert(&db_transaction)

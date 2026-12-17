@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use importer::{mdbook, store, upstream};
-use sea_orm::Database;
+use sea_orm::{Database, prelude::DateTimeWithTimeZone};
 use std::path::Path;
 
 #[tokio::main]
@@ -15,14 +15,19 @@ async fn main() -> Result<()> {
 
     let sha = upstream::sync("https://github.com/rust-lang/book", "main", book)?;
 
+    let date_text = upstream::head_commit_date(book)?;
+    let committed_at = DateTimeWithTimeZone::parse_from_rfc3339(&date_text)
+        .with_context(|| format!("failed to parse commit date `{date_text}`"))?;
+
     if store::version_exists(&db, &sha).await? {
+        store::set_commit_date(&db, &sha, committed_at).await?;
         println!("{sha} is already imported");
         return Ok(());
     }
 
     mdbook::build(book, out)?;
     let chapters = mdbook::read_chapters(book, out)?;
-    store::save_version(&db, &sha, &chapters).await?;
+    store::save_version(&db, &sha, committed_at, &chapters).await?;
     println!("imported {} chapters at {sha}", chapters.len());
 
     Ok(())

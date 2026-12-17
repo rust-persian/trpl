@@ -11,6 +11,7 @@ pub struct Model {
     #[sea_orm(unique)]
     pub commit_sha: String,
     pub imported_at: DateTimeWithTimeZone,
+    pub committed_at: Option<DateTimeWithTimeZone>,
     #[sea_orm(has_many)]
     pub chapters: HasMany<super::chapters::Entity>,
 }

@@ -271,7 +271,15 @@ async fn render_index(db: &DatabaseConnection) -> Result<Markup, AppError> {
         })
         .collect();
 
-    Ok(views::index(&version.commit_sha, &items))
+    let committed_at = version
+        .committed_at
+        .map(|date| date.to_utc().format("%d/%m/%Y - %H:%M").to_string());
+
+    Ok(views::index(
+        &version.commit_sha,
+        committed_at.as_deref(),
+        &items,
+    ))
 }
 
 async fn chapter(
@@ -371,7 +379,6 @@ async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, A
         .find(|block| block.kind == "heading")
         .map(|block| heading_text(&block.source))
         .unwrap_or_else(|| current.file_name.clone());
-
 
     let neighbours: Vec<&entity::chapters::Model> = index
         .checked_sub(1)

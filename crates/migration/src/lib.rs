@@ -2,6 +2,7 @@ pub use sea_orm_migration::prelude::*;
 
 mod m20261214_000001_create_tables;
 mod m20261217_000002_add_blocks_hash_index;
+mod m20261217_000003_add_versions_committed_at;
 
 pub struct Migrator;
 
@@ -11,6 +12,7 @@ impl MigratorTrait for Migrator {
         vec![
             Box::new(m20261214_000001_create_tables::Migration),
             Box::new(m20261217_000002_add_blocks_hash_index::Migration),
+            Box::new(m20261217_000003_add_versions_committed_at::Migration),
         ]
     }
 }

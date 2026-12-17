@@ -66,12 +66,17 @@ fn layout(title: &str, content: Markup) -> Markup {
     }
 }
 
-pub fn index(commit_sha: &str, items: &[IndexItem]) -> Markup {
+pub fn index(commit_sha: &str, committed_at: Option<&str>, items: &[IndexItem]) -> Markup {
     layout(
         "کتاب Rust به فارسی",
         html! {
             h1 { "کتاب Rust به فارسی" }
-            p class="meta" { "همگام با کامیت " code { (&commit_sha[..7]) } }
+            p class="meta" {
+                "همگام با کامیت " code { (&commit_sha[..7]) }
+                @if let Some(date) = committed_at {
+                    " " bdi dir="ltr" { "(" (date) ")" }
+                }
+            }
             ol class="chapter-list" {
                 @for item in items {
                     @let class = format!(
