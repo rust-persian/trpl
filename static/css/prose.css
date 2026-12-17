@@ -404,11 +404,20 @@
     color: var(--warning);
 }
 
-/* دکمه‌ی کپی (با code-copy.js ساخته می‌شود) */
-.prose-content .code-copy {
+/* جعبه‌ی دکمه‌های بالای بلوک کد (با code-copy.js ساخته می‌شود) */
+.prose-content .code-tools {
     position: absolute;
     top: 0.4rem;
     right: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.prose-content .code-copy,
+.prose-content .code-eye {
+    display: grid;
+    place-items: center;
     height: 1.75rem;
     padding: 0 0.7rem;
     font: inherit;
@@ -421,10 +430,38 @@
     border-radius: 0.5rem;
 }
 
-.prose-content .code-copy:hover {
+/* دکمه‌ی چشم فقط آیکن دارد؛ پس مربعی است */
+.prose-content .code-eye {
+    width: 1.75rem;
+    padding: 0;
+}
+
+.prose-content .code-eye svg {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.prose-content .code-copy:hover,
+.prose-content .code-eye:hover {
     color: var(--code-fg);
     background: var(--code-bg);
     border-color: var(--code-border);
+}
+
+/* وقتی خطوط مخفی نمایش داده می‌شوند، دکمه‌ی چشم پررنگ بماند */
+.prose-content pre.show-hidden .code-eye {
+    color: var(--code-fg);
+}
+
+/* خطوط مخفی (مثل mdbook): پیش‌فرض پنهان، با دکمه‌ی چشم کم‌رنگ دیده می‌شوند */
+.prose-content pre .boring {
+    display: none;
+}
+
+.prose-content pre.show-hidden .boring {
+    display: inline;
+    opacity: 0.6;
 }
 
 /* اسم فایل و کپشن لیستینگ‌ها (اگر خروجی mdbook این کلاس‌ها را داشته باشد) */
