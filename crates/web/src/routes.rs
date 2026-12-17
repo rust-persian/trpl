@@ -1,26 +1,38 @@
 use axum::{
     Form, Router,
-    extract::{Path, Query, State},
-    response::{IntoResponse, Redirect, Response},
+    body::Bytes,
+    extract::{DefaultBodyLimit, Path, Query, Request, State},
+    http::{HeaderValue, header},
+    middleware::{self, Next},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
 };
 use book_core::{BlockKind, render_html};
 use maud::Markup;
 use sea_orm::DatabaseConnection;
 use serde::Deserialize;
-use tower_http::{services::ServeDir, trace::TraceLayer};
+use tower_http::{
+    compression::{
+        CompressionLayer,
+        predicate::{DefaultPredicate, NotForContentType, Predicate},
+    },
+    services::ServeDir,
+    set_header::SetResponseHeaderLayer,
+    trace::TraceLayer,
+};
 
 use crate::{
     error::AppError,
-    queries,
+    queries, security,
     state::AppState,
     views::{self, FormMode, IndexItem, NavLink, RenderedBlock},
 };
 
+const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
+                   object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
 pub fn router(state: AppState) -> Router {
-    Router::new()
-        .route("/", get(index))
-        .route("/book/{page}", get(chapter))
+    let admin = Router::new()
         .route(
             "/book/translate/new",
             get(translate_new_get).post(translate_new_post),
@@ -30,11 +42,67 @@ pub fn router(state: AppState) -> Router {
             get(translate_edit_get).post(translate_edit_post),
         )
         .route("/book/translate/delete", post(translate_delete_post))
-        .route("/health", get(health))
+        .layer(DefaultBodyLimit::max(256 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            security::require_admin,
+        ));
+
+    let assets = Router::new()
         .nest_service("/book/img", ServeDir::new("upstream/book/src/img"))
         .nest_service("/static", ServeDir::new("static"))
+        .layer(middleware::from_fn(static_cache_control));
+
+    let compression = CompressionLayer::new()
+        .compress_when(DefaultPredicate::new().and(NotForContentType::new("font/")));
+
+    Router::new()
+        .route("/", get(index))
+        .route("/book/{page}", get(chapter))
+        .route("/health", get(health))
+        .merge(admin)
+        .merge(assets)
+        .layer(security_header("content-security-policy", CSP))
+        .layer(security_header("x-content-type-options", "nosniff"))
+        .layer(security_header("x-frame-options", "DENY"))
+        .layer(security_header("referrer-policy", "same-origin"))
+        .layer(compression)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+}
+
+fn security_header(name: &'static str, value: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
+    SetResponseHeaderLayer::if_not_present(
+        header::HeaderName::from_static(name),
+        HeaderValue::from_static(value),
+    )
+}
+
+/// fonts: 1 year
+///
+/// images: 1 day
+///
+/// CSS and JS: Last-Modified
+async fn static_cache_control(request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_owned();
+    let mut response = next.run(request).await;
+
+    if response.status().is_success() {
+        let value = if path.starts_with("/static/fonts/") {
+            "public, max-age=31536000, immutable"
+        } else if path.starts_with("/book/img/") {
+            "public, max-age=86400"
+        } else {
+            "no-cache"
+        };
+
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static(value));
+    }
+
+    response
 }
 
 async fn health(State(state): State<AppState>) -> Result<&'static str, AppError> {
@@ -52,8 +120,50 @@ fn heading_text(markdown: &str) -> String {
     markdown.trim_start_matches('#').trim().to_string()
 }
 
-async fn index(State(state): State<AppState>) -> Result<Markup, AppError> {
-    let db = &state.db;
+fn lazy_images(html: &str) -> String {
+    html.replace("<img ", "<img loading=\"lazy\" decoding=\"async\" ")
+}
+
+fn is_translatable(kind: &BlockKind) -> bool {
+    matches!(
+        kind,
+        BlockKind::Heading
+            | BlockKind::Paragraph
+            | BlockKind::Quote
+            | BlockKind::List
+            | BlockKind::Table
+    )
+}
+
+async fn translatable_block(
+    db: &DatabaseConnection,
+    hash: &str,
+) -> Result<entity::blocks::Model, AppError> {
+    let block = queries::block_by_hash(db, hash)
+        .await?
+        .ok_or(AppError::NotFound)?;
+
+    if !is_translatable(&kind_from_str(&block.kind)) {
+        return Err(AppError::NotFound);
+    }
+
+    Ok(block)
+}
+
+async fn index(State(state): State<AppState>) -> Result<Html<Bytes>, AppError> {
+    let key = "index".to_string();
+
+    if let Some(page) = state.pages.get(&key).await {
+        return Ok(Html(page));
+    }
+
+    let page = Bytes::from(render_index(&state.db).await?.into_string());
+    state.pages.insert(key, page.clone()).await;
+
+    Ok(Html(page))
+}
+
+async fn render_index(db: &DatabaseConnection) -> Result<Markup, AppError> {
     let version = queries::latest_version(db)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -89,8 +199,20 @@ async fn index(State(state): State<AppState>) -> Result<Markup, AppError> {
 async fn chapter(
     State(state): State<AppState>,
     Path(page): Path<String>,
-) -> Result<Markup, AppError> {
-    let db = &state.db;
+) -> Result<Html<Bytes>, AppError> {
+    let key = format!("chapter:{page}");
+
+    if let Some(cached) = state.pages.get(&key).await {
+        return Ok(Html(cached));
+    }
+
+    let body = Bytes::from(render_chapter(&state.db, &page).await?.into_string());
+    state.pages.insert(key, body.clone()).await;
+
+    Ok(Html(body))
+}
+
+async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, AppError> {
     let file_name = page
         .strip_suffix(".html")
         .map(|name| format!("{name}.md"))
@@ -116,18 +238,10 @@ async fn chapter(
         .iter()
         .map(|block| {
             let kind = kind_from_str(&block.kind);
-            let translation = translations.get(&block.hash);
+            let translatable = is_translatable(&kind);
+
+            let translation = translations.get(&block.hash).filter(|_| translatable);
             let source = translation.map_or(block.source.as_str(), |body| body.as_str());
-
-            let translatable = matches!(
-                kind,
-                BlockKind::Heading
-                    | BlockKind::Paragraph
-                    | BlockKind::Quote
-                    | BlockKind::List
-                    | BlockKind::Table
-            );
-
             let translated = translation.is_some();
 
             let translate_href = if translatable && !translated {
@@ -156,8 +270,15 @@ async fn chapter(
                 None
             };
 
+            let raw_html = render_html(&kind, source, &current.link_definitions);
+            let html = if translated {
+                security::sanitize_html(&raw_html)
+            } else {
+                raw_html
+            };
+
             RenderedBlock {
-                html: render_html(&kind, source, &current.link_definitions),
+                html: lazy_images(&html),
                 translated,
                 translatable,
                 translate_href,
@@ -255,9 +376,7 @@ async fn translate_new_get(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    let block = queries::block_by_hash(db, &query.hash)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    let block = translatable_block(db, &query.hash).await?;
 
     let error = query.error.as_deref().map(error_message);
 
@@ -281,9 +400,7 @@ async fn translate_new_post(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    queries::block_by_hash(db, &form.hash)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    translatable_block(db, &form.hash).await?;
 
     let body = form.translate_box.trim();
     if body.is_empty() {
@@ -302,7 +419,10 @@ async fn translate_new_post(
     }
 
     match queries::insert_translation(db, form.hash.clone(), body.to_string()).await {
-        Ok(_) => Ok(Redirect::to(&back).into_response()),
+        Ok(_) => {
+            state.pages.invalidate_all();
+            Ok(Redirect::to(&back).into_response())
+        }
         Err(e) if is_unique_violation(&e) => {
             Ok(redirect_form_error("new", &form.hash, &back, "duplicate"))
         }
@@ -320,9 +440,7 @@ async fn translate_edit_get(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    let block = queries::block_by_hash(db, &query.hash)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    let block = translatable_block(db, &query.hash).await?;
 
     let existing = queries::translation_by_hash(db, &query.hash)
         .await?
@@ -350,9 +468,7 @@ async fn translate_edit_post(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    queries::block_by_hash(db, &form.hash)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    translatable_block(db, &form.hash).await?;
 
     let body = form.translate_box.trim();
     if body.is_empty() {
@@ -363,8 +479,10 @@ async fn translate_edit_post(
     }
 
     match queries::update_translation(db, &form.hash, body.to_string()).await {
-        Ok(Some(_)) => Ok(Redirect::to(&back).into_response()),
-        Ok(None) => Ok(Redirect::to(&back).into_response()),
+        Ok(_) => {
+            state.pages.invalidate_all();
+            Ok(Redirect::to(&back).into_response())
+        }
         Err(e) => Err(AppError::Internal(e)),
     }
 }
@@ -380,6 +498,7 @@ async fn translate_delete_post(
         .ok_or(AppError::NotFound)?;
 
     queries::delete_translation(db, &form.hash).await?;
+    state.pages.invalidate_all();
 
     Ok(Redirect::to(&back).into_response())
 }
