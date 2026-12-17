@@ -30,6 +30,7 @@ fn layout(title: &str, content: Markup) -> Markup {
                 title { (title) }
                 link rel="stylesheet" href="/static/css/app.css";
                 link rel="stylesheet" href="/static/css/prose.css";
+                link rel="stylesheet" href="/static/css/highlight.css";
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"

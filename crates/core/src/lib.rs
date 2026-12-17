@@ -1,3 +1,5 @@
+mod highlight;
+use highlight::Lang;
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd, html};
 use sha2::{Digest, Sha256};
 use std::ops::Range;
@@ -194,10 +196,12 @@ pub fn render_html(kind: &BlockKind, source: &str, link_defs: &str) -> String {
     html_buf
 }
 
-/// Adds heading ids and removes hidden (`# `) lines from Rust code.
+/// Adds heading ids, removes hidden (`# `) lines from Rust code
+/// and turns fenced code blocks into highlighted HTML.
 fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
     let mut out = Vec::with_capacity(events.len());
-    let mut in_rust = false;
+    // Set while we are inside a code block: (info string, collected text).
+    let mut code: Option<(String, String)> = None;
 
     for (i, event) in events.iter().enumerate() {
         match event {
@@ -224,21 +228,22 @@ fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
                     attrs: attrs.clone(),
                 }));
             }
-            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(lang))) => {
-                in_rust = lang.split(',').any(|p| p.trim() == "rust");
+            Event::Start(Tag::CodeBlock(kind)) => {
+                let info = match kind {
+                    CodeBlockKind::Fenced(info) => info.to_string(),
+                    CodeBlockKind::Indented => String::new(),
+                };
 
-                out.push(event.clone());
+                code = Some((info, String::new()));
             }
+            // Inside a code block the text arrives line by line: collect it.
+            Event::Text(t) => match code.as_mut() {
+                Some((_, text)) => text.push_str(t),
+                None => out.push(event.clone()),
+            },
             Event::End(TagEnd::CodeBlock) => {
-                in_rust = false;
-
-                out.push(event.clone());
-            }
-            Event::Text(t) if in_rust => {
-                let visible = strip_hidden_lines(t);
-
-                if !visible.is_empty() {
-                    out.push(Event::Text(visible.into()));
+                if let Some((info, text)) = code.take() {
+                    out.push(Event::Html(code_html(&info, &text).into()));
                 }
             }
             _ => out.push(event.clone()),
@@ -246,6 +251,33 @@ fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
     }
 
     out
+}
+
+/// Builds `<pre><code class="language-…">…</code></pre>` with coloured tokens.
+fn code_html(info: &str, code: &str) -> String {
+    let lang_name = info.split(' ').next().unwrap_or_default();
+    let lang = Lang::from_info(lang_name);
+
+    let code = if lang == Lang::Rust {
+        strip_hidden_lines(code)
+    } else {
+        code.to_string()
+    };
+
+    let mut html = String::from("<pre><code");
+
+    // Same class as before (`language-rust,ignore`), so the CSS labels keep working.
+    if !lang_name.is_empty() {
+        html.push_str(" class=\"language-");
+        highlight::escape_into(&mut html, lang_name);
+        html.push('"');
+    }
+
+    html.push('>');
+    html.push_str(&highlight::highlight(lang, &code));
+    html.push_str("</code></pre>\n");
+
+    html
 }
 
 fn slugify(text: &str) -> String {

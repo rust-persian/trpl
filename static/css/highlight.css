@@ -1,0 +1,84 @@
+/* ===== رنگ‌آمیزی کد: تم Dark (Islands) در RustRover =====
+   برای تغییر ظاهر هر توکن فقط متغیرهای همین بخش را عوض کنید. */
+:root {
+    --hl-keyword: #cf8e6d;
+    --hl-string: #6aab73;
+    --hl-escape: #cf8e6d;
+    --hl-number: #2aacb8;
+    --hl-comment: #7a7e85;
+    --hl-doc: #5f826b;
+    --hl-function: #56a8f5;
+    --hl-call: #57aaf7;
+    --hl-type: #86985d;
+    --hl-trait: #16baac;
+    --hl-constant: #c77dbb;
+    --hl-macro: #4eade5;
+    --hl-attribute: #b3ae60;
+    --hl-lifetime: #32b8af;
+    --hl-property: #c77dbb;
+    --hl-variable: #c77dbb;
+    --hl-crate: #8b91dc;
+    --hl-option: #2aacb8;
+
+    /* خروجی ترمینال */
+    --hl-prompt: #6f737a;
+    --hl-error: #f75464;
+    --hl-warning: #f2c55c;
+    --hl-success: #6aab73;
+    --hl-note: #16baac;
+    --hl-info: #56a8f5;
+}
+
+/* Darcula کلاسیک: اگر خواستی، این مقدارها را جایگزین بالا کن.
+   --hl-keyword: #cc7832;  --hl-string: #6a8759;  --hl-number: #6897bb;
+   --hl-comment: #808080;  --hl-doc: #629755;     --hl-function: #ffc66d;
+   --hl-call: #a9b7c6;     --hl-attribute: #bbb529; --hl-constant: #9876aa;
+   --hl-property: #9876aa; --hl-type: #a9b7c6;
+   و در app.css: --code-bg: #2b2b2b; --code-fg: #a9b7c6; */
+
+.prose-content pre ::selection {
+    background: #214283;
+}
+
+/* Rust */
+.hl-k { color: var(--hl-keyword); }
+.hl-s { color: var(--hl-string); }
+.hl-se { color: var(--hl-escape); }
+.hl-n { color: var(--hl-number); }
+.hl-c { color: var(--hl-comment); }
+.hl-dc { color: var(--hl-doc); }
+.hl-f { color: var(--hl-function); }
+.hl-fc { color: var(--hl-call); }
+.hl-t { color: var(--hl-type); }
+.hl-tp { color: var(--hl-trait); }
+.hl-ev { color: var(--hl-constant); }
+.hl-const { color: var(--hl-constant); }
+.hl-m { color: var(--hl-macro); }
+.hl-a { color: var(--hl-attribute); }
+.hl-lt { color: var(--hl-lifetime); }
+.hl-p { color: var(--hl-property); }
+.hl-v { color: var(--hl-variable); }
+.hl-cr { color: var(--hl-crate); }
+.hl-opt { color: var(--hl-option); }
+
+.hl-dc,
+.hl-ev,
+.hl-lt {
+    font-style: italic;
+}
+
+/* مثل RustRover: متغیرهای mut زیرخط دارند */
+.hl-mu {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+/* Shell و Console */
+.hl-pr { color: var(--hl-prompt); }
+.hl-err { color: var(--hl-error); }
+.hl-warn { color: var(--hl-warning); }
+.hl-ok { color: var(--hl-success); font-weight: 700; }
+.hl-gut { color: var(--hl-comment); }
+.hl-note { color: var(--hl-note); font-weight: 700; }
+.hl-info { color: var(--hl-info); }
