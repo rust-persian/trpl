@@ -1,12 +1,16 @@
 pub use sea_orm_migration::prelude::*;
 
 mod m20261214_000001_create_tables;
+mod m20261217_000002_add_blocks_hash_index;
 
 pub struct Migrator;
 
 #[async_trait::async_trait]
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        vec![Box::new(m20261214_000001_create_tables::Migration)]
+        vec![
+            Box::new(m20261214_000001_create_tables::Migration),
+            Box::new(m20261217_000002_add_blocks_hash_index::Migration),
+        ]
     }
 }
