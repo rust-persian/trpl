@@ -4,6 +4,7 @@ mod m20261214_000001_create_tables;
 mod m20261217_000002_add_blocks_hash_index;
 mod m20261217_000003_add_versions_committed_at;
 mod m20261217_000004_add_translations_status;
+mod m20261217_000005_create_users_and_sessions;
 
 pub struct Migrator;
 
@@ -15,6 +16,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261217_000002_add_blocks_hash_index::Migration),
             Box::new(m20261217_000003_add_versions_committed_at::Migration),
             Box::new(m20261217_000004_add_translations_status::Migration),
+            Box::new(m20261217_000005_create_users_and_sessions::Migration),
         ]
     }
 }

@@ -1,6 +1,6 @@
 use anyhow::Result;
 use book_core::similarity;
-use entity::{blocks, chapters, translations, versions};
+use entity::{blocks, chapters, translations, users, versions};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
     QueryOrder, QuerySelect, QueryTrait, Set,
@@ -170,6 +170,19 @@ pub async fn delete_translation(db: &DatabaseConnection, hash: &str) -> Result<u
     Ok(result.rows_affected)
 }
 
+/// Deletes the translations of all the given hashes. Returns the number of affected rows.
+pub async fn delete_translations(db: &DatabaseConnection, hashes: Vec<String>) -> Result<u64> {
+    if hashes.is_empty() {
+        return Ok(0);
+    }
+
+    let result = translations::Entity::delete_many()
+        .filter(translations::Column::Hash.is_in(hashes))
+        .exec(db)
+        .await?;
+    Ok(result.rows_affected)
+}
+
 /// Returns `(translated, total)` for the translatable blocks of a version.
 pub async fn progress(db: &DatabaseConnection, version_id: i32) -> Result<(u64, u64)> {
     let translatable = ["heading", "paragraph", "quote", "list", "table"];
@@ -321,4 +334,51 @@ pub async fn orphan_translations(db: &DatabaseConnection) -> Result<Vec<Orphan>>
         .collect();
 
     Ok(orphans)
+}
+
+// ---------- users ----------
+
+pub async fn count_users(db: &DatabaseConnection) -> Result<u64> {
+    Ok(users::Entity::find().count(db).await?)
+}
+
+pub async fn list_users(db: &DatabaseConnection) -> Result<Vec<users::Model>> {
+    let rows = users::Entity::find()
+        .order_by_asc(users::Column::Id)
+        .all(db)
+        .await?;
+
+    Ok(rows)
+}
+
+pub async fn user_by_email(db: &DatabaseConnection, email: &str) -> Result<Option<users::Model>> {
+    let row = users::Entity::find()
+        .filter(users::Column::Email.eq(email))
+        .one(db)
+        .await?;
+
+    Ok(row)
+}
+
+pub async fn create_user(
+    db: &DatabaseConnection,
+    email: String,
+    password_hash: String,
+    is_admin: bool,
+) -> Result<users::Model> {
+    let model = users::ActiveModel {
+        email: Set(email),
+        password_hash: Set(password_hash),
+        is_admin: Set(is_admin),
+        ..Default::default()
+    };
+
+    Ok(model.insert(db).await?)
+}
+
+/// Deletes a user (their sessions go away too, by the cascade).
+pub async fn delete_user(db: &DatabaseConnection, id: i32) -> Result<u64> {
+    let result = users::Entity::delete_by_id(id).exec(db).await?;
+
+    Ok(result.rows_affected)
 }

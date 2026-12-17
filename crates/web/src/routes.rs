@@ -1,8 +1,8 @@
 use axum::{
-    Form, Router,
+    Extension, Form, Router,
     body::Bytes,
     extract::{DefaultBodyLimit, Path, Query, Request, State},
-    http::{HeaderValue, header},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
@@ -23,10 +23,12 @@ use tower_http::{
 };
 
 use crate::{
+    MIN_PASSWORD_LEN,
+    auth::{self, CurrentUser},
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, DraftNote, FormMode, IndexItem, NavLink, RenderedBlock},
+    views::{self, DraftNote, FormMode, IndexItem, NavLink, RenderedBlock, UserRow},
 };
 
 const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
@@ -34,7 +36,15 @@ const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'u
                    object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 
 pub fn router(state: AppState) -> Router {
+    // Everything here needs a logged-in admin.
     let admin = Router::new()
+        .route("/admin", get(admin_dashboard))
+        .route("/admin/users", get(users_get))
+        .route("/admin/users/new", post(users_create_post))
+        .route("/admin/users/delete", post(users_delete_post))
+        .route("/admin/orphans", get(orphans_get))
+        .route("/admin/orphans/delete", post(orphans_delete_post))
+        .route("/admin/orphans/delete-all", post(orphans_delete_all_post))
         .route(
             "/book/translate/new",
             get(translate_new_get).post(translate_new_post),
@@ -45,14 +55,20 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/book/translate/delete", post(translate_delete_post))
         .route("/book/translate/status", post(translate_status_post))
-        .route("/book/translate/orphans", get(orphans_get))
-        .route("/book/translate/orphans/delete", post(orphans_delete_post))
         .layer(DefaultBodyLimit::max(256 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
-            security::require_admin,
+            auth::require_admin,
         ));
+
+    // Login and logout are public. Small body limit: the password is hashed
+    // with Argon2, so huge bodies must not reach it.
+    let login = Router::new()
+        .route("/admin/login", get(login_get).post(login_post))
+        .route("/admin/logout", post(logout_post))
+        .layer(DefaultBodyLimit::max(16 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin));
 
     let assets = Router::new()
         .nest_service("/book/img", ServeDir::new("upstream/book/src/img"))
@@ -67,6 +83,7 @@ pub fn router(state: AppState) -> Router {
         .route("/book/{page}", get(chapter))
         .route("/health", get(health))
         .merge(admin)
+        .merge(login)
         .merge(assets)
         .layer(security_header("content-security-policy", CSP))
         .layer(security_header("x-content-type-options", "nosniff"))
@@ -234,20 +251,28 @@ async fn translatable_block(
     Ok(block)
 }
 
-async fn index(State(state): State<AppState>) -> Result<Html<Bytes>, AppError> {
-    let key = "index".to_string();
+// ---------- public pages (the reader) ----------
+
+/// The cache holds two variants of every page: the admin one has edit controls.
+fn cache_key(admin: bool, name: &str) -> String {
+    format!("{}:{name}", if admin { "admin" } else { "public" })
+}
+
+async fn index(State(state): State<AppState>, headers: HeaderMap) -> Result<Html<Bytes>, AppError> {
+    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+    let key = cache_key(admin, "index");
 
     if let Some(page) = state.pages.get(&key).await {
         return Ok(Html(page));
     }
 
-    let page = Bytes::from(render_index(&state.db).await?.into_string());
+    let page = Bytes::from(render_index(&state.db, admin).await?.into_string());
     state.pages.insert(key, page.clone()).await;
 
     Ok(Html(page))
 }
 
-async fn render_index(db: &DatabaseConnection) -> Result<Markup, AppError> {
+async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Markup, AppError> {
     let version = queries::latest_version(db)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -294,26 +319,33 @@ async fn render_index(db: &DatabaseConnection) -> Result<Markup, AppError> {
         &progress_label,
         u32::try_from(percent).unwrap_or(100),
         &items,
+        admin,
     ))
 }
 
 async fn chapter(
     State(state): State<AppState>,
     Path(page): Path<String>,
+    headers: HeaderMap,
 ) -> Result<Html<Bytes>, AppError> {
-    let key = format!("chapter:{page}");
+    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+    let key = cache_key(admin, &format!("chapter:{page}"));
 
     if let Some(cached) = state.pages.get(&key).await {
         return Ok(Html(cached));
     }
 
-    let body = Bytes::from(render_chapter(&state.db, &page).await?.into_string());
+    let body = Bytes::from(render_chapter(&state.db, &page, admin).await?.into_string());
     state.pages.insert(key, body.clone()).await;
 
     Ok(Html(body))
 }
 
-async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, AppError> {
+async fn render_chapter(
+    db: &DatabaseConnection,
+    page: &str,
+    admin: bool,
+) -> Result<Markup, AppError> {
     let file_name = page
         .strip_suffix(".html")
         .map(|name| format!("{name}.md"))
@@ -344,40 +376,30 @@ async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, A
             let translation = translations.get(&block.hash).filter(|_| translatable);
             let source = translation.map_or(block.source.as_str(), |(body, _)| body.as_str());
             let translated = translation.is_some();
-            let reviewed =
-                translation.is_some_and(|(_, status)| status == queries::STATUS_REVIEWED);
 
-            let translate_href = if translatable && !translated {
-                Some(format!(
+            // Everything below is for admins only. For visitors these stay
+            // empty, so no control (and no status color) is ever rendered.
+            let reviewed =
+                admin && translation.is_some_and(|(_, status)| status == queries::STATUS_REVIEWED);
+
+            let translate_href = (admin && translatable && !translated).then(|| {
+                format!(
                     "/book/translate/new?hash={}&back={}",
                     urlencoding::encode(&block.hash),
                     urlencoding::encode(&page_path),
-                ))
-            } else {
-                None
-            };
+                )
+            });
 
-            let edit_href = if translatable && translated {
-                Some(format!(
+            let edit_href = (admin && translatable && translated).then(|| {
+                format!(
                     "/book/translate/edit?hash={}&back={}",
                     urlencoding::encode(&block.hash),
                     urlencoding::encode(&page_path),
-                ))
-            } else {
-                None
-            };
+                )
+            });
 
-            let delete_hash = if translatable && translated {
-                Some(block.hash.clone())
-            } else {
-                None
-            };
-
-            let status_hash = if translatable && translated {
-                Some(block.hash.clone())
-            } else {
-                None
-            };
+            let delete_hash = (admin && translatable && translated).then(|| block.hash.clone());
+            let status_hash = (admin && translatable && translated).then(|| block.hash.clone());
 
             let raw_html = render_html(&kind, source, &current.link_definitions);
             let html = if translated {
@@ -429,9 +451,180 @@ async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, A
     let next = chapters.get(index + 1).map(nav);
 
     Ok(views::chapter(
-        &title, &rendered, previous, next, &page_path,
+        &title, &rendered, previous, next, &page_path, admin,
     ))
 }
+
+// ---------- login / logout ----------
+
+#[derive(Deserialize)]
+pub struct LoginForm {
+    pub email: String,
+    pub password: String,
+}
+
+async fn login_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    if auth::current_admin(&state.db, &headers).await?.is_some() {
+        return Ok(Redirect::to("/admin").into_response());
+    }
+
+    Ok(views::login(None).into_response())
+}
+
+async fn login_post(
+    State(state): State<AppState>,
+    Form(form): Form<LoginForm>,
+) -> Result<Response, AppError> {
+    let email = form.email.trim().to_lowercase();
+    let user = queries::user_by_email(&state.db, &email).await?;
+
+    // Always verify a hash, even for an unknown email (see `auth::dummy_hash`).
+    let hash = user
+        .as_ref()
+        .map_or(auth::dummy_hash(), |u| u.password_hash.as_str());
+    let valid = auth::verify_password(&form.password, hash);
+
+    match user {
+        Some(user) if valid && user.is_admin => {
+            let token = auth::create_session(&state.db, user.id).await?;
+            let mut response = Redirect::to("/admin").into_response();
+
+            response.headers_mut().insert(
+                header::SET_COOKIE,
+                auth::session_cookie(&token, state.cookie_secure),
+            );
+
+            Ok(response)
+        }
+        _ => Ok((
+            StatusCode::UNAUTHORIZED,
+            views::login(Some("ایمیل یا رمز عبور درست نیست.")),
+        )
+            .into_response()),
+    }
+}
+
+async fn logout_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    auth::destroy_session(&state.db, &headers).await?;
+
+    let mut response = Redirect::to("/").into_response();
+    response
+        .headers_mut()
+        .insert(header::SET_COOKIE, auth::clear_cookie(state.cookie_secure));
+
+    Ok(response)
+}
+
+// ---------- admin panel ----------
+
+async fn admin_dashboard(Extension(me): Extension<CurrentUser>) -> Markup {
+    views::admin_dashboard(&me.email)
+}
+
+#[derive(Deserialize)]
+pub struct AdminQuery {
+    pub error: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct NewUserForm {
+    pub email: String,
+    pub password: String,
+    /// A checkbox: present ("on") when checked, missing otherwise.
+    pub is_admin: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct DeleteUserForm {
+    pub id: i32,
+}
+
+fn user_error_message(code: &str) -> &'static str {
+    match code {
+        "invalid_email" => "ایمیل معتبر نیست.",
+        "weak_password" => "رمز عبور باید حداقل ۱۲ کاراکتر باشد.",
+        "duplicate" => "این ایمیل قبلاً ثبت شده است.",
+        "delete_self" => "نمی‌توانید حساب خودتان را حذف کنید.",
+        _ => "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
+    }
+}
+
+fn redirect_users(code: &str) -> Response {
+    Redirect::to(&format!("/admin/users?error={code}")).into_response()
+}
+
+async fn users_get(
+    State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
+    Query(query): Query<AdminQuery>,
+) -> Result<Markup, AppError> {
+    let rows: Vec<UserRow> = queries::list_users(&state.db)
+        .await?
+        .into_iter()
+        .map(|user| UserRow {
+            id: user.id,
+            is_self: user.id == me.id,
+            email: user.email,
+            is_admin: user.is_admin,
+            created_at: user
+                .created_at
+                .to_utc()
+                .format("%d/%m/%Y - %H:%M")
+                .to_string(),
+        })
+        .collect();
+
+    let error = query.error.as_deref().map(user_error_message);
+
+    Ok(views::users(&rows, error))
+}
+
+async fn users_create_post(
+    State(state): State<AppState>,
+    Form(form): Form<NewUserForm>,
+) -> Result<Response, AppError> {
+    let db = &state.db;
+    let email = form.email.trim().to_lowercase();
+
+    if !email.contains('@') || email.len() > 254 {
+        return Ok(redirect_users("invalid_email"));
+    }
+
+    if form.password.chars().count() < MIN_PASSWORD_LEN {
+        return Ok(redirect_users("weak_password"));
+    }
+
+    if queries::user_by_email(db, &email).await?.is_some() {
+        return Ok(redirect_users("duplicate"));
+    }
+
+    let hash = auth::hash_password(&form.password)?;
+    queries::create_user(db, email, hash, form.is_admin.is_some()).await?;
+
+    Ok(Redirect::to("/admin/users").into_response())
+}
+
+async fn users_delete_post(
+    State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
+    Form(form): Form<DeleteUserForm>,
+) -> Result<Response, AppError> {
+    if form.id == me.id {
+        return Ok(redirect_users("delete_self"));
+    }
+
+    queries::delete_user(&state.db, form.id).await?;
+
+    Ok(Redirect::to("/admin/users").into_response())
+}
+
+// ---------- translate forms (admin) ----------
 
 #[derive(Deserialize)]
 pub struct TranslateQuery {
@@ -673,6 +866,8 @@ async fn translate_status_post(
     Ok(Redirect::to(&back).into_response())
 }
 
+// ---------- orphan translations (admin) ----------
+
 #[derive(Deserialize)]
 pub struct OrphanDeleteForm {
     pub hash: String,
@@ -695,7 +890,23 @@ async fn orphans_delete_post(
         queries::delete_translation(db, &form.hash).await?;
     }
 
-    Ok(Redirect::to("/book/translate/orphans").into_response())
+    Ok(Redirect::to("/admin/orphans").into_response())
+}
+
+async fn orphans_delete_all_post(State(state): State<AppState>) -> Result<Response, AppError> {
+    let db = &state.db;
+
+    // The orphan list is computed again here, on the server, so only
+    // translations that are really unused can be deleted.
+    let hashes: Vec<String> = queries::orphan_translations(db)
+        .await?
+        .into_iter()
+        .map(|orphan| orphan.hash)
+        .collect();
+
+    queries::delete_translations(db, hashes).await?;
+
+    Ok(Redirect::to("/admin/orphans").into_response())
 }
 
 fn redirect_form_error(mode: &str, hash: &str, back: &str, code: &str) -> Response {

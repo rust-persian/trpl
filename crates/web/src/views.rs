@@ -37,7 +37,18 @@ pub struct DraftNote {
     pub percent_label: String,
 }
 
-fn layout(title: &str, content: Markup) -> Markup {
+pub struct UserRow {
+    pub id: i32,
+    pub email: String,
+    pub is_admin: bool,
+    pub created_at: String,
+    pub is_self: bool,
+}
+
+/// `admin` is true only for a logged-in admin (and for the admin pages).
+/// Everything that is for admins is wrapped in `@if admin`, so for visitors
+/// it is not in the HTML at all.
+fn layout(title: &str, admin: bool, content: Markup) -> Markup {
     html! {
         (DOCTYPE)
         html lang="fa" dir="rtl" {
@@ -48,6 +59,7 @@ fn layout(title: &str, content: Markup) -> Markup {
                 link rel="stylesheet" href="/static/css/app.css";
                 link rel="stylesheet" href="/static/css/prose.css";
                 link rel="stylesheet" href="/static/css/highlight.css";
+                link rel="stylesheet" href="/static/css/admin.css";
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"
@@ -63,12 +75,22 @@ fn layout(title: &str, content: Markup) -> Markup {
                 script src="/static/js/code-copy.js" defer {}
                 script src="/static/js/callouts.js" defer {}
                 script src="/static/js/confirm.js" defer {}
-                script src="/static/js/edit-mode.js" defer {}
+                @if admin {
+                    script src="/static/js/edit-mode.js" defer {}
+                }
             }
             body {
                 header class="site-header" {
                     div class="container" {
                         a href="/" { "کتاب Rust به فارسی" }
+                        @if admin {
+                            nav class="admin-nav" {
+                                a href="/admin" { "پنل مدیریت" }
+                                form method="post" action="/admin/logout" class="inline-form" {
+                                    button type="submit" class="link-button" { "خروج" }
+                                }
+                            }
+                        }
                     }
                 }
                 main class="container" { (content) }
@@ -83,9 +105,11 @@ pub fn index(
     progress_label: &str,
     percent: u32,
     items: &[IndexItem],
+    admin: bool,
 ) -> Markup {
     layout(
         "کتاب Rust به فارسی",
+        admin,
         html! {
             h1 { "کتاب زبان برنامه نویسی Rust به فارسی" }
             p class="meta" {
@@ -138,71 +162,89 @@ pub fn chapter(
     previous: Option<NavLink>,
     next: Option<NavLink>,
     back: &str,
+    admin: bool,
 ) -> Markup {
     layout(
         title,
+        admin,
         html! {
             article class="prose-content" {
                 @for block in blocks {
                     @if block.html.is_empty() {
                     } @else if block.translated {
-                        div class=(format!("fa block-translated {}", if block.reviewed { "is-reviewed" } else { "is-draft" })) dir="rtl" lang="fa" {                            @if block.translatable {
-                                div class="block-actions" {
-                                    @if let Some(hash) = &block.status_hash {
-                                        form method="post"
-                                             action="/book/translate/status"
-                                             class="inline-form" {
-                                            input type="hidden" name="hash" value=(hash);
-                                            input type="hidden" name="back" value=(back);
-                                            input type="hidden" name="status"
-                                                  value=(if block.reviewed { "draft" } else { "reviewed" });
-                                            button type="submit"
-                                                   class="btn-status"
-                                                   title=(if block.reviewed { "بازگشت به پیش‌نویس" } else { "تأیید بازبینی" })
-                                                   aria-label=(if block.reviewed { "بازگشت به پیش‌نویس" } else { "تأیید بازبینی" }) {
-                                                (PreEscaped(ICON_CHECK))
+                        @if admin {
+                            // Admin: status color + the action buttons.
+                            div class=(format!("fa block-translated {}", if block.reviewed { "is-reviewed" } else { "is-draft" })) dir="rtl" lang="fa" {
+                                @if block.translatable {
+                                    div class="block-actions" {
+                                        @if let Some(hash) = &block.status_hash {
+                                            form method="post"
+                                                 action="/book/translate/status"
+                                                 class="inline-form" {
+                                                input type="hidden" name="hash" value=(hash);
+                                                input type="hidden" name="back" value=(back);
+                                                input type="hidden" name="status"
+                                                      value=(if block.reviewed { "draft" } else { "reviewed" });
+                                                button type="submit"
+                                                       class="btn-status"
+                                                       title=(if block.reviewed { "بازگشت به پیش‌نویس" } else { "تأیید بازبینی" })
+                                                       aria-label=(if block.reviewed { "بازگشت به پیش‌نویس" } else { "تأیید بازبینی" }) {
+                                                    (PreEscaped(ICON_CHECK))
+                                                }
                                             }
                                         }
-                                    }
-                                    @if let Some(href) = &block.edit_href {
-                                        a class="btn-edit"
-                                          href=(href)
-                                          title="ویرایش ترجمه"
-                                          aria-label="ویرایش ترجمه" {
-                                            (PreEscaped(ICON_EDIT))
+                                        @if let Some(href) = &block.edit_href {
+                                            a class="btn-edit"
+                                              href=(href)
+                                              title="ویرایش ترجمه"
+                                              aria-label="ویرایش ترجمه" {
+                                                (PreEscaped(ICON_EDIT))
+                                            }
                                         }
-                                    }
-                                    @if let Some(hash) = &block.delete_hash {
-                                        form method="post"
-                                             action="/book/translate/delete"
-                                             class="inline-form"
-                                             data-confirm="آیا از حذف این ترجمه مطمئن هستید؟" {
-                                            input type="hidden" name="hash" value=(hash);
-                                            input type="hidden" name="back" value=(back);
-                                            button type="submit"
-                                                   class="btn-delete"
-                                                   title="حذف ترجمه"
-                                                   aria-label="حذف ترجمه" {
-                                                (PreEscaped(ICON_DELETE))
+                                        @if let Some(hash) = &block.delete_hash {
+                                            form method="post"
+                                                 action="/book/translate/delete"
+                                                 class="inline-form"
+                                                 data-confirm="آیا از حذف این ترجمه مطمئن هستید؟" {
+                                                input type="hidden" name="hash" value=(hash);
+                                                input type="hidden" name="back" value=(back);
+                                                button type="submit"
+                                                       class="btn-delete"
+                                                       title="حذف ترجمه"
+                                                       aria-label="حذف ترجمه" {
+                                                    (PreEscaped(ICON_DELETE))
+                                                }
                                             }
                                         }
                                     }
                                 }
+                                (PreEscaped(&block.html))
                             }
-                            (PreEscaped(&block.html))
+                        } @else {
+                            // Visitor: just the Persian text. No class that draws a status bar.
+                            div class="fa" dir="rtl" lang="fa" {
+                                (PreEscaped(&block.html))
+                            }
                         }
                     } @else if block.translatable {
-                        div class="untranslated" dir="ltr" lang="en" {
-                            @if let Some(href) = &block.translate_href {
-                                a class="badge" href=(href) dir="rtl" lang="fa" {
-                                    "هنوز ترجمه نشده"
+                        @if admin {
+                            div class="untranslated" dir="ltr" lang="en" {
+                                @if let Some(href) = &block.translate_href {
+                                    a class="badge" href=(href) dir="rtl" lang="fa" {
+                                        "هنوز ترجمه نشده"
+                                    }
+                                } @else {
+                                    span class="badge" dir="rtl" lang="fa" {
+                                        "هنوز ترجمه نشده"
+                                    }
                                 }
-                            } @else {
-                                span class="badge" dir="rtl" lang="fa" {
-                                    "هنوز ترجمه نشده"
-                                }
+                                (PreEscaped(&block.html))
                             }
-                            (PreEscaped(&block.html))
+                        } @else {
+                            // Visitor: the English original, without any badge or dashed border.
+                            div class="original" dir="ltr" lang="en" {
+                                (PreEscaped(&block.html))
+                            }
                         }
                     } @else {
                         (PreEscaped(&block.html))
@@ -255,6 +297,7 @@ pub fn translate_form(
 
     layout(
         page_title,
+        true,
         html! {
             @if let Some(err) = error {
                 div class="alert error" { (err) }
@@ -295,9 +338,131 @@ pub fn translate_form(
     )
 }
 
+// ---------- login ----------
+
+pub fn login(error: Option<&str>) -> Markup {
+    layout(
+        "ورود مدیر",
+        false,
+        html! {
+            h1 { "ورود مدیر" }
+
+            @if let Some(err) = error {
+                div class="alert error" { (err) }
+            }
+
+            form method="post" action="/admin/login" class="admin-form" {
+                label {
+                    "ایمیل"
+                    input type="email" name="email" required autocomplete="username" dir="ltr";
+                }
+                label {
+                    "رمز عبور"
+                    input type="password" name="password" required autocomplete="current-password" dir="ltr";
+                }
+                div {
+                    button type="submit" { "ورود" }
+                }
+            }
+
+            p { a href="/" { "→ بازگشت به کتاب" } }
+        },
+    )
+}
+
+// ---------- admin panel ----------
+
+pub fn admin_dashboard(email: &str) -> Markup {
+    layout(
+        "پنل مدیریت",
+        true,
+        html! {
+            h1 { "پنل مدیریت" }
+            p class="meta" { "وارد شده با: " bdi dir="ltr" { (email) } }
+
+            div class="admin-cards" {
+                a href="/admin/users" { "مدیریت کاربران" }
+                a href="/admin/orphans" { "ترجمه‌های یتیم" }
+                a href="/" { "مشاهده‌ی کتاب" }
+            }
+        },
+    )
+}
+
+pub fn users(rows: &[UserRow], error: Option<&str>) -> Markup {
+    layout(
+        "مدیریت کاربران",
+        true,
+        html! {
+            h1 { "مدیریت کاربران" }
+
+            @if let Some(err) = error {
+                div class="alert error" { (err) }
+            }
+
+            div class="table-wrap" {
+                table class="admin-table" {
+                    thead {
+                        tr {
+                            th { "ایمیل" }
+                            th { "نقش" }
+                            th { "تاریخ ساخت" }
+                            th { "عملیات" }
+                        }
+                    }
+                    tbody {
+                        @for row in rows {
+                            tr {
+                                td { bdi dir="ltr" { (row.email) } }
+                                td { @if row.is_admin { "مدیر" } @else { "کاربر" } }
+                                td { bdi dir="ltr" { (row.created_at) } }
+                                td {
+                                    @if row.is_self {
+                                        span class="meta" { "(شما)" }
+                                    } @else {
+                                        form method="post"
+                                             action="/admin/users/delete"
+                                             class="inline-form"
+                                             data-confirm="آیا از حذف این کاربر مطمئن هستید؟" {
+                                            input type="hidden" name="id" value=(row.id);
+                                            button type="submit" class="btn-danger" { "حذف" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            h2 { "افزودن کاربر" }
+            form method="post" action="/admin/users/new" class="admin-form" {
+                label {
+                    "ایمیل"
+                    input type="email" name="email" required autocomplete="off" dir="ltr";
+                }
+                label {
+                    "رمز عبور (حداقل ۱۲ کاراکتر)"
+                    input type="password" name="password" required minlength="12" autocomplete="new-password" dir="ltr";
+                }
+                label class="check" {
+                    input type="checkbox" name="is_admin" checked;
+                    "دسترسی مدیر"
+                }
+                div {
+                    button type="submit" { "افزودن" }
+                }
+            }
+
+            p { a href="/admin" { "→ بازگشت به پنل" } }
+        },
+    )
+}
+
 pub fn orphans(items: &[Orphan]) -> Markup {
     layout(
         "ترجمه‌های یتیم",
+        true,
         html! {
             h1 { "ترجمه‌های یتیم" }
             p class="meta" {
@@ -307,6 +472,17 @@ pub fn orphans(items: &[Orphan]) -> Markup {
 
             @if items.is_empty() {
                 p { "ترجمه‌ی یتیمی وجود ندارد." }
+            } @else {
+                div class="admin-actions" {
+                    form method="post"
+                         action="/admin/orphans/delete-all"
+                         class="inline-form"
+                         data-confirm="همه‌ی ترجمه‌های یتیم حذف می‌شوند. مطمئن هستید؟" {
+                        button type="submit" class="btn-danger" {
+                            "حذف همه (" (items.len()) ")"
+                        }
+                    }
+                }
             }
 
             @for item in items {
@@ -320,7 +496,7 @@ pub fn orphans(items: &[Orphan]) -> Markup {
                     div class="orphan-body" dir="rtl" lang="fa" { (item.body) }
 
                     form method="post"
-                         action="/book/translate/orphans/delete"
+                         action="/admin/orphans/delete"
                          data-confirm="آیا از حذف این ترجمه مطمئن هستید؟" {
                         input type="hidden" name="hash" value=(item.hash);
                         button type="submit" { "حذف" }
@@ -328,7 +504,7 @@ pub fn orphans(items: &[Orphan]) -> Markup {
                 }
             }
 
-            p { a href="/" { "→ بازگشت به صفحه اول" } }
+            p { a href="/admin" { "→ بازگشت به پنل" } }
         },
     )
 }

@@ -224,7 +224,7 @@
 }
 
 /* متن انگلیسی (ترجمه‌نشده) عدد لاتین می‌گیرد */
-.prose-content .untranslated ol > li::before {
+.prose-content :is(.untranslated, .original) ol > li::before {
     content: counter(prose-ol);
 }
 

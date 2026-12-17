@@ -2,5 +2,7 @@
 
 pub use super::blocks::Entity as Blocks;
 pub use super::chapters::Entity as Chapters;
+pub use super::sessions::Entity as Sessions;
 pub use super::translations::Entity as Translations;
+pub use super::users::Entity as Users;
 pub use super::versions::Entity as Versions;
