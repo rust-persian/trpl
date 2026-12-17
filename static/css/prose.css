@@ -393,17 +393,6 @@
 .prose-content pre:has(> code[class^="language-text"])::before,
 .prose-content pre:has(> code[class^="language-plaintext"])::before { content: "Text"; }
 
-/* برچسب‌های آموزشی کتاب: مثال‌هایی که کامپایل نمی‌شوند یا پنیک می‌کنند */
-.prose-content pre:has(> code[class*="does_not_compile"])::before {
-    content: "Rust · does not compile";
-    color: var(--danger);
-}
-
-.prose-content pre:has(> code[class*="should_panic"])::before {
-    content: "Rust · should panic";
-    color: var(--warning);
-}
-
 /* جعبه‌ی دکمه‌های بالای بلوک کد (با code-copy.js ساخته می‌شود) */
 .prose-content .code-tools {
     position: absolute;
@@ -453,6 +442,163 @@
 .prose-content pre.show-hidden .code-eye {
     color: var(--code-fg);
 }
+
+/* ---------- دکمه‌ی اجرا ---------- */
+.prose-content .code-run {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 1.75rem;
+    padding: 0 0.7rem;
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--hl-success);
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+}
+
+.prose-content .code-run:hover {
+    background: var(--code-bg);
+    border-color: var(--code-border);
+}
+
+.prose-content .code-run:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+.prose-content .code-run-icon {
+    display: grid;
+    place-items: center;
+}
+
+/* ---------- فریس در سربرگ ---------- */
+.prose-content .code-ferris {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 1.75rem;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--code-muted);
+}
+
+.prose-content .code-ferris.danger {
+    color: var(--hl-error);
+}
+
+.prose-content .code-ferris.warning {
+    color: var(--hl-warning);
+}
+
+/* قاعده‌ی عمومی img (زمینه‌ی سفید و حاشیه) نباید روی فریس اثر بگذارد */
+.prose-content .code-tools .ferris-icon {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 1.6rem;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+}
+
+@media (max-width: 30rem) {
+    .prose-content .code-ferris-label {
+        display: none;
+    }
+}
+
+/* ---------- پنل خروجی ---------- */
+.prose-content .code-output {
+    border-top: 1px solid var(--code-border);
+    background: color-mix(in srgb, var(--code-bg) 85%, black);
+}
+
+.prose-content .code-output-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 1.25rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--code-muted);
+    background: var(--code-head);
+    border-bottom: 1px solid var(--code-border);
+}
+
+.prose-content .code-output[data-state="ok"] .code-output-status {
+    color: var(--hl-success);
+    font-weight: 700;
+}
+
+.prose-content .code-output[data-state="error"] .code-output-status {
+    color: var(--hl-error);
+    font-weight: 700;
+}
+
+.prose-content .code-output[data-state="expected"] .code-output-status {
+    color: var(--hl-warning);
+    font-weight: 700;
+}
+
+.prose-content .code-output-close {
+    padding: 0.1rem 0.6rem;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--code-muted);
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.4rem;
+}
+
+.prose-content .code-output-close:hover {
+    color: var(--code-fg);
+    border-color: var(--code-border);
+}
+
+.prose-content .code-output-body {
+    max-height: 22rem;
+    overflow: auto;
+    padding: 0.9rem 1.25rem 1rem;
+    font-family: var(--font-mono), monospace;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: var(--code-fg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-border) transparent;
+}
+
+.prose-content .code-output-body:empty {
+    display: none;
+}
+
+/* اگر هم stdout و هم stderr بود، بین‌شان فاصله بیفتد */
+.prose-content .out-stdout + .out-stderr {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--code-border);
+}
+
+.prose-content .out-empty {
+    direction: rtl;
+    text-align: right;
+    font-family: var(--font-sans), sans-serif;
+    color: var(--code-muted);
+}
+
+.prose-content .out-err { color: var(--hl-error); }
+.prose-content .out-warn { color: var(--hl-warning); }
+.prose-content .out-note { color: var(--hl-note); }
+.prose-content .out-gut { color: var(--code-muted); }
 
 /* خطوط مخفی (مثل mdbook): پیش‌فرض پنهان، با دکمه‌ی چشم کم‌رنگ دیده می‌شوند */
 .prose-content pre .boring {
