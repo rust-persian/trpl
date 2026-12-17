@@ -87,12 +87,21 @@ pub fn index(
     layout(
         "کتاب Rust به فارسی",
         html! {
-            h1 { "کتاب Rust به فارسی" }
+            h1 { "کتاب زبان برنامه نویسی Rust به فارسی" }
             p class="meta" {
                 "همگام با کامیت " code { (&commit_sha[..7]) }
                 @if let Some(date) = committed_at {
                     " " bdi dir="ltr" { "(" (date) ")" }
                 }
+            }
+            p class="meta" {
+                "منبع اصلی: "
+                a href="https://github.com/rust-lang/book" { "TRPL (The Rust Programming Language)" }
+            }
+            p class="meta" { "ترجمه: هوش مصنوعی" }
+            p class="meta" {
+                "ویراستاری: "
+                a href="https://github.com/ashereshteh" { "امیرحسین عمادی" }
             }
             div class="progress" {
                 p class="progress-label" { (progress_label) }
