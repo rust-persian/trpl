@@ -126,7 +126,6 @@
     text-decoration-color: var(--line);
     text-decoration-thickness: 1px;
     text-underline-offset: 5px;
-    transition: color 0.2s, text-decoration-color 0.2s;
 }
 
 .prose-content a:hover {
@@ -338,15 +337,16 @@
     border-radius: 0.5rem;
 }
 
-/* ---------- بلوک کد ---------- */
+/* ---------- بلوک کد ----------
+   content-visibility: بلوک‌های خارج از صفحه تا وقتی نزدیک نشده‌اند رندر نمی‌شوند. */
 .prose-content pre {
     position: relative;
     overflow: hidden;
     padding: 0;
     margin-bottom: 0;
     font-size: 0.9rem;
-    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6);
-    transition: border-color 0.3s;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 12rem;
 }
 
 .prose-content pre:hover {
@@ -419,7 +419,6 @@
     background: transparent;
     border: 1px solid transparent;
     border-radius: 0.5rem;
-    transition: color 0.2s, background-color 0.2s, border-color 0.2s;
 }
 
 .prose-content .code-copy:hover {
@@ -454,6 +453,8 @@
     border: 1px solid var(--border);
     border-radius: 1rem;
     scrollbar-width: thin;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 10rem;
 }
 
 .prose-content th,
@@ -508,16 +509,21 @@
     position: relative;
 }
 
-/* دکمه‌ها روی گوشه‌ی بلوک شناورند و فقط با hover دیده می‌شوند */
+/* کپسول دکمه‌ها: بالای گوشه‌ی بلوک، فقط با hover دیده می‌شود */
 .prose-content .block-actions {
     position: absolute;
     inset-inline-end: 0;
-    top: 0;
-    z-index: 1;
+    top: -1.35rem;
+    z-index: 2;
     display: flex;
-    gap: 0.25rem;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
     opacity: 0;
-    transition: opacity 0.15s;
 }
 
 .prose-content .block-translated:hover .block-actions,
@@ -525,33 +531,44 @@
     opacity: 1;
 }
 
+/* روی موبایل hover نداریم، پس همیشه دیده شود (کمی کم‌رنگ) */
 @media (hover: none) {
     .prose-content .block-actions {
-        opacity: 0.7;
+        opacity: 0.85;
     }
 }
 
 .prose-content .block-actions .btn-edit,
 .prose-content .block-actions .btn-delete {
-    padding: 0.1rem 0.45rem;
-    font-size: 1rem;
-    line-height: 1.5;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    margin: 0;
+    font: inherit;
     color: var(--muted);
     text-decoration: none;
     cursor: pointer;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    background: transparent;
+    border: 0;
+    border-radius: 0.55rem;
+}
+
+.prose-content .block-actions svg {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
 }
 
 .prose-content .block-actions .btn-edit:hover {
     color: var(--accent);
-    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .prose-content .block-actions .btn-delete:hover {
     color: var(--danger);
-    border-color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
 .prose-content .inline-form {

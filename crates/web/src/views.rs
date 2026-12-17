@@ -1,9 +1,15 @@
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 
+const ICON_EDIT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>"#;
+
+const ICON_DELETE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>"#;
+
 pub struct IndexItem {
     pub href: String,
     pub title: String,
     pub translated: bool,
+    pub label: String,
+    pub is_sub: bool,
 }
 
 pub struct RenderedBlock {
@@ -18,6 +24,7 @@ pub struct RenderedBlock {
 pub struct NavLink {
     pub href: String,
     pub title: String,
+    pub translated: bool,
 }
 
 fn layout(title: &str, content: Markup) -> Markup {
@@ -45,6 +52,7 @@ fn layout(title: &str, content: Markup) -> Markup {
                     crossorigin="anonymous";
                 script src="/static/js/code-copy.js" defer {}
                 script src="/static/js/callouts.js" defer {}
+                script src="/static/js/confirm.js" defer {}
             }
             body {
                 header class="site-header" {
@@ -66,9 +74,16 @@ pub fn index(commit_sha: &str, items: &[IndexItem]) -> Markup {
             p class="meta" { "همگام با کامیت " code { (&commit_sha[..7]) } }
             ol class="chapter-list" {
                 @for item in items {
-                    li class=(if item.translated { "done" } else { "todo" }) {
+                    @let class = format!(
+                        "{} {}",
+                        if item.translated { "done" } else { "todo" },
+                        if item.is_sub { "sub" } else { "top" },
+                    );
+                    li class=(class) {
                         a href=(item.href) {
-                            span lang=(if item.translated { "fa" } else { "en" })
+                            span class="chapter-label" { (item.label) }
+                            span class="chapter-title"
+                                 lang=(if item.translated { "fa" } else { "en" })
                                  dir=(if item.translated { "rtl" } else { "ltr" }) {
                                 (item.title)
                             }
@@ -101,19 +116,23 @@ pub fn chapter(
                                         a class="btn-edit"
                                           href=(href)
                                           title="ویرایش ترجمه"
-                                          dir="rtl" lang="fa" { "✎" }
+                                          aria-label="ویرایش ترجمه" {
+                                            (PreEscaped(ICON_EDIT))
+                                        }
                                     }
                                     @if let Some(hash) = &block.delete_hash {
                                         form method="post"
                                              action="/book/translate/delete"
                                              class="inline-form"
-                                             onsubmit="return confirm('آیا از حذف این ترجمه مطمئن هستید؟');" {
+                                             data-confirm="آیا از حذف این ترجمه مطمئن هستید؟" {
                                             input type="hidden" name="hash" value=(hash);
                                             input type="hidden" name="back" value=(back);
                                             button type="submit"
                                                    class="btn-delete"
                                                    title="حذف ترجمه"
-                                                   dir="rtl" lang="fa" { "🗑" }
+                                                   aria-label="حذف ترجمه" {
+                                                (PreEscaped(ICON_DELETE))
+                                            }
                                         }
                                     }
                                 }
@@ -141,12 +160,20 @@ pub fn chapter(
             nav class="pager" {
                 @if let Some(link) = previous {
                     a class="prev" href=(link.href) {
-                        "→ " bdi dir="ltr" { (link.title) }
+                        "→ "
+                        bdi dir=(if link.translated { "rtl" } else { "ltr" })
+                            lang=(if link.translated { "fa" } else { "en" }) {
+                            (link.title)
+                        }
                     }
                 }
                 @if let Some(link) = next {
                     a class="next" href=(link.href) {
-                        bdi dir="ltr" { (link.title) } " ←"
+                        bdi dir=(if link.translated { "rtl" } else { "ltr" })
+                            lang=(if link.translated { "fa" } else { "en" }) {
+                            (link.title)
+                        }
+                        " ←"
                     }
                 }
             }

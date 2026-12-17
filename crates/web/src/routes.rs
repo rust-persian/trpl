@@ -11,6 +11,7 @@ use book_core::{BlockKind, render_html};
 use maud::Markup;
 use sea_orm::DatabaseConnection;
 use serde::Deserialize;
+use std::collections::HashMap;
 use tower_http::{
     compression::{
         CompressionLayer,
@@ -120,6 +121,85 @@ fn heading_text(markdown: &str) -> String {
     markdown.trim_start_matches('#').trim().to_string()
 }
 
+fn persian_digits(n: u32) -> String {
+    n.to_string()
+        .chars()
+        .map(|c| match c.to_digit(10) {
+            Some(d) => char::from_u32('۰' as u32 + d).unwrap_or(c),
+            None => c,
+        })
+        .collect()
+}
+
+/// `ch04-00-foo.md`   -> (false, «۴»)
+/// `ch04-01-foo.md`   -> (true,  «۴.۱»)
+/// `appendix-01-x.md` -> (true,  «پ.۱»)
+/// `title-page.md`    -> (false, «•»)
+fn index_position(file_name: &str) -> (bool, String) {
+    let stem = file_name.trim_end_matches(".md");
+    let mut parts = stem.splitn(3, '-');
+    let first = parts.next().unwrap_or_default();
+    let second = parts.next().unwrap_or_default();
+
+    if let Some(chapter_no) = first.strip_prefix("ch").and_then(|n| n.parse::<u32>().ok()) {
+        let section_no = second.parse::<u32>().unwrap_or(0);
+
+        return if chapter_no == 0 && section_no == 0 {
+            (false, "•".to_string())
+        } else if section_no == 0 {
+            (false, persian_digits(chapter_no))
+        } else {
+            (
+                true,
+                format!(
+                    "{}.{}",
+                    persian_digits(chapter_no),
+                    persian_digits(section_no)
+                ),
+            )
+        };
+    }
+
+    if first == "appendix" {
+        let section_no = second.parse::<u32>().unwrap_or(0);
+
+        return if section_no == 0 {
+            (false, "پ".to_string())
+        } else {
+            (true, format!("پ.{}", persian_digits(section_no)))
+        };
+    }
+
+    (false, "•".to_string())
+}
+
+async fn chapter_titles(
+    db: &DatabaseConnection,
+    chapters: &[&entity::chapters::Model],
+) -> Result<HashMap<i32, (String, bool)>, AppError> {
+    let chapter_ids = chapters.iter().map(|c| c.id).collect();
+    let headings = queries::first_headings(db, chapter_ids).await?;
+    let hashes = headings.values().map(|b| b.hash.clone()).collect();
+    let translations = queries::translations_for(db, hashes).await?;
+
+    let titles = chapters
+        .iter()
+        .map(|chapter| {
+            let heading = headings.get(&chapter.id);
+            let translation = heading.and_then(|h| translations.get(&h.hash));
+            let title = match (translation, heading) {
+                (Some(body), _) => heading_text(body),
+                (None, Some(h)) => heading_text(&h.source),
+                (None, None) => chapter.file_name.clone(),
+            };
+
+            (chapter.id, (title, translation.is_some()))
+        })
+        .collect();
+
+    Ok(titles)
+}
+
 fn lazy_images(html: &str) -> String {
     html.replace("<img ", "<img loading=\"lazy\" decoding=\"async\" ")
 }
@@ -169,26 +249,24 @@ async fn render_index(db: &DatabaseConnection) -> Result<Markup, AppError> {
         .ok_or(AppError::NotFound)?;
     let chapters = queries::chapters_of(db, version.id).await?;
 
-    let chapter_ids = chapters.iter().map(|c| c.id).collect();
-    let headings = queries::first_headings(db, chapter_ids).await?;
-    let hashes = headings.values().map(|b| b.hash.clone()).collect();
-    let translations = queries::translations_for(db, hashes).await?;
+    let chapter_refs: Vec<&entity::chapters::Model> = chapters.iter().collect();
+    let titles = chapter_titles(db, &chapter_refs).await?;
 
     let items: Vec<IndexItem> = chapters
         .iter()
         .map(|chapter| {
-            let heading = headings.get(&chapter.id);
-            let translation = heading.and_then(|h| translations.get(&h.hash));
-            let title = match (translation, heading) {
-                (Some(body), _) => heading_text(body),
-                (None, Some(h)) => heading_text(&h.source),
-                (None, None) => chapter.file_name.clone(),
-            };
+            let (title, translated) = titles
+                .get(&chapter.id)
+                .cloned()
+                .unwrap_or_else(|| (chapter.file_name.clone(), false));
+            let (is_sub, label) = index_position(&chapter.file_name);
 
             IndexItem {
                 href: page_href(&chapter.file_name),
                 title,
-                translated: translation.is_some(),
+                translated,
+                label,
+                is_sub,
             }
         })
         .collect();
@@ -294,9 +372,26 @@ async fn render_chapter(db: &DatabaseConnection, page: &str) -> Result<Markup, A
         .map(|block| heading_text(&block.source))
         .unwrap_or_else(|| current.file_name.clone());
 
-    let nav = |chapter: &entity::chapters::Model| NavLink {
-        href: page_href(&chapter.file_name),
-        title: chapter.file_name.trim_end_matches(".md").to_string(),
+
+    let neighbours: Vec<&entity::chapters::Model> = index
+        .checked_sub(1)
+        .map(|i| &chapters[i])
+        .into_iter()
+        .chain(chapters.get(index + 1))
+        .collect();
+    let titles = chapter_titles(db, &neighbours).await?;
+
+    let nav = |chapter: &entity::chapters::Model| {
+        let (title, translated) = titles
+            .get(&chapter.id)
+            .cloned()
+            .unwrap_or_else(|| (chapter.file_name.trim_end_matches(".md").to_string(), false));
+
+        NavLink {
+            href: page_href(&chapter.file_name),
+            title,
+            translated,
+        }
     };
     let previous = index.checked_sub(1).map(|i| nav(&chapters[i]));
     let next = chapters.get(index + 1).map(nav);
