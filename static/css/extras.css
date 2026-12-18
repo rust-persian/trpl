@@ -141,3 +141,34 @@
     color: var(--accent);
     border-color: var(--accent);
 }
+
+/* ===== اطلاعات کتاب زیر عنوان صفحه‌ی اصلی ===== */
+.book-info {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1rem;
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+}
+
+.book-info dt {
+    font-weight: 700;
+}
+
+.book-info dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* ===== پانویس: مجوز متن اصلی ===== */
+.site-footer {
+    margin-top: 3rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.site-footer p {
+    margin: 0;
+}

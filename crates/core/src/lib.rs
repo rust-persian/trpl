@@ -5,6 +5,10 @@ use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::ops::Range;
 
+pub const UPSTREAM_REPO: &str = "https://github.com/rust-lang/book";
+pub const LICENSE_MIT_URL: &str = "https://github.com/rust-lang/book/blob/main/LICENSE-MIT";
+pub const LICENSE_APACHE_URL: &str = "https://github.com/rust-lang/book/blob/main/LICENSE-APACHE";
+
 #[derive(Debug, Clone, Copy)]
 pub enum BlockKind {
     Heading,

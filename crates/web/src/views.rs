@@ -1,4 +1,5 @@
 use crate::queries::Orphan;
+use book_core::{LICENSE_APACHE_URL, LICENSE_MIT_URL, UPSTREAM_REPO};
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 
 const ICON_EDIT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>"#;
@@ -94,6 +95,7 @@ fn layout(title: &str, admin: bool, content: Markup) -> Markup {
                 script src="/static/js/callouts.js" defer {}
                 script src="/static/js/confirm.js" defer {}
                 script src="/static/js/scroll-fab.js" defer {}
+                script src="/static/js/links.js" defer {}
                 @if admin {
                     script src="/static/js/edit-mode.js" defer {}
                     script src="/static/js/copy-source.js" defer {}
@@ -114,6 +116,25 @@ fn layout(title: &str, admin: bool, content: Markup) -> Markup {
                     }
                 }
                 main class="container" { (content) }
+
+                // Credit and license of the original book (MIT or Apache-2.0).
+                footer class="site-footer container" {
+                    p {
+                        "متن اصلی کتاب © "
+                        a href=(UPSTREAM_REPO) target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "The Rust Project Developers" }
+                        }
+                        "، تحت مجوز "
+                        a href=(LICENSE_MIT_URL) target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "MIT" }
+                        }
+                        " یا "
+                        a href=(LICENSE_APACHE_URL) target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "Apache-2.0" }
+                        }
+                        ". این ترجمه غیررسمی است."
+                    }
+                }
 
                 // Floating "go to top / bottom" buttons. `scroll-fab.js` shows
                 // them only on long pages.
@@ -142,29 +163,57 @@ pub fn index(
     items: &[IndexItem],
     admin: bool,
 ) -> Markup {
+    // `get` never panics, even if the value is shorter than 7 bytes.
+    let short_sha = commit_sha.get(..7).unwrap_or(commit_sha);
+    // A commit URL works for any commit, whatever branch it is on.
+    let commit_url = format!("{UPSTREAM_REPO}/commit/{commit_sha}");
+
     layout(
         "کتاب Rust به فارسی",
         admin,
         html! {
             h1 { "کتاب زبان برنامه نویسی Rust به فارسی" }
-            p class="meta" {
-                "همگام با کامیت " code { (&commit_sha[..7]) }
-                @if let Some(date) = committed_at {
-                    " " bdi dir="ltr" { "(" (date) ")" }
+
+            dl class="book-info" {
+                dt { "منبع اصلی" }
+                dd {
+                    a href=(UPSTREAM_REPO) target="_blank" rel="noopener noreferrer" {
+                        "TRPL (The Rust Programming Language)"
+                    }
+                }
+
+                dt { "همگام با کامیت" }
+                dd {
+                    a href=(commit_url)
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="مشاهده‌ی این کامیت در GitHub" {
+                        code { (short_sha) }
+                    }
+                    @if let Some(date) = committed_at {
+                        " " bdi dir="ltr" { "(" (date) " UTC)" }
+                    }
+                }
+
+                dt { "ترجمه" }
+                dd { "هوش مصنوعی" }
+
+                dt { "ویراستاری" }
+                dd {
+                    a href="https://github.com/ashereshteh" target="_blank" rel="noopener noreferrer" {
+                        "امیرحسین عمادی"
+                    }
                 }
             }
-            p class="meta" {
-                "منبع اصلی: "
-                a href="https://github.com/rust-lang/book" { "TRPL (The Rust Programming Language)" }
-            }
-            p class="meta" { "ترجمه: هوش مصنوعی" }
-            p class="meta" {
-                "ویراستاری: "
-                a href="https://github.com/ashereshteh" { "امیرحسین عمادی" }
-            }
+
             div class="progress" {
                 p class="progress-label" { (progress_label) }
-                div class="progress-track" {
+                div class="progress-track"
+                    role="progressbar"
+                    aria-label="پیشرفت ترجمه"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow=(percent) {
                     div class="progress-bar" style=(format!("width: {percent}%")) {}
                 }
             }

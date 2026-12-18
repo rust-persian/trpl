@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use book_core::UPSTREAM_REPO;
 use importer::{mdbook, store, upstream};
 use sea_orm::{Database, prelude::DateTimeWithTimeZone};
 use std::path::Path;
@@ -13,7 +14,7 @@ async fn main() -> Result<()> {
     let book = Path::new("upstream/book");
     let out = Path::new("upstream/build");
 
-    let sha = upstream::sync("https://github.com/rust-lang/book", "main", book)?;
+    let sha = upstream::sync(UPSTREAM_REPO, "main", book)?;
 
     let date_text = upstream::head_commit_date(book)?;
     let committed_at = DateTimeWithTimeZone::parse_from_rfc3339(&date_text)
