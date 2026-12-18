@@ -1,0 +1,114 @@
+use book_core::{LICENSE_APACHE_URL, LICENSE_MIT_URL, UPSTREAM_REPO};
+use maud::{DOCTYPE, Markup, PreEscaped, html};
+
+use super::icons;
+
+/// The frame of every page: head, header, footer and floating buttons.
+///
+/// `admin` is true only for a logged-in admin (and for the admin pages).
+/// Everything that is for admins is wrapped in `@if admin`, so for visitors
+/// it is not in the HTML at all.
+pub fn layout(title: &str, admin: bool, content: Markup) -> Markup {
+    html! {
+        (DOCTYPE)
+        html lang="fa" dir="rtl" {
+            head {
+                meta charset="utf-8";
+                meta name="viewport" content="width=device-width, initial-scale=1";
+                title { (title) }
+                link rel="stylesheet" href="/static/css/app.css";
+                link rel="stylesheet" href="/static/css/prose.css";
+                link rel="stylesheet" href="/static/css/highlight.css";
+                link rel="stylesheet" href="/static/css/admin.css";
+                link rel="stylesheet" href="/static/css/extras.css";
+                link
+                    rel="preload"
+                    href="/static/fonts/IRANSansX-Regular.woff2"
+                    as="font"
+                    type="font/woff2"
+                    crossorigin="anonymous";
+                link
+                    rel="preload"
+                    href="/static/fonts/IRANSansX-Bold.woff2"
+                    as="font"
+                    type="font/woff2"
+                    crossorigin="anonymous";
+                script src="/static/js/code-copy.js" defer {}
+                script src="/static/js/callouts.js" defer {}
+                script src="/static/js/confirm.js" defer {}
+                script src="/static/js/scroll-fab.js" defer {}
+                script src="/static/js/links.js" defer {}
+                @if admin {
+                    script src="/static/js/edit-mode.js" defer {}
+                    script src="/static/js/copy-source.js" defer {}
+                }
+            }
+            body {
+                (header(admin))
+                main class="container" { (content) }
+                (footer())
+                (scroll_buttons())
+            }
+        }
+    }
+}
+
+fn header(admin: bool) -> Markup {
+    html! {
+        header class="site-header" {
+            div class="container" {
+                a href="/" { "کتاب Rust به فارسی" }
+                @if admin {
+                    nav class="admin-nav" {
+                        a href="/admin" { "پنل مدیریت" }
+                        form method="post" action="/admin/logout" class="inline-form" {
+                            button type="submit" class="link-button" { "خروج" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Credit and license of the original book (MIT or Apache-2.0).
+fn footer() -> Markup {
+    html! {
+        footer class="site-footer container" {
+            p {
+                "متن اصلی کتاب © "
+                a href=(UPSTREAM_REPO) target="_blank" rel="noopener noreferrer" {
+                    bdi dir="ltr" { "The Rust Project Developers" }
+                }
+                "، تحت مجوز "
+                a href=(LICENSE_MIT_URL) target="_blank" rel="noopener noreferrer" {
+                    bdi dir="ltr" { "MIT" }
+                }
+                " یا "
+                a href=(LICENSE_APACHE_URL) target="_blank" rel="noopener noreferrer" {
+                    bdi dir="ltr" { "Apache-2.0" }
+                }
+                ". این ترجمه غیررسمی است."
+            }
+        }
+    }
+}
+
+/// Floating "go to top / bottom" buttons. `scroll-fab.js` shows
+/// them only on long pages.
+fn scroll_buttons() -> Markup {
+    html! {
+        div class="fab-group" {
+            button type="button" class="fab" id="fab-top" hidden
+                   title="رفتن به بالای صفحه"
+                   aria-label="رفتن به بالای صفحه" {
+                (PreEscaped(icons::ARROW_UP))
+            }
+            button type="button" class="fab" id="fab-bottom" hidden
+                   title="رفتن به پایین صفحه"
+                   aria-label="رفتن به پایین صفحه" {
+                (PreEscaped(icons::ARROW_DOWN))
+            }
+        }
+    }
+}

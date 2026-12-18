@@ -1,0 +1,319 @@
+use book_core::UPSTREAM_REPO;
+use maud::{Markup, PreEscaped, html};
+
+use super::{icons, layout::layout};
+
+pub struct IndexItem {
+    pub href: String,
+    pub title: String,
+    pub translated: bool,
+    pub label: String,
+    pub is_sub: bool,
+}
+
+pub struct RenderedBlock {
+    pub html: String,
+    pub translated: bool,
+    pub translatable: bool,
+    pub translate_href: Option<String>,
+    pub edit_href: Option<String>,
+    pub delete_hash: Option<String>,
+    pub reviewed: bool,
+    pub status_hash: Option<String>,
+}
+
+pub struct NavLink {
+    pub href: String,
+    pub title: String,
+    pub translated: bool,
+}
+
+// ---------- the index page ----------
+
+pub fn index(
+    commit_sha: &str,
+    committed_at: Option<&str>,
+    progress_label: &str,
+    percent: u32,
+    items: &[IndexItem],
+    admin: bool,
+) -> Markup {
+    layout(
+        "کتاب Rust به فارسی",
+        admin,
+        html! {
+            h1 { "کتاب زبان برنامه نویسی Rust به فارسی" }
+            (book_info(commit_sha, committed_at))
+            (progress_bar(progress_label, percent))
+            (chapter_list(items))
+        },
+    )
+}
+
+fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Markup {
+    // `get` never panics, even if the value is shorter than 7 bytes.
+    let short_sha = commit_sha.get(..7).unwrap_or(commit_sha);
+    // A commit URL works for any commit, whatever branch it is on.
+    let commit_url = format!("{UPSTREAM_REPO}/commit/{commit_sha}");
+
+    // `committed_at` looks like `25/11/2026 - 19:57` (see `render_index` in
+    // routes/reader.rs). Split it into the date and the time. If the
+    // separator is ever missing, the whole text is shown as the date.
+    let commit_parts = committed_at.map(|text| match text.split_once(" - ") {
+        Some((day, time)) => (day, Some(time)),
+        None => (text, None),
+    });
+
+    html! {
+        dl class="book-info" {
+            dt { "منبع اصلی" }
+            dd {
+                a href=(UPSTREAM_REPO) target="_blank" rel="noopener noreferrer" {
+                    "TRPL (The Rust Programming Language)"
+                }
+            }
+
+            dt { "همگام با کامیت" }
+            dd {
+                a href=(commit_url)
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="مشاهده‌ی این کامیت در GitHub" {
+                    code { (short_sha) }
+                }
+                @if let Some((day, time)) = commit_parts {
+                    // Reading order (right to left): date, UTC, time.
+                    // Every part is its own left-to-right box, so the
+                    // digits inside never get reordered.
+                    " ("
+                    span class="ltr-part" { (day) }
+                    " "
+                    span class="ltr-part" { "UTC" }
+                    @if let Some(time) = time {
+                        " - "
+                        span class="ltr-part" { (time) }
+                    }
+                    ")"
+                }
+            }
+
+            dt { "ترجمه‌ی اولیه" }
+            dd { "هوش مصنوعی" }
+
+            dt { "بازبینی و ویراستاری" }
+            dd {
+                a href="https://github.com/ashereshteh" target="_blank" rel="noopener noreferrer" {
+                    "امیرحسین عمادی"
+                }
+            }
+        }
+    }
+}
+
+fn progress_bar(label: &str, percent: u32) -> Markup {
+    html! {
+        div class="progress" {
+            p class="progress-label" { (label) }
+            div class="progress-track"
+                role="progressbar"
+                aria-label="پیشرفت ترجمه"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow=(percent) {
+                div class="progress-bar" style=(format!("width: {percent}%")) {}
+            }
+        }
+    }
+}
+
+fn chapter_list(items: &[IndexItem]) -> Markup {
+    html! {
+        ol class="chapter-list" {
+            @for item in items {
+                @let class = format!(
+                    "{} {}",
+                    if item.translated { "done" } else { "todo" },
+                    if item.is_sub { "sub" } else { "top" },
+                );
+                li class=(class) {
+                    a href=(item.href) {
+                        span class="chapter-label" { (item.label) }
+                        span class="chapter-title"
+                             lang=(if item.translated { "fa" } else { "en" })
+                             dir=(if item.translated { "rtl" } else { "ltr" }) {
+                            (item.title)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- a chapter page ----------
+
+pub fn chapter(
+    title: &str,
+    blocks: &[RenderedBlock],
+    previous: Option<NavLink>,
+    next: Option<NavLink>,
+    back: &str,
+    admin: bool,
+) -> Markup {
+    layout(
+        title,
+        admin,
+        html! {
+            article class="prose-content" {
+                @for block in blocks {
+                    (block_view(block, back, admin))
+                }
+            }
+            (pager(previous, next))
+        },
+    )
+}
+
+/// One block of the chapter. There are four cases:
+/// empty, translated, not translated but translatable, and "other" (code, …).
+fn block_view(block: &RenderedBlock, back: &str, admin: bool) -> Markup {
+    html! {
+        @if block.html.is_empty() {
+        } @else if block.translated {
+            @if admin {
+                (admin_translated(block, back))
+            } @else {
+                // Visitor: just the Persian text. No class that draws a status bar.
+                div class="fa" dir="rtl" lang="fa" {
+                    (PreEscaped(&block.html))
+                }
+            }
+        } @else if block.translatable {
+            (untranslated(block, admin))
+        } @else {
+            (PreEscaped(&block.html))
+        }
+    }
+}
+
+/// Admin: status color + the action buttons.
+fn admin_translated(block: &RenderedBlock, back: &str) -> Markup {
+    let class = format!(
+        "fa block-translated {}",
+        if block.reviewed {
+            "is-reviewed"
+        } else {
+            "is-draft"
+        }
+    );
+
+    html! {
+        div class=(class) dir="rtl" lang="fa" {
+            @if block.translatable {
+                (block_actions(block, back))
+            }
+            (PreEscaped(&block.html))
+        }
+    }
+}
+
+fn block_actions(block: &RenderedBlock, back: &str) -> Markup {
+    let status_title = if block.reviewed {
+        "بازگشت به پیش‌نویس"
+    } else {
+        "تأیید بازبینی"
+    };
+    let next_status = if block.reviewed { "draft" } else { "reviewed" };
+
+    html! {
+        div class="block-actions" {
+            @if let Some(hash) = &block.status_hash {
+                form method="post"
+                     action="/book/translate/status"
+                     class="inline-form" {
+                    input type="hidden" name="hash" value=(hash);
+                    input type="hidden" name="back" value=(back);
+                    input type="hidden" name="status" value=(next_status);
+                    button type="submit"
+                           class="btn-status"
+                           title=(status_title)
+                           aria-label=(status_title) {
+                        (PreEscaped(icons::CHECK))
+                    }
+                }
+            }
+            @if let Some(href) = &block.edit_href {
+                a class="btn-edit"
+                  href=(href)
+                  title="ویرایش ترجمه"
+                  aria-label="ویرایش ترجمه" {
+                    (PreEscaped(icons::EDIT))
+                }
+            }
+            @if let Some(hash) = &block.delete_hash {
+                form method="post"
+                     action="/book/translate/delete"
+                     class="inline-form"
+                     data-confirm="آیا از حذف این ترجمه مطمئن هستید؟" {
+                    input type="hidden" name="hash" value=(hash);
+                    input type="hidden" name="back" value=(back);
+                    button type="submit"
+                           class="btn-delete"
+                           title="حذف ترجمه"
+                           aria-label="حذف ترجمه" {
+                        (PreEscaped(icons::DELETE))
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn untranslated(block: &RenderedBlock, admin: bool) -> Markup {
+    html! {
+        @if admin {
+            div class="untranslated" dir="ltr" lang="en" {
+                @if let Some(href) = &block.translate_href {
+                    a class="badge" href=(href) dir="rtl" lang="fa" {
+                        "هنوز ترجمه نشده"
+                    }
+                } @else {
+                    span class="badge" dir="rtl" lang="fa" {
+                        "هنوز ترجمه نشده"
+                    }
+                }
+                (PreEscaped(&block.html))
+            }
+        } @else {
+            // Visitor: the English original, without any badge or dashed border.
+            div class="original" dir="ltr" lang="en" {
+                (PreEscaped(&block.html))
+            }
+        }
+    }
+}
+
+fn pager(previous: Option<NavLink>, next: Option<NavLink>) -> Markup {
+    html! {
+        nav class="pager" {
+            @if let Some(link) = previous {
+                a class="prev" href=(link.href) {
+                    "→ "
+                    bdi dir=(if link.translated { "rtl" } else { "ltr" })
+                        lang=(if link.translated { "fa" } else { "en" }) {
+                        (link.title)
+                    }
+                }
+            }
+            @if let Some(link) = next {
+                a class="next" href=(link.href) {
+                    bdi dir=(if link.translated { "rtl" } else { "ltr" })
+                        lang=(if link.translated { "fa" } else { "en" }) {
+                        (link.title)
+                    }
+                    " ←"
+                }
+            }
+        }
+    }
+}

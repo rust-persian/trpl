@@ -3,6 +3,8 @@ use moka::future::Cache;
 use sea_orm::DatabaseConnection;
 use std::time::Duration;
 
+use crate::auth::LoginLimiter;
+
 #[derive(Clone)]
 pub struct AppState {
     pub db: DatabaseConnection,
@@ -11,6 +13,8 @@ pub struct AppState {
     pub pages: Cache<String, Bytes>,
     /// Adds the `Secure` flag to the session cookie (use it behind HTTPS).
     pub cookie_secure: bool,
+    /// Counts failed logins, so passwords cannot be guessed endlessly.
+    pub login_limiter: LoginLimiter,
 }
 
 impl AppState {
@@ -24,6 +28,7 @@ impl AppState {
             db,
             pages,
             cookie_secure,
+            login_limiter: LoginLimiter::new(),
         }
     }
 }
