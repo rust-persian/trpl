@@ -192,3 +192,7 @@
 .draft[id^="d-"] {
     scroll-margin-top: 6rem;
 }
+
+.ferris-explain {
+    width: 100px;
+}
