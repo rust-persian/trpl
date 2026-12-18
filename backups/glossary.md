@@ -35,3 +35,9 @@
 - idioms = اصطلاحات یا الگوهای نگارشی (idioms)
 - community = جامعه‌ی کاربران
 - systems programming = برنامه‌نویسی سیستمی (systems programming)
+- memory safety = امنیت حافظه
+- tooling = ابزارهای توسعه
+- ecosystem = اکوسیستم
+- Rust Foundation = بنیاد Rust 
+- Rustaceans = Rustaceans (ترجمه نشود)
+- Rustacean = Rustacean (ترجمه نشود)
