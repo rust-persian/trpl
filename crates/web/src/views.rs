@@ -168,6 +168,14 @@ pub fn index(
     // A commit URL works for any commit, whatever branch it is on.
     let commit_url = format!("{UPSTREAM_REPO}/commit/{commit_sha}");
 
+    // `committed_at` looks like `25/11/2026 - 19:57` (see `render_index` in
+    // routes.rs). Split it into the date and the time. If the separator is
+    // ever missing, the whole text is shown as the date.
+    let commit_parts = committed_at.map(|text| match text.split_once(" - ") {
+        Some((day, time)) => (day, Some(time)),
+        None => (text, None),
+    });
+
     layout(
         "کتاب Rust به فارسی",
         admin,
@@ -190,15 +198,26 @@ pub fn index(
                       title="مشاهده‌ی این کامیت در GitHub" {
                         code { (short_sha) }
                     }
-                    @if let Some(date) = committed_at {
-                        " " bdi dir="ltr" { "(" (date) " UTC)" }
+                    @if let Some((day, time)) = commit_parts {
+                        // Reading order (right to left): date, UTC, time.
+                        // Every part is its own left-to-right box, so the
+                        // digits inside never get reordered.
+                        " ("
+                        span class="ltr-part" { (day) }
+                        " "
+                        span class="ltr-part" { "UTC" }
+                        @if let Some(time) = time {
+                            " - "
+                            span class="ltr-part" { (time) }
+                        }
+                        ")"
                     }
                 }
 
-                dt { "ترجمه" }
+                dt { "ترجمه‌ی اولیه" }
                 dd { "هوش مصنوعی" }
 
-                dt { "ویراستاری" }
+                dt { "بازبینی و ویراستاری" }
                 dd {
                     a href="https://github.com/ashereshteh" target="_blank" rel="noopener noreferrer" {
                         "امیرحسین عمادی"

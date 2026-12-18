@@ -161,6 +161,17 @@
     overflow-wrap: anywhere;
 }
 
+/* یک تکه‌ی چپ‌به‌راست و یکپارچه (مثلاً تاریخ، UTC یا ساعت).
+   inline-block باعث می‌شود الگوریتم راست‌به‌چپ نتواند ترتیب
+   کاراکترهای داخلش را جابه‌جا کند، ولی خود تکه‌ها در جهت
+   راست‌به‌چپ پشت‌سر هم می‌آیند. */
+.ltr-part {
+    display: inline-block;
+    direction: ltr;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+}
+
 /* ===== پانویس: مجوز متن اصلی ===== */
 .site-footer {
     margin-top: 3rem;
