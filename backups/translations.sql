@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict aOQ9egyl6Z6Gso5Q06IHRCUDYuC5MZmTpO9F7i6dGiQHpC6DHmwttWe0dBe3BgW
+\restrict PAljfYeUiRl8kY8SAFKZQ6x6WMmBl0LjF0GqxqS5RSCNyQIvbpuFgUHQW2bDnrL
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -50,6 +50,9 @@ INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('1eaa2d
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('7eaf255f2e636c07f2ec7ebb5bc6bdc60094482320440577710448dc267f4f01', '### شرکت ها', '2026-12-18 09:03:54.320753+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('2110f53200aa2840387e665383e611d7a2a91d3eb7213544a02370c5528253b5', '## این کتاب برای چه کسانی است', '2026-12-18 09:22:12.785907+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('4f1bd6221c5dc054f51e5c84ac9830b3ed003abe144f4ec9a2bdf9924b722495', '## چگونه از این کتاب استفاده کنیم', '2026-12-18 09:32:51.889067+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('05a420605954de875c31cb3ded53f8962b5819bb8e0e07f02e0a81e6429800bd', '* نصب Rust روی لینوکس، macOS و ویندوز
+* نوشتن برنامه‌ای که `Hello, world!` چاپ می‌کند
+* استفاده از `cargo`، مدیر بسته‌ (package manager) و سیستم ساختِ (build system) زبان Rust', '2026-12-18 20:22:02.695863+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('f11c4d1f453ed3c6e32f68874882f00e91e55cd6260b0ddf113e267ca6fcfbe8', '|فریس|معنا|
 |------|-------|
 |<img src="img/ferris/does_not_compile.svg" class="ferris-explain" alt="فریس با یک علامت سؤال"/>|این کد کامپایل نمی‌شود!|
@@ -102,6 +105,8 @@ INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('d1077b
 **فصل ۱۱** درباره‌ی تست‌نویسی است؛ امری که حتی با وجود تضمین‌های امنیتی Rust، برای اطمینان از صحت منطق برنامه‌تان ضروری خواهد بود. 
 
 **فصل ۱۲**، پیاده‌سازی اختصاصی خودمان را درباره زیرمجموعه‌ای از قابلیت‌های ابزار خط فرمان `grep` می‌سازیم که متنی را درون فایل‌ها جستجو می‌کند. برای این کار ، بسیاری از مفاهیمی که فصل‌های گذشته بررسی کردیم ، استفاده خواهیم برد.', '2026-12-18 17:01:13.382722+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('eae0218f7f5a7c15c91f29bba7c6495f18b2013c8ad891ffe7fb2641656eeb4a', 'بیایید سفرتان را در دنیای Rust آغاز کنیم! مطالب زیادی برای یادگیری وجود دارد، اما هر سفری از نقطه‌ای شروع می‌شود. در این فصل، به موارد زیر خواهیم پرداخت:', '2026-12-18 20:19:14.871791+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('a15d12503bf00f654df068bd9e5af6259db1703ac04a61365b991ce52557e5ea', '## نصب', '2026-12-18 20:24:58.968739+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('836f4a93cdda585af9f5aa0e9352341689c6b6dd6858d82b3e4c77475cd19347', '## Rust برای چه کسانی است', '2026-12-18 08:44:48.864228+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('0593459c6a60806deb25f353e2ec1b4c7d9f173dd50e00b66782460882bf528f', 'محبوبیت Rust را می‌توان به‌سادگی با اشاره به ویژگی‌های خوبِ آن توضیح داد. چه کسی امنیت حافظه (memory safety) و عملکرد سریع نمی‌خواهد؟ چه کسی کامپایلر (compiler) دوست‌داشتنی و یاری‌رسان نمی‌خواهد؟ و چه کسی ابزارهای توسعه‌ی عالی (tooling) نمی‌خواهد؟ اینها تنها بخشی از ده‌ها ویژگی ارزشمند دیگر است.
 
@@ -168,11 +173,12 @@ INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('c80f00
 
 البته ممکن است در صورت سردرگمی، لازم باشد به فصل‌های قبلی برگردید؛ اما در نهایت، هر روشی که برای شما بهتر جواب می‌دهد را در پیش بگیرید.', '2026-12-18 19:33:07.78116+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('9fb7c07811a460e5eb56130c33dd1659c3f5f82ccc8c0cf501a2320508af5d47', 'فایل‌های منبعی که این کتاب از روی آن‌ها تولید می‌شود را می‌توانید در [گیت‌هاب][book] پیدا کنید.', '2026-12-18 20:07:40.021429+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('71c5412ad127ba5fc601f7f626397f21687cee210cc38ca43f019cf860eaa34f', '# شروع به کار', '2026-12-18 20:18:19.833452+00', 'reviewed') ON CONFLICT DO NOTHING;
 
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict aOQ9egyl6Z6Gso5Q06IHRCUDYuC5MZmTpO9F7i6dGiQHpC6DHmwttWe0dBe3BgW
+\unrestrict PAljfYeUiRl8kY8SAFKZQ6x6WMmBl0LjF0GqxqS5RSCNyQIvbpuFgUHQW2bDnrL
 
