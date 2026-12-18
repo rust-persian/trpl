@@ -13,7 +13,7 @@ use crate::{
     error::AppError,
     queries,
     state::AppState,
-    views::{self, DraftNote, FormMode},
+    views::{self, DraftNote, FormMode, back_with_anchor},
 };
 
 /// A translation longer than this is refused.
@@ -88,6 +88,11 @@ async fn validate_back(db: &DatabaseConnection, back: &str) -> Result<Option<Str
 
 async fn valid_back(db: &DatabaseConnection, back: &str) -> Result<String, AppError> {
     validate_back(db, back).await?.ok_or(AppError::NotFound)
+}
+
+/// Redirects back to the page, scrolled to the block with this hash.
+fn redirect_back(back: &str, hash: &str) -> Response {
+    Redirect::to(&back_with_anchor(back, hash)).into_response()
 }
 
 /// The block of the latest version with this hash, if it can be translated.
@@ -208,7 +213,7 @@ pub async fn new_post(
     match queries::insert_translation(db, form.hash.clone(), body.to_string()).await {
         Ok(_) => {
             state.pages.invalidate_all();
-            Ok(Redirect::to(&back).into_response())
+            Ok(redirect_back(&back, &form.hash))
         }
         // Two admins saved at the same moment: the database caught it.
         Err(e) if is_unique_violation(&e) => {
@@ -264,7 +269,7 @@ pub async fn edit_post(
     queries::update_translation(db, &form.hash, body.to_string()).await?;
     state.pages.invalidate_all();
 
-    Ok(Redirect::to(&back).into_response())
+    Ok(redirect_back(&back, &form.hash))
 }
 
 // ---------- delete and status ----------
@@ -280,7 +285,7 @@ pub async fn delete(
     queries::delete_translation(db, &form.hash).await?;
     state.pages.invalidate_all();
 
-    Ok(Redirect::to(&back).into_response())
+    Ok(redirect_back(&back, &form.hash))
 }
 
 pub async fn status(
@@ -298,5 +303,5 @@ pub async fn status(
     queries::set_translation_status(db, &form.hash, &form.status).await?;
     state.pages.invalidate_all();
 
-    Ok(Redirect::to(&back).into_response())
+    Ok(redirect_back(&back, &form.hash))
 }

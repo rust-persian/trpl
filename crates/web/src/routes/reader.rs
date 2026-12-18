@@ -225,6 +225,7 @@ fn render_block(
     };
 
     RenderedBlock {
+        hash: block.hash.clone(),
         html: lazy_images(&html),
         translated,
         translatable,

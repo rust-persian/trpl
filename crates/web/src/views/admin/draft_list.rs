@@ -29,7 +29,7 @@ pub fn drafts(rows: &[DraftRow]) -> Markup {
             }
 
             @for row in rows {
-                div class="draft" {
+                div class="draft" id=(format!("d-{}", row.hash)) {
                     div class="draft-head" {
                         a class="draft-chapter" href=(row.chapter_href) {
                             span class="chapter-label" { (row.label) }

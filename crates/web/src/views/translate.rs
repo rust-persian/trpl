@@ -13,6 +13,21 @@ pub enum FormMode {
     Edit,
 }
 
+/// Adds the anchor of the block to the address we return to, so the browser
+/// scrolls to that block: `#b-<hash>` in a chapter, `#d-<hash>` on the drafts page.
+///
+/// The hash must be hex. Anything else is ignored, so a strange value can
+/// never end up inside a `Location` header.
+pub fn back_with_anchor(back: &str, hash: &str) -> String {
+    if hash.is_empty() || !hash.chars().all(|c| c.is_ascii_hexdigit()) {
+        return back.to_string();
+    }
+
+    let prefix = if back == "/admin/drafts" { "d" } else { "b" };
+
+    format!("{back}#{prefix}-{hash}")
+}
+
 pub fn translate_form(
     mode: FormMode,
     source: &str,
@@ -26,6 +41,8 @@ pub fn translate_form(
         FormMode::New => ("ثبت ترجمه", "/book/translate/new", "ثبت"),
         FormMode::Edit => ("ویرایش ترجمه", "/book/translate/edit", "ذخیره تغییرات"),
     };
+
+    let back_link = back_with_anchor(back, hash);
 
     layout(
         page_title,
@@ -68,7 +85,7 @@ pub fn translate_form(
             }
 
             p {
-                a href=(back) {
+                a href=(back_link) {
                     @if back == "/admin/drafts" {
                         "→ بازگشت به فهرست پیش‌نویس‌ها"
                     } @else {

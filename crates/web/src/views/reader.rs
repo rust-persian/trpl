@@ -12,6 +12,8 @@ pub struct IndexItem {
 }
 
 pub struct RenderedBlock {
+    /// Hash of the block. It gives the block its anchor (`b-<hash>`).
+    pub hash: String,
     pub html: String,
     pub translated: bool,
     pub translatable: bool,
@@ -26,6 +28,12 @@ pub struct NavLink {
     pub href: String,
     pub title: String,
     pub translated: bool,
+}
+
+/// The `id` of a translatable block. After saving a translation the browser
+/// jumps to `#b-<hash>`, so the admin lands on the same block.
+fn anchor_id(block: &RenderedBlock) -> Option<String> {
+    block.translatable.then(|| format!("b-{}", block.hash))
 }
 
 // ---------- the index page ----------
@@ -184,7 +192,7 @@ fn block_view(block: &RenderedBlock, back: &str, admin: bool) -> Markup {
                 (admin_translated(block, back))
             } @else {
                 // Visitor: just the Persian text. No class that draws a status bar.
-                div class="fa" dir="rtl" lang="fa" {
+                div class="fa" id=[anchor_id(block)] dir="rtl" lang="fa" {
                     (PreEscaped(&block.html))
                 }
             }
@@ -208,7 +216,7 @@ fn admin_translated(block: &RenderedBlock, back: &str) -> Markup {
     );
 
     html! {
-        div class=(class) dir="rtl" lang="fa" {
+        div class=(class) id=[anchor_id(block)] dir="rtl" lang="fa" {
             @if block.translatable {
                 (block_actions(block, back))
             }
@@ -272,7 +280,7 @@ fn block_actions(block: &RenderedBlock, back: &str) -> Markup {
 fn untranslated(block: &RenderedBlock, admin: bool) -> Markup {
     html! {
         @if admin {
-            div class="untranslated" dir="ltr" lang="en" {
+            div class="untranslated" id=[anchor_id(block)] dir="ltr" lang="en" {
                 @if let Some(href) = &block.translate_href {
                     a class="badge" href=(href) dir="rtl" lang="fa" {
                         "هنوز ترجمه نشده"
@@ -286,7 +294,7 @@ fn untranslated(block: &RenderedBlock, admin: bool) -> Markup {
             }
         } @else {
             // Visitor: the English original, without any badge or dashed border.
-            div class="original" dir="ltr" lang="en" {
+            div class="original" id=[anchor_id(block)] dir="ltr" lang="en" {
                 (PreEscaped(&block.html))
             }
         }
