@@ -21,7 +21,8 @@ pub fn sanitize_html(html: &str) -> String {
     SANITIZER.clean(html).to_string()
 }
 
-/// CSRF
+/// CSRF: a POST is accepted only when its `Origin` header has the same
+/// host as the `Host` header (compared without caring about letter case).
 pub async fn check_origin(request: Request, next: Next) -> Response {
     if request.method() == Method::POST {
         let host = request
@@ -36,7 +37,12 @@ pub async fn check_origin(request: Request, next: Next) -> Response {
             .and_then(|origin| origin.split_once("://"))
             .map(|(_, host)| host);
 
-        if host.is_none() || host != origin_host {
+        let same_origin = match (host, origin_host) {
+            (Some(host), Some(origin)) => host.eq_ignore_ascii_case(origin),
+            _ => false,
+        };
+
+        if !same_origin {
             return (StatusCode::FORBIDDEN, "درخواست نامعتبر است.").into_response();
         }
     }

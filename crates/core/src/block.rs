@@ -114,10 +114,10 @@ pub fn split_blocks(markdown: &str) -> Vec<Block> {
                 depth += 1;
             }
             Event::Text(t)
-            if matches!(current_kind, BlockKind::Paragraph) && !t.trim().is_empty() =>
-                {
-                    paragraph_has_text = true;
-                }
+                if matches!(current_kind, BlockKind::Paragraph) && !t.trim().is_empty() =>
+            {
+                paragraph_has_text = true;
+            }
             Event::Code(_) if matches!(current_kind, BlockKind::Paragraph) => {
                 paragraph_has_text = true;
             }

@@ -52,11 +52,11 @@ fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
     for (i, event) in events.iter().enumerate() {
         match event {
             Event::Start(Tag::Heading {
-                             level,
-                             id: None,
-                             classes,
-                             attrs,
-                         }) => {
+                level,
+                id: None,
+                classes,
+                attrs,
+            }) => {
                 let mut text = String::new();
 
                 for next in &events[i + 1..] {

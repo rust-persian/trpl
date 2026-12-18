@@ -1,0 +1,11 @@
+//! The admin panel pages. Each page has its own file in `admin/`.
+
+mod dashboard;
+mod draft_list;
+mod orphan_list;
+mod user_list;
+
+pub use dashboard::admin_dashboard;
+pub use draft_list::{DraftRow, drafts};
+pub use orphan_list::orphans;
+pub use user_list::{UserRow, users};

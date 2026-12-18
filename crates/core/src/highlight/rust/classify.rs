@@ -151,8 +151,8 @@ fn ident_class(
 fn capitalized_class(tokens: &[Token], i: usize, word: &str) -> &'static str {
     let is_constant = word.len() > 1
         && word
-        .chars()
-        .all(|c| c.is_uppercase() || c.is_ascii_digit() || c == '_');
+            .chars()
+            .all(|c| c.is_uppercase() || c.is_ascii_digit() || c == '_');
 
     if is_constant {
         return "hl-const";
@@ -235,8 +235,8 @@ fn mutable_names(tokens: &[Token]) -> HashSet<&str> {
         let name = &tokens[next];
         let is_binding = name.kind == Kind::Ident
             && name
-            .text
-            .starts_with(|c: char| c.is_lowercase() || c == '_');
+                .text
+                .starts_with(|c: char| c.is_lowercase() || c == '_');
         let is_borrow = prev_sig(tokens, i).is_some_and(|p| {
             tokens[p].is('&') || tokens[p].is('*') || tokens[p].kind == Kind::Lifetime
         });

@@ -1,5 +1,7 @@
-use super::common::{at, emit, escape_char, escape_into, is_ident_char, is_ident_start, quoted_end,
-                    render_string, scan, slice};
+use super::common::{
+    at, emit, escape_char, escape_into, is_ident_char, is_ident_start, quoted_end, render_string,
+    scan, slice,
+};
 
 pub(super) fn highlight(code: &str) -> String {
     let mut out = String::with_capacity(code.len() * 2);
