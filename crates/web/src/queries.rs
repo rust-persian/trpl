@@ -336,6 +336,84 @@ pub async fn orphan_translations(db: &DatabaseConnection) -> Result<Vec<Orphan>>
     Ok(orphans)
 }
 
+/// A translation that is still a draft and belongs to a block of the latest version.
+pub struct ReviewItem {
+    pub hash: String,
+    pub body: String,
+    /// The English text of the block.
+    pub source: String,
+    /// The chapter file, for example `ch04-01-what-is-ownership.md`.
+    pub file_name: String,
+}
+
+/// All draft translations whose block is in the latest version, in book order.
+/// (Drafts whose block is gone are "orphans" and live on the orphans page.)
+pub async fn draft_translations(db: &DatabaseConnection) -> Result<Vec<ReviewItem>> {
+    let Some(version) = latest_version(db).await? else {
+        return Ok(Vec::new());
+    };
+
+    let drafts = translations::Entity::find()
+        .filter(translations::Column::Status.eq(STATUS_DRAFT))
+        .all(db)
+        .await?;
+
+    if drafts.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let chapter_list = chapters_of(db, version.id).await?;
+    let chapter_ids: Vec<i32> = chapter_list.iter().map(|c| c.id).collect();
+    let hashes: Vec<String> = drafts.iter().map(|d| d.hash.clone()).collect();
+
+    let mut found = blocks::Entity::find()
+        .filter(blocks::Column::ChapterId.is_in(chapter_ids))
+        .filter(blocks::Column::Hash.is_in(hashes))
+        .all(db)
+        .await?;
+
+    let chapter_by_id: HashMap<i32, &chapters::Model> =
+        chapter_list.iter().map(|c| (c.id, c)).collect();
+    let body_by_hash: HashMap<String, String> =
+        drafts.into_iter().map(|d| (d.hash, d.body)).collect();
+
+    // Book order: chapter position first, then block position.
+    found.sort_by_key(|b| {
+        let chapter_position = chapter_by_id
+            .get(&b.chapter_id)
+            .map_or(i32::MAX, |c| c.position);
+
+        (chapter_position, b.position)
+    });
+
+    // The same text can appear twice in the book; show it once.
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut items = Vec::new();
+
+    for block in found {
+        let Some(chapter) = chapter_by_id.get(&block.chapter_id) else {
+            continue;
+        };
+
+        let Some(body) = body_by_hash.get(&block.hash) else {
+            continue;
+        };
+
+        if !seen.insert(block.hash.clone()) {
+            continue;
+        }
+
+        items.push(ReviewItem {
+            hash: block.hash,
+            body: body.clone(),
+            source: block.source,
+            file_name: chapter.file_name.clone(),
+        });
+    }
+
+    Ok(items)
+}
+
 // ---------- users ----------
 
 pub async fn count_users(db: &DatabaseConnection) -> Result<u64> {

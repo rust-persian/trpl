@@ -7,6 +7,12 @@ const ICON_DELETE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 
 const ICON_CHECK: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>"#;
 
+const ICON_COPY: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>"#;
+
+const ICON_ARROW_UP: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>"#;
+
+const ICON_ARROW_DOWN: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>"#;
+
 pub struct IndexItem {
     pub href: String,
     pub title: String,
@@ -45,6 +51,17 @@ pub struct UserRow {
     pub is_self: bool,
 }
 
+/// One card of the "drafts to review" page.
+pub struct DraftRow {
+    pub hash: String,
+    pub body: String,
+    pub source: String,
+    /// Chapter number label such as «۴.۱».
+    pub label: String,
+    pub chapter_href: String,
+    pub edit_href: String,
+}
+
 /// `admin` is true only for a logged-in admin (and for the admin pages).
 /// Everything that is for admins is wrapped in `@if admin`, so for visitors
 /// it is not in the HTML at all.
@@ -60,6 +77,7 @@ fn layout(title: &str, admin: bool, content: Markup) -> Markup {
                 link rel="stylesheet" href="/static/css/prose.css";
                 link rel="stylesheet" href="/static/css/highlight.css";
                 link rel="stylesheet" href="/static/css/admin.css";
+                link rel="stylesheet" href="/static/css/extras.css";
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"
@@ -75,8 +93,10 @@ fn layout(title: &str, admin: bool, content: Markup) -> Markup {
                 script src="/static/js/code-copy.js" defer {}
                 script src="/static/js/callouts.js" defer {}
                 script src="/static/js/confirm.js" defer {}
+                script src="/static/js/scroll-fab.js" defer {}
                 @if admin {
                     script src="/static/js/edit-mode.js" defer {}
+                    script src="/static/js/copy-source.js" defer {}
                 }
             }
             body {
@@ -94,6 +114,21 @@ fn layout(title: &str, admin: bool, content: Markup) -> Markup {
                     }
                 }
                 main class="container" { (content) }
+
+                // Floating "go to top / bottom" buttons. `scroll-fab.js` shows
+                // them only on long pages.
+                div class="fab-group" {
+                    button type="button" class="fab" id="fab-top" hidden
+                           title="رفتن به بالای صفحه"
+                           aria-label="رفتن به بالای صفحه" {
+                        (PreEscaped(ICON_ARROW_UP))
+                    }
+                    button type="button" class="fab" id="fab-bottom" hidden
+                           title="رفتن به پایین صفحه"
+                           aria-label="رفتن به پایین صفحه" {
+                        (PreEscaped(ICON_ARROW_DOWN))
+                    }
+                }
             }
         }
     }
@@ -315,8 +350,18 @@ pub fn translate_form(
                 }
             }
 
-            p class="source-label" { "متن اصلی:" }
-            pre class="source" dir="ltr" lang="en" { (source) }
+            div class="source-head" {
+                p class="source-label" { "متن اصلی:" }
+                button type="button"
+                       class="copy-source"
+                       data-copy-target="source-text"
+                       title="کپی متن اصلی در کلیپ‌بورد"
+                       aria-label="کپی متن اصلی در کلیپ‌بورد" {
+                    (PreEscaped(ICON_COPY))
+                    span class="copy-label" { "کپی متن اصلی" }
+                }
+            }
+            pre class="source" id="source-text" dir="ltr" lang="en" { (source) }
 
             form method="post" action=(action) {
                 input type="hidden" name="hash" value=(hash);
@@ -333,7 +378,15 @@ pub fn translate_form(
                 }
             }
 
-            p { a href=(back) { "→ بازگشت به فصل" } }
+            p {
+                a href=(back) {
+                    @if back == "/admin/drafts" {
+                        "→ بازگشت به فهرست پیش‌نویس‌ها"
+                    } @else {
+                        "→ بازگشت به فصل"
+                    }
+                }
+            }
         },
     )
 }
@@ -372,7 +425,7 @@ pub fn login(error: Option<&str>) -> Markup {
 
 // ---------- admin panel ----------
 
-pub fn admin_dashboard(email: &str) -> Markup {
+pub fn admin_dashboard(email: &str, draft_count: usize) -> Markup {
     layout(
         "پنل مدیریت",
         true,
@@ -381,10 +434,53 @@ pub fn admin_dashboard(email: &str) -> Markup {
             p class="meta" { "وارد شده با: " bdi dir="ltr" { (email) } }
 
             div class="admin-cards" {
+                a href="/admin/drafts" { "ترجمه‌های پیش‌نویس (" (draft_count) ")" }
                 a href="/admin/users" { "مدیریت کاربران" }
                 a href="/admin/orphans" { "ترجمه‌های یتیم" }
                 a href="/" { "مشاهده‌ی کتاب" }
             }
+        },
+    )
+}
+
+pub fn drafts(rows: &[DraftRow]) -> Markup {
+    layout(
+        "ترجمه‌های پیش‌نویس",
+        true,
+        html! {
+            h1 { "ترجمه‌های پیش‌نویس" }
+            p class="meta" {
+                "ترجمه‌هایی که هنوز بازبینی نشده‌اند، به ترتیب کتاب. "
+                "تعداد: " (rows.len())
+            }
+
+            @if rows.is_empty() {
+                p { "همه‌ی ترجمه‌ها بازبینی شده‌اند. 🎉" }
+            }
+
+            @for row in rows {
+                div class="draft" {
+                    div class="draft-head" {
+                        a class="draft-chapter" href=(row.chapter_href) {
+                            span class="chapter-label" { (row.label) }
+                            "مشاهده در فصل"
+                        }
+                    }
+
+                    pre class="source" dir="ltr" lang="en" { (row.source) }
+                    div class="draft-body" dir="rtl" lang="fa" { (row.body) }
+
+                    div class="draft-actions" {
+                        form method="post" action="/admin/drafts/review" class="inline-form" {
+                            input type="hidden" name="hash" value=(row.hash);
+                            button type="submit" class="btn-ok" { "تأیید بازبینی" }
+                        }
+                        a class="btn-outline" href=(row.edit_href) { "ویرایش" }
+                    }
+                }
+            }
+
+            p { a href="/admin" { "→ بازگشت به پنل" } }
         },
     )
 }

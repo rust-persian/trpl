@@ -28,12 +28,15 @@ use crate::{
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, DraftNote, FormMode, IndexItem, NavLink, RenderedBlock, UserRow},
+    views::{self, DraftNote, DraftRow, FormMode, IndexItem, NavLink, RenderedBlock, UserRow},
 };
 
 const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
                    connect-src 'self' https://play.rust-lang.org; \
                    object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
+/// The drafts page is the only non-chapter page the translate forms may return to.
+const DRAFTS_PATH: &str = "/admin/drafts";
 
 pub fn router(state: AppState) -> Router {
     // Everything here needs a logged-in admin.
@@ -42,6 +45,8 @@ pub fn router(state: AppState) -> Router {
         .route("/admin/users", get(users_get))
         .route("/admin/users/new", post(users_create_post))
         .route("/admin/users/delete", post(users_delete_post))
+        .route("/admin/drafts", get(drafts_get))
+        .route("/admin/drafts/review", post(drafts_review_post))
         .route("/admin/orphans", get(orphans_get))
         .route("/admin/orphans/delete", post(orphans_delete_post))
         .route("/admin/orphans/delete-all", post(orphans_delete_all_post))
@@ -523,8 +528,13 @@ async fn logout_post(
 
 // ---------- admin panel ----------
 
-async fn admin_dashboard(Extension(me): Extension<CurrentUser>) -> Markup {
-    views::admin_dashboard(&me.email)
+async fn admin_dashboard(
+    State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
+) -> Result<Markup, AppError> {
+    let draft_count = queries::draft_translations(&state.db).await?.len();
+
+    Ok(views::admin_dashboard(&me.email, draft_count))
 }
 
 #[derive(Deserialize)]
@@ -624,6 +634,50 @@ async fn users_delete_post(
     Ok(Redirect::to("/admin/users").into_response())
 }
 
+// ---------- draft translations (admin) ----------
+
+#[derive(Deserialize)]
+pub struct ReviewForm {
+    pub hash: String,
+}
+
+async fn drafts_get(State(state): State<AppState>) -> Result<Markup, AppError> {
+    let rows: Vec<DraftRow> = queries::draft_translations(&state.db)
+        .await?
+        .into_iter()
+        .map(|item| {
+            let chapter_href = page_href(&item.file_name);
+            let (_, label) = index_position(&item.file_name);
+            let edit_href = format!(
+                "/book/translate/edit?hash={}&back={}",
+                urlencoding::encode(&item.hash),
+                urlencoding::encode(DRAFTS_PATH),
+            );
+
+            DraftRow {
+                hash: item.hash,
+                body: item.body,
+                source: item.source,
+                label,
+                chapter_href,
+                edit_href,
+            }
+        })
+        .collect();
+
+    Ok(views::drafts(&rows))
+}
+
+async fn drafts_review_post(
+    State(state): State<AppState>,
+    Form(form): Form<ReviewForm>,
+) -> Result<Response, AppError> {
+    queries::set_translation_status(&state.db, &form.hash, queries::STATUS_REVIEWED).await?;
+    state.pages.invalidate_all();
+
+    Ok(Redirect::to(DRAFTS_PATH).into_response())
+}
+
 // ---------- translate forms (admin) ----------
 
 #[derive(Deserialize)]
@@ -655,6 +709,11 @@ pub struct StatusForm {
 }
 
 async fn validate_back(db: &DatabaseConnection, back: &str) -> Result<Option<String>, AppError> {
+    // The drafts page is a fixed, known address: no need to look at the database.
+    if back == DRAFTS_PATH {
+        return Ok(Some(back.to_string()));
+    }
+
     let Some(file_stem) = back
         .strip_prefix("/book/")
         .and_then(|s| s.strip_suffix(".html"))
