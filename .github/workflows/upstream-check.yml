@@ -1,9 +1,9 @@
 name: Check upstream
 
 on:
-  # هر روز ساعت 03:00 به وقت UTC (حدود 06:30 صبح به وقت تهران)
+  # هر روز ساعت 06:30 به وقت UTC (حدود 10:00 صبح به وقت تهران)
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "30 6 * * *"
   # برای اجرای دستی از تب Actions
   workflow_dispatch:
 
