@@ -2,16 +2,16 @@ name: Security audit
 
 on:
   schedule:
-    - cron: "0 4 * * 1"   # دوشنبه‌ها
+    - cron: "0 4 * * 1"   # دوشنبه‌ها، ساعت 04:00 UTC
   push:
     paths:
       - "**/Cargo.toml"
       - "Cargo.lock"
+      - ".cargo/audit.toml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  issues: write   # برای ساخت issue هنگام یافتن آسیب‌پذیری
 
 jobs:
   audit:
@@ -19,6 +19,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: rustsec/audit-check@v2
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@v2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          tool: cargo-audit
+
+      - name: Audit
+        run: cargo audit
