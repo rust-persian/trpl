@@ -1,0 +1,8 @@
+[advisories]
+ignore = [
+    # libsqlite3-sys فقط در Cargo.lock هست (sqlx درایور SQLite را هم ثبت
+    # می‌کند)، ولی کامپایل نمی‌شود: پروژه فقط Postgres دارد و
+    # `cargo tree -i libsqlite3-sys --workspace --target all` چیزی نشان نمی‌دهد.
+    # اسفند ۱۴۰۵ دوباره مرور شود (یا وقتی sqlx به‌روز شد).
+    "RUSTSEC-2026-0459",
+]
