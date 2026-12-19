@@ -1,0 +1,24 @@
+name: Security audit
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"   # دوشنبه‌ها
+  push:
+    paths:
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write   # برای ساخت issue هنگام یافتن آسیب‌پذیری
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
