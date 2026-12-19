@@ -1,4 +1,4 @@
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use crate::views::layout::layout;
 
@@ -13,7 +13,7 @@ pub struct DraftRow {
     pub edit_href: String,
 }
 
-pub fn drafts(rows: &[DraftRow]) -> Markup {
+pub fn drafts(rows: &[DraftRow]) -> Html {
     layout(
         "ترجمه‌های پیش‌نویس",
         true,

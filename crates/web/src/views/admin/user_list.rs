@@ -1,4 +1,4 @@
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use crate::views::layout::layout;
 
@@ -10,7 +10,7 @@ pub struct UserRow {
     pub is_self: bool,
 }
 
-pub fn users(rows: &[UserRow], error: Option<&str>) -> Markup {
+pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
     layout(
         "مدیریت کاربران",
         true,

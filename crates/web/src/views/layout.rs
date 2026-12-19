@@ -1,5 +1,5 @@
 use book_core::{LICENSE_APACHE_URL, LICENSE_MIT_URL, UPSTREAM_REPO};
-use maud::{DOCTYPE, Markup, PreEscaped, html};
+use maud::{DOCTYPE, Html, html};
 
 use super::icons;
 
@@ -8,7 +8,7 @@ use super::icons;
 /// `admin` is true only for a logged-in admin (and for the admin pages).
 /// Everything that is for admins is wrapped in `@if admin`, so for visitors
 /// it is not in the HTML at all.
-pub fn layout(title: &str, admin: bool, content: Markup) -> Markup {
+pub fn layout(title: &str, admin: bool, content: Html) -> Html {
     page(
         title,
         admin,
@@ -21,7 +21,7 @@ pub fn layout(title: &str, admin: bool, content: Markup) -> Markup {
 /// Like `layout`, but with a side menu next to the content.
 /// The sidebar comes first in the HTML, so in a right-to-left page
 /// it is shown on the right.
-pub fn layout_with_sidebar(title: &str, admin: bool, sidebar: Markup, content: Markup) -> Markup {
+pub fn layout_with_sidebar(title: &str, admin: bool, sidebar: Html, content: Html) -> Html {
     page(
         title,
         admin,
@@ -34,7 +34,7 @@ pub fn layout_with_sidebar(title: &str, admin: bool, sidebar: Markup, content: M
     )
 }
 
-fn page(title: &str, admin: bool, body: Markup) -> Markup {
+fn page(title: &str, admin: bool, body: Html) -> Html {
     html! {
         (DOCTYPE)
         html lang="fa" dir="rtl" {
@@ -83,7 +83,7 @@ fn page(title: &str, admin: bool, body: Markup) -> Markup {
 /// The top bar. Every label that is long has a short twin
 /// (`*-full` and `*-short`); `extras.css` shows the short one on narrow
 /// screens, so the bar stays on one line even for an admin.
-fn header(admin: bool) -> Markup {
+fn header(admin: bool) -> Html {
     html! {
         header class="site-header" {
             div class="container" {
@@ -108,7 +108,7 @@ fn header(admin: bool) -> Markup {
 }
 
 /// Credit and license of the original book (MIT or Apache-2.0).
-fn footer() -> Markup {
+fn footer() -> Html {
     html! {
         footer class="site-footer container" {
             p {
@@ -132,18 +132,18 @@ fn footer() -> Markup {
 
 /// Floating "go to top / bottom" buttons. `scroll-fab.js` shows
 /// them only on long pages.
-fn scroll_buttons() -> Markup {
+fn scroll_buttons() -> Html {
     html! {
         div class="fab-group" {
             button type="button" class="fab" id="fab-top" hidden
                    title="رفتن به بالای صفحه"
                    aria-label="رفتن به بالای صفحه" {
-                (PreEscaped(icons::ARROW_UP))
+                (Html::from_already_escaped(icons::ARROW_UP.to_string()))
             }
             button type="button" class="fab" id="fab-bottom" hidden
                    title="رفتن به پایین صفحه"
                    aria-label="رفتن به پایین صفحه" {
-                (PreEscaped(icons::ARROW_DOWN))
+                (Html::from_already_escaped(icons::ARROW_DOWN.to_string()))
             }
         }
     }

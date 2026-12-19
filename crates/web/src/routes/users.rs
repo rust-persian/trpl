@@ -3,7 +3,7 @@ use axum::{
     extract::{Query, State},
     response::{IntoResponse, Redirect, Response},
 };
-use maud::Markup;
+use maud::Html;
 use serde::Deserialize;
 
 use crate::{
@@ -51,7 +51,7 @@ pub async fn list(
     State(state): State<AppState>,
     Extension(me): Extension<CurrentUser>,
     Query(query): Query<AdminQuery>,
-) -> Result<Markup, AppError> {
+) -> Result<Html, AppError> {
     let rows: Vec<UserRow> = queries::list_users(&state.db)
         .await?
         .into_iter()

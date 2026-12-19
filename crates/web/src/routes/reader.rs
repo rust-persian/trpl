@@ -6,7 +6,7 @@ use axum::{
     response::Response,
 };
 use book_core::{BlockKind, render_html};
-use maud::Markup;
+use maud::Html;
 use sea_orm::DatabaseConnection;
 
 use super::{
@@ -98,7 +98,7 @@ async fn index_items(
 
 // ---------- the index page ----------
 
-async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Markup, AppError> {
+async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Html, AppError> {
     let version = queries::latest_version(db)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -163,7 +163,7 @@ async fn render_chapter(
     db: &DatabaseConnection,
     page: &str,
     admin: bool,
-) -> Result<Markup, AppError> {
+) -> Result<Html, AppError> {
     let file_name = page
         .strip_suffix(".html")
         .map(|name| format!("{name}.md"))

@@ -1,5 +1,5 @@
 use book_core::UPSTREAM_REPO;
-use maud::{Markup, PreEscaped, html};
+use maud::{Html, html};
 
 use super::{
     icons,
@@ -48,7 +48,7 @@ pub fn index(
     percent: u32,
     items: &[IndexItem],
     admin: bool,
-) -> Markup {
+) -> Html {
     layout(
         "کتاب Rust به فارسی",
         admin,
@@ -61,7 +61,7 @@ pub fn index(
     )
 }
 
-fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Markup {
+fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Html {
     // `get` never panics, even if the value is shorter than 7 bytes.
     let short_sha = commit_sha.get(..7).unwrap_or(commit_sha);
     // A commit URL works for any commit, whatever branch it is on.
@@ -121,7 +121,7 @@ fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Markup {
     }
 }
 
-fn progress_bar(label: &str, percent: u32) -> Markup {
+fn progress_bar(label: &str, percent: u32) -> Html {
     html! {
         div class="progress" {
             p class="progress-label" { (label) }
@@ -137,7 +137,7 @@ fn progress_bar(label: &str, percent: u32) -> Markup {
     }
 }
 
-fn chapter_list(items: &[IndexItem]) -> Markup {
+fn chapter_list(items: &[IndexItem]) -> Html {
     html! {
         ol class="chapter-list" {
             @for item in items {
@@ -171,7 +171,7 @@ pub fn chapter(
     toc: &[IndexItem],
     back: &str,
     admin: bool,
-) -> Markup {
+) -> Html {
     layout_with_sidebar(
         title,
         admin,
@@ -189,7 +189,7 @@ pub fn chapter(
 
 /// The side menu: every chapter of the book, subchapters indented.
 /// The chapter we are reading (`current_href`) is highlighted.
-fn sidebar(items: &[IndexItem], current_href: &str) -> Markup {
+fn sidebar(items: &[IndexItem], current_href: &str) -> Html {
     html! {
         aside class="toc" {
             nav aria-label="فهرست فصل‌ها" {
@@ -221,7 +221,7 @@ fn sidebar(items: &[IndexItem], current_href: &str) -> Markup {
 
 /// One block of the chapter. There are four cases:
 /// empty, translated, not translated but translatable, and "other" (code, …).
-fn block_view(block: &RenderedBlock, back: &str, admin: bool) -> Markup {
+fn block_view(block: &RenderedBlock, back: &str, admin: bool) -> Html {
     html! {
         @if block.html.is_empty() {
         } @else if block.translated {
@@ -230,19 +230,19 @@ fn block_view(block: &RenderedBlock, back: &str, admin: bool) -> Markup {
             } @else {
                 // Visitor: just the Persian text. No class that draws a status bar.
                 div class="fa" id=[anchor_id(block)] dir="rtl" lang="fa" {
-                    (PreEscaped(&block.html))
+                    (Html::from_already_escaped(block.html.clone()))
                 }
             }
         } @else if block.translatable {
             (untranslated(block, admin))
         } @else {
-            (PreEscaped(&block.html))
+            (Html::from_already_escaped(block.html.clone()))
         }
     }
 }
 
 /// Admin: status color + the action buttons.
-fn admin_translated(block: &RenderedBlock, back: &str) -> Markup {
+fn admin_translated(block: &RenderedBlock, back: &str) -> Html {
     let class = format!(
         "fa block-translated {}",
         if block.reviewed {
@@ -257,12 +257,12 @@ fn admin_translated(block: &RenderedBlock, back: &str) -> Markup {
             @if block.translatable {
                 (block_actions(block, back))
             }
-            (PreEscaped(&block.html))
+            (Html::from_already_escaped(block.html.clone()))
         }
     }
 }
 
-fn block_actions(block: &RenderedBlock, back: &str) -> Markup {
+fn block_actions(block: &RenderedBlock, back: &str) -> Html {
     let status_title = if block.reviewed {
         "بازگشت به پیش‌نویس"
     } else {
@@ -283,7 +283,7 @@ fn block_actions(block: &RenderedBlock, back: &str) -> Markup {
                            class="btn-status"
                            title=(status_title)
                            aria-label=(status_title) {
-                        (PreEscaped(icons::CHECK))
+                        (Html::from_already_escaped(icons::CHECK.to_string()))
                     }
                 }
             }
@@ -292,7 +292,7 @@ fn block_actions(block: &RenderedBlock, back: &str) -> Markup {
                   href=(href)
                   title="ویرایش ترجمه"
                   aria-label="ویرایش ترجمه" {
-                    (PreEscaped(icons::EDIT))
+                    (Html::from_already_escaped(icons::EDIT.to_string()))
                 }
             }
             @if let Some(hash) = &block.delete_hash {
@@ -306,7 +306,7 @@ fn block_actions(block: &RenderedBlock, back: &str) -> Markup {
                            class="btn-delete"
                            title="حذف ترجمه"
                            aria-label="حذف ترجمه" {
-                        (PreEscaped(icons::DELETE))
+                        (Html::from_already_escaped(icons::DELETE.to_string()))
                     }
                 }
             }
@@ -314,7 +314,7 @@ fn block_actions(block: &RenderedBlock, back: &str) -> Markup {
     }
 }
 
-fn untranslated(block: &RenderedBlock, admin: bool) -> Markup {
+fn untranslated(block: &RenderedBlock, admin: bool) -> Html {
     html! {
         @if admin {
             div class="untranslated" id=[anchor_id(block)] dir="ltr" lang="en" {
@@ -327,18 +327,18 @@ fn untranslated(block: &RenderedBlock, admin: bool) -> Markup {
                         "هنوز ترجمه نشده"
                     }
                 }
-                (PreEscaped(&block.html))
+                (Html::from_already_escaped(block.html.clone()))
             }
         } @else {
             // Visitor: the English original, without any badge or dashed border.
             div class="original" id=[anchor_id(block)] dir="ltr" lang="en" {
-                (PreEscaped(&block.html))
+                (Html::from_already_escaped(block.html.clone()))
             }
         }
     }
 }
 
-fn pager(previous: Option<NavLink>, next: Option<NavLink>) -> Markup {
+fn pager(previous: Option<NavLink>, next: Option<NavLink>) -> Html {
     html! {
         nav class="pager" {
             @if let Some(link) = previous {
