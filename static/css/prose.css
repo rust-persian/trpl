@@ -692,24 +692,6 @@
     position: relative;
 }
 
-/* نوار وضعیت: خط باریک کنار بلوک. سبز = بازبینی‌شده، کهربایی = پیش‌نویس */
-.prose-content .block-translated::after {
-    content: "";
-    position: absolute;
-    inset-inline-start: -0.9rem;
-    top: 0.3rem;
-    bottom: 0.3rem;
-    width: 3px;
-    border-radius: 9999px;
-    background: var(--warning);
-    opacity: 0.55;
-}
-
-.prose-content .block-translated.is-reviewed::after {
-    background: var(--success);
-    opacity: 0.55;
-}
-
 /* کپسول دکمه‌ها: بالای گوشه‌ی بلوک، فقط با hover دیده می‌شود */
 .prose-content .block-actions {
     position: absolute;
@@ -730,6 +712,26 @@
 .prose-content .block-translated:hover .block-actions,
 .prose-content .block-actions:focus-within {
     opacity: 1;
+}
+
+/* برچسب وضعیت: اول کپسول، کنار دکمه‌ها (دسکتاپ و موبایل) */
+.prose-content .block-actions::before {
+    align-self: center;
+    padding-inline: 0.6rem 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.prose-content .block-translated.is-draft .block-actions::before {
+    content: "پیش‌نویس";
+    color: var(--warning);
+}
+
+.prose-content .block-translated.is-reviewed .block-actions::before {
+    content: "بازبینی‌شده";
+    color: var(--success);
 }
 
 .prose-content .block-actions .btn-edit,
@@ -842,13 +844,9 @@
    کپسول شناور روی متن می‌افتد، پس اینجا:
    - در حالت مطالعه کاملاً پنهان است،
    - در «حالت ویرایش» (کلاس edit-mode روی body) به‌صورت یک نوار
-     داخل جریان صفحه، بالای بلوک نمایش داده می‌شود. */
+     داخل جریان صفحه، بالای بلوک نمایش داده می‌شود.
+   برچسب وضعیت (پیش‌نویس / بازبینی‌شده) همان قاعده‌ی بالاست. */
 @media (hover: none), (max-width: 40rem) {
-    /* نوار وضعیت کمی نزدیک‌تر به متن، تا از لبه‌ی صفحه بیرون نزند */
-    .prose-content .block-translated::after {
-        inset-inline-start: -0.75rem;
-    }
-
     .prose-content .block-actions {
         display: none;
     }
@@ -864,26 +862,6 @@
         opacity: 1;
         background: var(--surface-2);
         box-shadow: none;
-    }
-
-    /* برچسب متنی وضعیت، فقط با CSS و بدون تغییر در HTML */
-    body.edit-mode .prose-content .block-actions::before {
-        padding-inline: 0.6rem 0.4rem;
-        font-size: 0.75rem;
-        font-weight: 700;
-        line-height: 1;
-        white-space: nowrap;
-        align-self: center;
-    }
-
-    body.edit-mode .prose-content .block-translated.is-draft .block-actions::before {
-        content: "پیش‌نویس";
-        color: var(--warning);
-    }
-
-    body.edit-mode .prose-content .block-translated.is-reviewed .block-actions::before {
-        content: "بازبینی‌شده";
-        color: var(--success);
     }
 
     /* دکمه‌های بزرگ‌تر برای لمس (حدود ۴۴ پیکسل) */

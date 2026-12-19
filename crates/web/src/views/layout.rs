@@ -9,6 +9,32 @@ use super::icons;
 /// Everything that is for admins is wrapped in `@if admin`, so for visitors
 /// it is not in the HTML at all.
 pub fn layout(title: &str, admin: bool, content: Markup) -> Markup {
+    page(
+        title,
+        admin,
+        html! {
+            main class="container" { (content) }
+        },
+    )
+}
+
+/// Like `layout`, but with a side menu next to the content.
+/// The sidebar comes first in the HTML, so in a right-to-left page
+/// it is shown on the right.
+pub fn layout_with_sidebar(title: &str, admin: bool, sidebar: Markup, content: Markup) -> Markup {
+    page(
+        title,
+        admin,
+        html! {
+            div class="with-sidebar" {
+                (sidebar)
+                main class="container" { (content) }
+            }
+        },
+    )
+}
+
+fn page(title: &str, admin: bool, body: Markup) -> Markup {
     html! {
         (DOCTYPE)
         html lang="fa" dir="rtl" {
@@ -38,6 +64,7 @@ pub fn layout(title: &str, admin: bool, content: Markup) -> Markup {
                 script src="/static/js/confirm.js" defer {}
                 script src="/static/js/scroll-fab.js" defer {}
                 script src="/static/js/links.js" defer {}
+                script src="/static/js/toc.js" defer {}
                 @if admin {
                     script src="/static/js/edit-mode.js" defer {}
                     script src="/static/js/copy-source.js" defer {}
@@ -45,7 +72,7 @@ pub fn layout(title: &str, admin: bool, content: Markup) -> Markup {
             }
             body {
                 (header(admin))
-                main class="container" { (content) }
+                (body)
                 (footer())
                 (scroll_buttons())
             }
@@ -53,14 +80,23 @@ pub fn layout(title: &str, admin: bool, content: Markup) -> Markup {
     }
 }
 
+/// The top bar. Every label that is long has a short twin
+/// (`*-full` and `*-short`); `extras.css` shows the short one on narrow
+/// screens, so the bar stays on one line even for an admin.
 fn header(admin: bool) -> Markup {
     html! {
         header class="site-header" {
             div class="container" {
-                a href="/" { "کتاب Rust به فارسی" }
+                a href="/" class="site-brand" {
+                    span class="brand-full" { "کتاب Rust به فارسی" }
+                    span class="brand-short" { "Rust فارسی" }
+                }
                 @if admin {
                     nav class="admin-nav" {
-                        a href="/admin" { "پنل مدیریت" }
+                        a href="/admin" {
+                            span class="nav-full" { "پنل مدیریت" }
+                            span class="nav-short" { "پنل" }
+                        }
                         form method="post" action="/admin/logout" class="inline-form" {
                             button type="submit" class="link-button" { "خروج" }
                         }

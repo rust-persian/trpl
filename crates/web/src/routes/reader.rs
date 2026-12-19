@@ -63,27 +63,18 @@ fn is_valid_page_name(page: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
-// ---------- the index page ----------
+// ---------- the chapter list (index page and side menu) ----------
 
-async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Markup, AppError> {
-    let version = queries::latest_version(db)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    let chapters = queries::chapters_of(db, version.id).await?;
-
-    let (done, total) = queries::progress(db, version.id).await?;
-    let percent = (done * 100).checked_div(total).unwrap_or(0);
-    let progress_label = format!(
-        "{} از {} بخش ترجمه شده ({}٪)",
-        persian_digits(done),
-        persian_digits(total),
-        persian_digits(percent),
-    );
-
+/// One item per chapter, in book order: link, title and number label.
+/// The index page and the side menu of every chapter both use it.
+async fn index_items(
+    db: &DatabaseConnection,
+    chapters: &[entity::chapters::Model],
+) -> Result<Vec<IndexItem>, AppError> {
     let chapter_refs: Vec<&entity::chapters::Model> = chapters.iter().collect();
     let titles = chapter_titles(db, &chapter_refs).await?;
 
-    let items: Vec<IndexItem> = chapters
+    let items = chapters
         .iter()
         .map(|chapter| {
             let (title, translated) = titles
@@ -101,6 +92,28 @@ async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Markup, Ap
             }
         })
         .collect();
+
+    Ok(items)
+}
+
+// ---------- the index page ----------
+
+async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Markup, AppError> {
+    let version = queries::latest_version(db)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let chapters = queries::chapters_of(db, version.id).await?;
+
+    let (done, total) = queries::progress(db, version.id).await?;
+    let percent = (done * 100).checked_div(total).unwrap_or(0);
+    let progress_label = format!(
+        "{} از {} بخش ترجمه شده ({}٪)",
+        persian_digits(done),
+        persian_digits(total),
+        persian_digits(percent),
+    );
+
+    let items = index_items(db, &chapters).await?;
 
     let committed_at = version
         .committed_at
@@ -183,10 +196,12 @@ async fn render_chapter(
         .map(|block| heading_text(&block.source))
         .unwrap_or_else(|| current.file_name.clone());
 
-    let (previous, next) = neighbour_links(db, &chapters, index).await?;
+    // The same list feeds the side menu and the "previous / next" buttons.
+    let toc = index_items(db, &chapters).await?;
+    let (previous, next) = neighbour_links(&toc, index);
 
     Ok(views::chapter(
-        &title, &rendered, previous, next, &page_path, admin,
+        &title, &rendered, previous, next, &toc, &page_path, admin,
     ))
 }
 
@@ -242,29 +257,16 @@ fn lazy_images(html: &str) -> String {
 }
 
 /// The "previous" and "next" buttons at the bottom of a chapter.
-async fn neighbour_links(
-    db: &DatabaseConnection,
-    chapters: &[entity::chapters::Model],
-    index: usize,
-) -> Result<(Option<NavLink>, Option<NavLink>), AppError> {
-    let previous = index.checked_sub(1).map(|i| &chapters[i]);
-    let next = chapters.get(index + 1);
-
-    let both: Vec<&entity::chapters::Model> = previous.into_iter().chain(next).collect();
-    let titles = chapter_titles(db, &both).await?;
-
-    let link = |chapter: &entity::chapters::Model| {
-        let (title, translated) = titles
-            .get(&chapter.id)
-            .cloned()
-            .unwrap_or_else(|| (chapter.file_name.trim_end_matches(".md").to_string(), false));
-
-        NavLink {
-            href: page_href(&chapter.file_name),
-            title,
-            translated,
-        }
+/// `toc` is in the same order as the chapters, so `index` fits both.
+fn neighbour_links(toc: &[IndexItem], index: usize) -> (Option<NavLink>, Option<NavLink>) {
+    let link = |item: &IndexItem| NavLink {
+        href: item.href.clone(),
+        title: item.title.clone(),
+        translated: item.translated,
     };
 
-    Ok((previous.map(&link), next.map(&link)))
+    let previous = index.checked_sub(1).and_then(|i| toc.get(i)).map(link);
+    let next = toc.get(index + 1).map(link);
+
+    (previous, next)
 }

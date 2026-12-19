@@ -1,7 +1,10 @@
 use book_core::UPSTREAM_REPO;
 use maud::{Markup, PreEscaped, html};
 
-use super::{icons, layout::layout};
+use super::{
+    icons,
+    layout::{layout, layout_with_sidebar},
+};
 
 pub struct IndexItem {
     pub href: String,
@@ -165,12 +168,14 @@ pub fn chapter(
     blocks: &[RenderedBlock],
     previous: Option<NavLink>,
     next: Option<NavLink>,
+    toc: &[IndexItem],
     back: &str,
     admin: bool,
 ) -> Markup {
-    layout(
+    layout_with_sidebar(
         title,
         admin,
+        sidebar(toc, back),
         html! {
             article class="prose-content" {
                 @for block in blocks {
@@ -180,6 +185,38 @@ pub fn chapter(
             (pager(previous, next))
         },
     )
+}
+
+/// The side menu: every chapter of the book, subchapters indented.
+/// The chapter we are reading (`current_href`) is highlighted.
+fn sidebar(items: &[IndexItem], current_href: &str) -> Markup {
+    html! {
+        aside class="toc" {
+            nav aria-label="فهرست فصل‌ها" {
+                ol class="toc-list" {
+                    @for item in items {
+                        @let current = item.href == current_href;
+                        @let class = format!(
+                            "{} {}{}",
+                            if item.translated { "done" } else { "todo" },
+                            if item.is_sub { "sub" } else { "top" },
+                            if current { " current" } else { "" },
+                        );
+                        li class=(class) {
+                            a href=(item.href) aria-current=[current.then_some("page")] {
+                                span class="toc-label" { (item.label) }
+                                span class="toc-title"
+                                     lang=(if item.translated { "fa" } else { "en" })
+                                     dir=(if item.translated { "rtl" } else { "ltr" }) {
+                                    (item.title)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// One block of the chapter. There are four cases:

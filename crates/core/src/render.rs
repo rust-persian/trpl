@@ -1,6 +1,8 @@
 use crate::block::BlockKind;
 use crate::code::code_html;
-use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd, html};
+use pulldown_cmark::{
+    CodeBlockKind, CowStr, Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd, html,
+};
 
 /// Returns the reference link definitions of a chapter, in source order.
 pub fn link_definitions(markdown: &str) -> String {
@@ -42,12 +44,14 @@ pub fn render_html(kind: &BlockKind, source: &str, link_defs: &str) -> String {
     html_buf
 }
 
-/// Adds heading ids, removes hidden (`# `) lines from Rust code
-/// and turns fenced code blocks into highlighted HTML.
+/// Adds heading ids (and a link to them), removes hidden (`# `) lines from
+/// Rust code and turns fenced code blocks into highlighted HTML.
 fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
     let mut out = Vec::with_capacity(events.len());
     // Set while we are inside a code block: (info string, collected text).
     let mut code: Option<(String, String)> = None;
+    // True while we are inside a heading whose text we wrapped in a link.
+    let mut heading_link = false;
 
     for (i, event) in events.iter().enumerate() {
         match event {
@@ -58,21 +62,54 @@ fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
                 attrs,
             }) => {
                 let mut text = String::new();
+                let mut has_link = false;
 
                 for next in &events[i + 1..] {
                     match next {
                         Event::End(TagEnd::Heading(_)) => break,
                         Event::Text(t) | Event::Code(t) => text.push_str(t),
+                        // A link inside a link is invalid HTML.
+                        Event::Start(Tag::Link { .. }) => has_link = true,
                         _ => {}
                     }
                 }
 
+                let slug = slugify(&text);
+
                 out.push(Event::Start(Tag::Heading {
                     level: *level,
-                    id: Some(slugify(&text).into()),
+                    id: Some(slug.clone().into()),
                     classes: classes.clone(),
                     attrs: attrs.clone(),
                 }));
+
+                // Clicking a heading (h2 to h6) moves the browser to its anchor.
+                let linkable = matches!(
+                    *level,
+                    HeadingLevel::H2
+                        | HeadingLevel::H3
+                        | HeadingLevel::H4
+                        | HeadingLevel::H5
+                        | HeadingLevel::H6
+                );
+
+                if linkable && !has_link && !slug.is_empty() {
+                    out.push(Event::Start(Tag::Link {
+                        link_type: LinkType::Inline,
+                        dest_url: format!("#{slug}").into(),
+                        title: CowStr::from(""),
+                        id: CowStr::from(""),
+                    }));
+                    heading_link = true;
+                }
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                if heading_link {
+                    out.push(Event::End(TagEnd::Link));
+                    heading_link = false;
+                }
+
+                out.push(event.clone());
             }
             Event::Start(Tag::CodeBlock(kind)) => {
                 let info = match kind {
