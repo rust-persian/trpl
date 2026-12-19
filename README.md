@@ -1,6 +1,6 @@
 # TRPL in Persian
 
-ترجمه فارسی روان کتاب The Rust Programming Language، همگام با مخزن اصلی.
+ترجمه فارسی کتاب The Rust Programming Language، همگام با مخزن اصلی.
 
 ## پیش‌نیازها
 
@@ -35,6 +35,13 @@ just migrate
 just import
 just restore
 ```
+
+## بررسی خودکار منبع اصلی
+
+فایل `.github/workflows/upstream-check.yml` هر روز آخرین کامیت `main` مخزن
+اصلی را می‌خواند. اگر برای آن کامیت هنوز issue نساخته باشد، issue با
+برچسب `upstream-update` باز می‌کند و GitHub اعلان می‌دهد.
+بعد از دیدن issue ، دستور `just import` را اجرا کنید و issue را ببندید.
 
 ## ساختار
 
