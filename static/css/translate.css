@@ -1,0 +1,147 @@
+/* ===== صفحه‌ی افزودن / ویرایش ترجمه =====
+   فرم: دو پنل (متن اصلی | ترجمه) + نوار ذخیره‌ی چسبیده به پایین صفحه.
+   سلکتورها با .translate-form شروع می‌شوند تا بر قاعده‌های
+   `main > form ...` در app.css غلبه کنند. */
+
+/* این صفحه برای دو ستون به عرض بیشتری نیاز دارد.
+   :has فقط همین صفحه را عریض می‌کند و بقیه‌ی صفحه‌ها دست نمی‌خورند. */
+main.container:has(> .translate-form) {
+    max-width: 80rem;
+}
+
+.translate-form {
+    margin: 0;
+}
+
+/* ---------- پنل‌ها ---------- */
+.translate-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.translate-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.panel-title {
+    margin: 0;
+    font-weight: 700;
+}
+
+/* متن اصلی: فقط‌خواندنی و اسکرول‌پذیر */
+.translate-form pre.source {
+    flex: 1;
+    min-height: 0;
+    max-height: 12rem; /* موبایل: کوتاه */
+    margin: 0;
+    overflow: auto;
+}
+
+/* کادر ترجمه */
+.translate-form .translate-box {
+    flex: 1;
+    min-height: 12rem;
+    height: 50vh; /* موبایل: ارتفاع ثابت */
+    resize: none;
+}
+
+/* ---------- دسکتاپ: دو ستون هم‌ارتفاع با صفحه ---------- */
+@media (min-width: 64rem) {
+    .translate-grid {
+        grid-template-columns: 1fr 1fr;
+        /* هدر + عنوان پنل + نوار ذخیره حدود ۱۳ ریم جا می‌گیرند.
+           اول vh برای مرورگرهای قدیمی، بعد dvh. */
+        height: max(22rem, calc(100vh - 13rem));
+        height: max(22rem, calc(100dvh - 13rem));
+    }
+
+    .translate-form pre.source {
+        max-height: none;
+    }
+
+    .translate-form .translate-box {
+        height: auto;
+        min-height: 0;
+    }
+}
+
+/* ---------- نوار ذخیره ---------- */
+.translate-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 15; /* زیر دکمه‌های شناور (z-index: 20) */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-top: 1rem;
+    /* انتهای نوار جایی است که دکمه‌های شناور بالا/پایین هستند */
+    padding: 0.75rem 1rem;
+    padding-inline-end: 4.5rem;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+}
+
+.translate-form .translate-bar button[type="submit"] {
+    margin: 0;
+    padding: 0.5rem 2rem;
+}
+
+.translate-form .translate-bar button[type="submit"]:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+.translate-hint {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.translate-kbd {
+    display: inline-block;
+    padding: 0.05em 0.5em;
+    font-family: var(--font-mono), monospace;
+    font-size: 0.85em;
+    direction: ltr;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 0.4rem;
+}
+
+/* لینک بازگشت به انتهای نوار می‌رود */
+.translate-back {
+    margin-inline-start: auto;
+    color: var(--foreground);
+    text-decoration: none;
+}
+
+.translate-back:hover {
+    color: var(--accent);
+}
+
+/* موبایل: میانبر کیبورد بی‌معنی است */
+@media (hover: none), (max-width: 40rem) {
+    .translate-hint {
+        display: none;
+    }
+
+    .translate-bar {
+        padding-inline-end: 4rem;
+    }
+}

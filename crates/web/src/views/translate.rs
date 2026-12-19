@@ -28,6 +28,9 @@ pub fn back_with_anchor(back: &str, hash: &str) -> String {
     format!("{back}#{prefix}-{hash}")
 }
 
+/// The translation page: the English source and the Persian text box sit
+/// side by side, and the save bar sticks to the bottom of the screen, so the
+/// admin never has to scroll down just to save.
 pub fn translate_form(
     mode: FormMode,
     source: &str,
@@ -56,40 +59,58 @@ pub fn translate_form(
                 (draft_notice(note))
             }
 
-            div class="source-head" {
-                p class="source-label" { "متن اصلی:" }
-                button type="button"
-                       class="copy-source"
-                       data-copy-target="source-text"
-                       title="کپی متن اصلی در کلیپ‌بورد"
-                       aria-label="کپی متن اصلی در کلیپ‌بورد" {
-                    (Html::from_already_escaped(icons::COPY.to_string()))
-                    span class="copy-label" { "کپی متن اصلی" }
-                }
-            }
-            pre class="source" id="source-text" dir="ltr" lang="en" { (source) }
-
-            form method="post" action=(action) {
+            form method="post" action=(action) class="translate-form" {
                 input type="hidden" name="hash" value=(hash);
                 input type="hidden" name="back" value=(back);
 
-                textarea class="translate-box"
-                         rows="30" cols="80"
-                         autocomplete="off"
-                         name="translate-box"
-                         placeholder="ترجمه فارسی را اینجا بنویسید..." { (body) }
+                div class="translate-grid" {
+                    // Right column (the start side of a right-to-left page): the source.
+                    section class="translate-panel" {
+                        div class="panel-head" {
+                            p class="panel-title" { "متن اصلی" }
+                            button type="button"
+                                   class="copy-source"
+                                   data-copy-target="source-text"
+                                   title="کپی متن اصلی در کلیپ‌بورد"
+                                   aria-label="کپی متن اصلی در کلیپ‌بورد" {
+                                (Html::from_already_escaped(icons::COPY.to_string()))
+                                span class="copy-label" { "کپی متن اصلی" }
+                            }
+                        }
+                        pre class="source" id="source-text" dir="ltr" lang="en" { (source) }
+                    }
 
-                div {
-                    button type="submit" { (button_label) }
+                    // Left column: the translation.
+                    section class="translate-panel" {
+                        div class="panel-head" {
+                            label class="panel-title" for="translate-box" { "ترجمه فارسی" }
+                        }
+                        textarea class="translate-box"
+                                 id="translate-box"
+                                 name="translate-box"
+                                 dir="rtl"
+                                 lang="fa"
+                                 autocomplete="off"
+                                 autofocus
+                                 placeholder="ترجمه فارسی را اینجا بنویسید..." { (body) }
+                    }
                 }
-            }
 
-            p {
-                a href=(back_link) {
-                    @if back == "/admin/drafts" {
-                        "→ بازگشت به فهرست پیش‌نویس‌ها"
-                    } @else {
-                        "→ بازگشت به فصل"
+                // Always visible at the bottom of the screen.
+                div class="translate-bar" {
+                    button type="submit" { (button_label) }
+
+                    span class="translate-hint" {
+                        kbd class="translate-kbd" { "Ctrl + Enter" }
+                        " برای ذخیره"
+                    }
+
+                    a class="translate-back" href=(back_link) {
+                        @if back == "/admin/drafts" {
+                            "→ بازگشت به فهرست پیش‌نویس‌ها"
+                        } @else {
+                            "→ بازگشت به فصل"
+                        }
                     }
                 }
             }
