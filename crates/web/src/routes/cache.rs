@@ -5,7 +5,7 @@ use axum::{
     http::{HeaderValue, header},
     response::{Html, IntoResponse, Response},
 };
-use maud::Markup;
+use maud::Html as MaudHtml;
 
 use crate::{error::AppError, state::AppState};
 
@@ -21,7 +21,7 @@ pub async fn cached_page<F>(
     render: F,
 ) -> Result<Response, AppError>
 where
-    F: Future<Output = Result<Markup, AppError>>,
+    F: Future<Output = Result<MaudHtml, AppError>>,
 {
     let key = format!("{}:{name}", if admin { "admin" } else { "public" });
 

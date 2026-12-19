@@ -3,7 +3,7 @@ use axum::{
     extract::State,
     response::{IntoResponse, Redirect, Response},
 };
-use maud::Markup;
+use maud::Html;
 use serde::Deserialize;
 
 use super::text::{index_position, page_href, translate_url};
@@ -22,7 +22,7 @@ pub struct ReviewForm {
     pub hash: String,
 }
 
-pub async fn list(State(state): State<AppState>) -> Result<Markup, AppError> {
+pub async fn list(State(state): State<AppState>) -> Result<Html, AppError> {
     let rows: Vec<DraftRow> = queries::draft_translations(&state.db)
         .await?
         .into_iter()

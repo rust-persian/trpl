@@ -3,7 +3,7 @@ use axum::{
     extract::State,
     response::{IntoResponse, Redirect, Response},
 };
-use maud::Markup;
+use maud::Html;
 use serde::Deserialize;
 
 use crate::{error::AppError, queries, state::AppState, views};
@@ -13,7 +13,7 @@ pub struct OrphanDeleteForm {
     pub hash: String,
 }
 
-pub async fn list(State(state): State<AppState>) -> Result<Markup, AppError> {
+pub async fn list(State(state): State<AppState>) -> Result<Html, AppError> {
     let orphans = queries::orphan_translations(&state.db).await?;
 
     Ok(views::orphans(&orphans))

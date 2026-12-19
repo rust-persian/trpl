@@ -1,4 +1,4 @@
-use maud::{Markup, PreEscaped, html};
+use maud::{Html, html};
 
 use super::{icons, layout::layout};
 
@@ -36,7 +36,7 @@ pub fn translate_form(
     back: &str,
     error: Option<&str>,
     draft: Option<DraftNote>,
-) -> Markup {
+) -> Html {
     let (page_title, action, button_label) = match mode {
         FormMode::New => ("ثبت ترجمه", "/book/translate/new", "ثبت"),
         FormMode::Edit => ("ویرایش ترجمه", "/book/translate/edit", "ذخیره تغییرات"),
@@ -63,7 +63,7 @@ pub fn translate_form(
                        data-copy-target="source-text"
                        title="کپی متن اصلی در کلیپ‌بورد"
                        aria-label="کپی متن اصلی در کلیپ‌بورد" {
-                    (PreEscaped(icons::COPY))
+                    (Html::from_already_escaped(icons::COPY.to_string()))
                     span class="copy-label" { "کپی متن اصلی" }
                 }
             }
@@ -98,7 +98,7 @@ pub fn translate_form(
 }
 
 /// The warning shown when the box is filled with a translation of an older version.
-fn draft_notice(note: &DraftNote) -> Markup {
+fn draft_notice(note: &DraftNote) -> Html {
     html! {
         div class="alert warning" {
             "متن اصلی این بخش نسبت به نسخه‌ی قبل تغییر کرده است. "

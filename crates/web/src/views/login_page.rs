@@ -1,8 +1,8 @@
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use super::layout::layout;
 
-pub fn login(error: Option<&str>) -> Markup {
+pub fn login(error: Option<&str>) -> Html {
     layout(
         "ورود مدیر",
         false,

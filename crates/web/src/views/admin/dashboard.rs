@@ -1,8 +1,8 @@
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use crate::views::layout::layout;
 
-pub fn admin_dashboard(email: &str, draft_count: usize) -> Markup {
+pub fn admin_dashboard(email: &str, draft_count: usize) -> Html {
     layout(
         "پنل مدیریت",
         true,

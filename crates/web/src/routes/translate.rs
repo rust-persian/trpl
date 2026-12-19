@@ -4,7 +4,7 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
 };
 use book_core::BlockKind;
-use maud::Markup;
+use maud::Html;
 use sea_orm::DatabaseConnection;
 use serde::Deserialize;
 
@@ -158,7 +158,7 @@ fn is_unique_violation(err: &anyhow::Error) -> bool {
 pub async fn new_get(
     State(state): State<AppState>,
     Query(query): Query<TranslateQuery>,
-) -> Result<Markup, AppError> {
+) -> Result<Html, AppError> {
     let db = &state.db;
 
     let back = valid_back(db, &query.back).await?;
@@ -228,7 +228,7 @@ pub async fn new_post(
 pub async fn edit_get(
     State(state): State<AppState>,
     Query(query): Query<TranslateQuery>,
-) -> Result<Markup, AppError> {
+) -> Result<Html, AppError> {
     let db = &state.db;
 
     let back = valid_back(db, &query.back).await?;

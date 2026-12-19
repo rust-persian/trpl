@@ -1,8 +1,8 @@
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use crate::{queries::Orphan, views::layout::layout};
 
-pub fn orphans(items: &[Orphan]) -> Markup {
+pub fn orphans(items: &[Orphan]) -> Html {
     layout(
         "ترجمه‌های یتیم",
         true,
