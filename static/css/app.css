@@ -61,6 +61,7 @@
 
     --accent: #0969da;
     --accent-2: #8250df;
+    --accent-3: #4A2491FF;
     --success: #1a7f37;
     --warning: #9a6700;
     --danger: #cf222e;
@@ -364,7 +365,7 @@ main > form textarea {
 }
 
 main > form textarea:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-2);
     outline-offset: 1px;
 }
 
@@ -375,7 +376,7 @@ main > form button[type="submit"] {
     font-weight: 700;
     color: #fff;
     cursor: pointer;
-    background: var(--accent);
+    background: var(--accent-3);
     border: 0;
     border-radius: 9999px;
 }
