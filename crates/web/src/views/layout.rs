@@ -67,6 +67,7 @@ fn page(title: &str, admin: bool, body: Html) -> Html {
                 script src="/static/js/scroll-fab.js" defer {}
                 script src="/static/js/links.js" defer {}
                 script src="/static/js/toc.js" defer {}
+                script src="/static/js/project-more.js" defer {}
                 @if admin {
                     script src="/static/js/edit-mode.js" defer {}
                     script src="/static/js/copy-source.js" defer {}

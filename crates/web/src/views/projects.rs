@@ -4,6 +4,9 @@ use super::layout::layout;
 
 const LEVELS: [&str; 3] = ["easy", "medium", "hard"];
 
+/// At most this many chips are shown directly. The rest hide behind «+N».
+const VISIBLE_CHIPS: usize = 3;
+
 /// The Persian name of a difficulty key.
 fn difficulty_label(key: &str) -> &'static str {
     match key {
@@ -46,6 +49,8 @@ pub struct ProjectPage<'a> {
     pub id: i32,
     pub slug: &'a str,
     pub title: &'a str,
+    /// The full summary. The card list cuts it after two lines; here it is whole.
+    pub summary: &'a str,
     pub difficulty: &'a str,
     pub prerequisites: &'a [PrereqLink],
     pub crates: &'a [CrateInfo],
@@ -112,8 +117,77 @@ fn difficulty_badge(key: &str) -> Html {
     }
 }
 
-/// «پیش‌نیازها: [۴.۱ مالکیت] [۵ ساختارها]» with a link to every chapter.
+/// One prerequisite chip: the chapter label and its title.
+fn prereq_chip(item: &PrereqLink) -> Html {
+    html! {
+        a class="prereq-chip" href=(item.href) {
+            span class="prereq-label" { (item.label) }
+            bdi lang=(if item.translated { "fa" } else { "en" })
+                dir=(if item.translated { "rtl" } else { "ltr" }) {
+                (item.title)
+            }
+        }
+    }
+}
+
+/// One crate chip. It links to docs.rs. The name was checked on save
+/// (letters, digits, `-`, `_`), so it is safe to put it in the address.
+fn crate_chip(item: &CrateInfo) -> Html {
+    html! {
+        a class="prereq-chip crate-chip"
+          href=(format!("https://docs.rs/{}", item.name))
+          target="_blank"
+          rel="noopener noreferrer"
+          dir="ltr"
+          title=(item.reason) {
+            span class="crate-name" { (item.name) }
+            @if !item.version.is_empty() {
+                span class="crate-version" { (item.version) }
+            }
+        }
+    }
+}
+
+/// The «+N» button. `project-more.js` finds the `<dialog>` that sits next
+/// to it and opens it. `hidden` is how many chips are not shown.
+fn more_button(hidden: usize, total: usize) -> Html {
+    html! {
+        button type="button"
+               class="more-chip"
+               data-more-open=""
+               aria-haspopup="dialog"
+               title="نمایش همه"
+               aria-label=(format!("نمایش همه‌ی {total} مورد")) {
+            // `+` and the number stay in this order even in a right-to-left page.
+            bdi dir="ltr" { "+" (hidden) }
+        }
+    }
+}
+
+/// The box in the middle of the screen. `<dialog>` gives us the dark
+/// backdrop, the Escape key and the focus handling for free.
+fn more_dialog(title: &str, body: Html) -> Html {
+    html! {
+        dialog class="more-dialog" aria-label=(title) {
+            div class="more-dialog-inner" {
+                div class="more-dialog-head" {
+                    h2 class="more-dialog-title" { (title) }
+                    // `method="dialog"` closes the box without sending anything.
+                    form method="dialog" {
+                        button type="submit" class="more-dialog-close" { "بستن" }
+                    }
+                }
+                (body)
+            }
+        }
+    }
+}
+
+/// «پیش‌نیازها: [۴.۱ مالکیت] [۵ ساختارها] [۶ enum ها] [+۲]».
+/// Only the first `VISIBLE_CHIPS` are shown; the dialog has all of them.
 fn prerequisite_list(items: &[PrereqLink]) -> Html {
+    let (shown, rest) = items.split_at(items.len().min(VISIBLE_CHIPS));
+
     html! {
         div class="project-prereqs" {
             span class="project-prereqs-title" { "پیش‌نیازها:" }
@@ -121,27 +195,35 @@ fn prerequisite_list(items: &[PrereqLink]) -> Html {
                 span class="meta" { "پیش‌نیاز خاصی ندارد" }
             } @else {
                 ul class="prereq-list" {
-                    @for item in items {
-                        li {
-                            a class="prereq-chip" href=(item.href) {
-                                span class="prereq-label" { (item.label) }
-                                bdi lang=(if item.translated { "fa" } else { "en" })
-                                    dir=(if item.translated { "rtl" } else { "ltr" }) {
-                                    (item.title)
+                    @for item in shown {
+                        li { (prereq_chip(item)) }
+                    }
+                    @if !rest.is_empty() {
+                        li { (more_button(rest.len(), items.len())) }
+                    }
+                }
+                @if !rest.is_empty() {
+                    (more_dialog(
+                        "همه‌ی پیش‌نیازها",
+                        html! {
+                            ul class="more-list" {
+                                @for item in items {
+                                    li { (prereq_chip(item)) }
                                 }
                             }
-                        }
-                    }
+                        },
+                    ))
                 }
             }
         }
     }
 }
 
-/// «Crate های بیرونی: [argon2 0.5] [rand 0.8]». Every chip links to docs.rs.
-/// The name was checked on save (letters, digits, `-`, `_`), so it is safe
-/// to put it in the address.
+/// «Crate های بیرونی: [argon2 0.5] [rand 0.8] [+۴]». Every chip links to docs.rs.
+/// The dialog also shows why every crate is used.
 fn crate_list(items: &[CrateInfo]) -> Html {
+    let (shown, rest) = items.split_at(items.len().min(VISIBLE_CHIPS));
+
     html! {
         div class="project-prereqs project-crates" {
             span class="project-prereqs-title" { "Crate های بیرونی:" }
@@ -149,21 +231,29 @@ fn crate_list(items: &[CrateInfo]) -> Html {
                 span class="meta" { "فقط کتابخانه‌ی استاندارد" }
             } @else {
                 ul class="prereq-list" {
-                    @for item in items {
-                        li {
-                            a class="prereq-chip crate-chip"
-                              href=(format!("https://docs.rs/{}", item.name))
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              dir="ltr"
-                              title=(item.reason) {
-                                span class="crate-name" { (item.name) }
-                                @if !item.version.is_empty() {
-                                    span class="crate-version" { (item.version) }
+                    @for item in shown {
+                        li { (crate_chip(item)) }
+                    }
+                    @if !rest.is_empty() {
+                        li { (more_button(rest.len(), items.len())) }
+                    }
+                }
+                @if !rest.is_empty() {
+                    (more_dialog(
+                        "همه‌ی Crate های بیرونی",
+                        html! {
+                            ul class="more-list" {
+                                @for item in items {
+                                    li {
+                                        (crate_chip(item))
+                                        @if !item.reason.is_empty() {
+                                            span class="more-reason" { (item.reason) }
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    }
+                        },
+                    ))
                 }
             }
         }
@@ -258,6 +348,8 @@ pub fn project_page(p: &ProjectPage<'_>, admin: bool) -> Html {
             }
 
             h1 { (p.title) }
+            // The card list cuts the summary after two lines; here it is shown whole.
+            p class="meta" style="margin-bottom: 1rem" { (p.summary) }
             (prerequisite_list(p.prerequisites))
             (crate_list(p.crates))
             (crate_reasons(p.crates))
