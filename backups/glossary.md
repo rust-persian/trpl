@@ -38,8 +38,8 @@
 - memory safety = امنیت حافظه
 - tooling = ابزارهای توسعه
 - ecosystem = اکوسیستم
-- Rust Foundation = بنیاد Rust 
-- Rustaceans = Rustaceans (ترجمه نشود)
+- Rust Foundation = بنیاد Rust
+- Rustaceans = Rustaceanها
 - Rustacean = Rustacean (ترجمه نشود)
 - functional programming = برنامه‌نویسی تابعی
 - best practices = بهترین شیوه‌ها
@@ -58,3 +58,14 @@
 - type = نوع
 - function = تابع
 - nightly Rust = nightly Rust (ترجمه نشود)
+- terminal = ترمینال
+- command line prompt = نشانگر خط فرمان
+- linker = پیونددهنده (linker)
+- shell = shell (ترجمه نشود)
+- system variable = متغیر سیستمی (system variable)
+- text editor = ویرایشگر متن
+- IDE = محیط یکپارچه‌ی توسعه (IDE)
+- built-in = توکار
+- dependency = وابستگی (dependency)
+- cache = حافظه موقت (cache)
+- flag = فلگ (flag)

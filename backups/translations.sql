@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict PAljfYeUiRl8kY8SAFKZQ6x6WMmBl0LjF0GqxqS5RSCNyQIvbpuFgUHQW2bDnrL
+\restrict WaCmfbVkiQhEQ2kwPfN2MI4a6J4lq3z541eEX7cCJrBJhPMempauPBz2ZIVe36i
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -53,6 +53,8 @@ INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('4f1bd6
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('05a420605954de875c31cb3ded53f8962b5819bb8e0e07f02e0a81e6429800bd', '* نصب Rust روی لینوکس، macOS و ویندوز
 * نوشتن برنامه‌ای که `Hello, world!` چاپ می‌کند
 * استفاده از `cargo`، مدیر بسته‌ (package manager) و سیستم ساختِ (build system) زبان Rust', '2026-12-18 20:22:02.695863+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('43c8e575daeda56403b76b6e6fb3d641ce42936abbec19f0215b608e520a0c67', '### به‌روزرسانی و حذف', '2026-12-20 08:42:56.12521+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('3f72414529f8f338574a665beb414ba41042871f6e911bbee9a26d2f131a2aff', '### مطالعه‌ی مستندات محلی', '2026-12-20 08:59:46.164053+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('f11c4d1f453ed3c6e32f68874882f00e91e55cd6260b0ddf113e267ca6fcfbe8', '|فریس|معنا|
 |------|-------|
 |<img src="img/ferris/does_not_compile.svg" class="ferris-explain" alt="فریس با یک علامت سؤال"/>|این کد کامپایل نمی‌شود!|
@@ -71,19 +73,25 @@ INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('5e3484
 پس بدانید که اگر مثالی به‌طور تصادفی وارد و اجرا کنید، ممکن است کامپایل نشود! حتماً متن اطراف مثال را بخوانید تا ببینید آیا کدی که قصد اجرای آن را دارید، از ابتدا قرار بوده خطا بدهد یا خیر. 
 
 در بیشتر موقعیت‌ها، شما را به سمت نسخه‌ی درستِ هر کدی که کامپایل نمی‌شود هدایت خواهیم کرد. همچنین فریس (Ferris) به شما کمک می‌کند کدهایی که قرار نیست کار کنند، تشخیص دهید:', '2026-12-18 19:37:45.240234+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('a26ade8a1ed6d4fbf8009a47ad580398123c03f498397481dc6a9756282dd130', 'اگر همه‌ی این موارد درست است اما Rust همچنان کار نمی‌کند، جاهای مختلفی هست که می‌توانید از آن‌ها کمک بگیرید. در صفحه‌ی [جامعه‌ی کاربران][community] ببینید که چطور می‌توانید با سایر Rustaceanها (لقب بامزه‌ای که روی خودمان گذاشته‌ایم) ارتباط برقرار کنید.', '2026-12-20 08:38:58.092811+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('b5f33b1abb40168ac054a98fb4dd0ee208897111934d95993450e245fd8ab4e9', 'نکته: اگر به هر دلیلی ترجیح می‌دهید از `rustup` استفاده نکنید، لطفاً برای گزینه‌های بیشتر به صفحه‌ی [سایر روش‌های نصب Rust][otherinstall] مراجعه کنید.', '2026-12-19 09:05:41.560825+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('867f39bba52637e5a178cab0e1587fd494931ce7b6df2a4d2228b999ba0903a9', 'در بیشتر مواقع، شما را به سمت نسخه‌ی درستِ هر کدی که کامپایل نمی‌شود هدایت خواهیم کرد.', '2026-12-18 19:51:23.679707+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('3b47ba7fdc0acf9e9db17281ecfe6cc7b815acefe07422038d206a4e111b2bf4', '## کد منبع (Source Code)', '2026-12-18 19:52:54.179683+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('e4a9179372cab4c43e37d6f3581f8d49e049555255634c8aaab10833e0a46ba2', 'باید شماره‌ی نسخه، هش کامیت (commit hash) و تاریخ کامیتِ آخرین نسخه‌ی پایدار (stable version) منتشرشده را در قالب زیر ببینید:', '2026-12-20 08:31:11.43412+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('21ae01108a7095bad57b94594c948fa215d6156bf61b9a841b2e76bf70a63c8c', 'در PowerShell ویندوز:', '2026-12-20 08:35:48.606427+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('bada92f5545698d327177f3dcb89b70bb5d37d29af5b2b71c977357355669532', 'اگر این اطلاعات را می‌بینید، یعنی Rust را با موفقیت نصب کرده‌اید! 
+
+اگر این اطلاعات را نمی‌بینید، به شکل زیر بررسی کنید که آیا Rust در متغیر سیستمی (system variable) `%PATH%` شما قرار دارد یا نه.', '2026-12-20 08:33:58.034193+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('4d02426ee53a0e946897daebd7213927a4bfbcfc7b1c1ef85464b0890d98457f', 'در لینوکس و macOS:', '2026-12-20 08:36:19.759665+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('d260d5954522bc9bbb9394de7f4497a452dbb358412cb13d1502b5da001df40d', 'وقتی Rust را از طریق `rustup` نصب کردید، به‌روزرسانی به نسخه‌ی تازه منتشرشده کار ساده‌ای است. در shell خود، اسکریپت به‌روزرسانی زیر را اجرا کنید:', '2026-12-20 08:44:23.482445+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('a2fda5323258db508ec8232557f65638feb0b5be4ee22d180fe242b4e8e82ca6', 'برای حذف Rust و `rustup`، اسکریپت حذف زیر را در shell خود اجرا کنید:', '2026-12-20 08:52:31.900894+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('99d06e158609f20233ec6e9c8ecf7ac656b40d1b10c4e4cc5df09c886de8fee9', '### استفاده از ویرایشگرهای متن و محیط‌های یکپارچه‌ی توسعه (IDEs)', '2026-12-20 09:09:25.193956+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('fe74b87b4ca3f1e4f4f8c367bdcab2d957c6c438c9ba63e857c647cbe9e94f8b', '### افرادی که برای سرعت و پایداری ارزش قائلند', '2026-12-18 09:09:40.472201+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('23b062007fce84b8f2928a427cca6f3b42bd400ab89251bc13026553fb421434', 'زبان Rust امیدوار است از کاربران بسیار دیگری نیز پشتیبانی کند؛ مواردی که در اینجا به آن‌ها اشاره شد صرفاً برخی از بزرگ‌ترین ذی‌نفعان آن هستند. 
 
 در مجموع، بزرگ‌ترین هدف Rust این است که با فراهم ساختن امنیت *و* بهره‌وری، سرعت *و* ارگونومی، مصالحه هایی (trade-offs) که برنامه‌نویسان دهه‌ها پذیرفته بودند را از میان بردارد. 
 
 Rust را امتحان کنید و ببینید آیا انتخاب‌هایش برای شما نیز کارساز است یا خیر.', '2026-12-18 09:19:36.833822+00', 'reviewed') ON CONFLICT DO NOTHING;
-INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('eba530e8e0cad6d84c18aa3b0860fb44a29a068ef6b712f0768786cd6fab3501', 'وقتی کمی به گذشته نگاه می‌کنیم، واقعاً شگفت‌انگیز است که زبان برنامه‌نویسی Rust از اولین انتشار پایدارش در سال ۲۰۱۵ تا امروز چه راه درازی پیموده است. در آن زمان، Rust توسط **جامعه‌ی کاربران (community)** کوچکی از علاقه‌مندان پرورش می‌یافت، درون Mozilla رشد می‌کرد و آهسته اما پیوسته توجه‌ها را به خود جلب می‌کرد. امروز، کمی بیش از یک دهه بعد، Rust یکی از محبوب‌ترین و پرتقاضاترین زبان‌های برنامه‌نویسی جهان است.
-
- آیا اجتناب‌ناپذیر بود زبانی که روزگاری محدود به حوزه‌ای خاص بود، بتواند جای پای محکمی در **برنامه‌نویسی سیستمی (systems programming)** پیدا کند؟ شاید با گذشت زمان و با توجه به ویژگی‌های عالی Rust، بله. اما گسترش سریع و استقبال جهانی از Rust برای بسیاری از ما غافلگیرکننده بود.
-
-Rust بیش از پیش در جاهایی ظاهر می‌شود که هیچ‌کس انتظارش را نداشت ؛ و پشت هر یک از این کاربردها، جامعه‌ی کاربرانی از نوآوران حضور دارند که دست‌به‌دست هم داده‌اند تا به کمک Rust همه‌چیز را بهتر کنند.', '2026-12-18 08:11:26.996229+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('4fb0d3b86171fefb084800c14cd6ddf745f2f6f3f9da235623eedd14a9101702', 'Rust برای دانشجویان و همه‌ی کسانی است که به یادگیری مفاهیم سیستمی علاقه دارند. افراد زیادی با استفاده از Rust، مباحثی مانند توسعه‌ی سیستم‌های عامل را یاد گرفته‌اند. 
 
 جامعه‌ی کاربران (community) بسیار پذیرا است و با کمال میل به پرسش‌های دانشجویان پاسخ می‌دهد. تیم‌های Rust با تلاش‌هایی مانند این کتاب، قصد دارند مفاهیم سیستمی را برای افراد بیشتری، به‌ویژه تازه‌واردها به دنیای برنامه‌نویسی، دسترس‌پذیرتر کنند.', '2026-12-18 09:02:38.836912+00', 'reviewed') ON CONFLICT DO NOTHING;
@@ -107,6 +115,7 @@ INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('d1077b
 **فصل ۱۲**، پیاده‌سازی اختصاصی خودمان را درباره زیرمجموعه‌ای از قابلیت‌های ابزار خط فرمان `grep` می‌سازیم که متنی را درون فایل‌ها جستجو می‌کند. برای این کار ، بسیاری از مفاهیمی که فصل‌های گذشته بررسی کردیم ، استفاده خواهیم برد.', '2026-12-18 17:01:13.382722+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('eae0218f7f5a7c15c91f29bba7c6495f18b2013c8ad891ffe7fb2641656eeb4a', 'بیایید سفرتان را در دنیای Rust آغاز کنیم! مطالب زیادی برای یادگیری وجود دارد، اما هر سفری از نقطه‌ای شروع می‌شود. در این فصل، به موارد زیر خواهیم پرداخت:', '2026-12-18 20:19:14.871791+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('a15d12503bf00f654df068bd9e5af6259db1703ac04a61365b991ce52557e5ea', '## نصب', '2026-12-18 20:24:58.968739+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('780835f37122a9e48bb947ca9151714ce9e862ab14bbcd5ddfab18d9aae15392', 'اولین قدم، نصب Rust است. ما Rust را از طریق `rustup` دانلود خواهیم کرد؛ ابزاری خط فرمان (command line tool) برای مدیریت نسخه‌های Rust و ابزارهای مرتبط. برای دانلود ، به اتصال اینترنت نیاز خواهید داشت.', '2026-12-19 09:06:47.379321+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('836f4a93cdda585af9f5aa0e9352341689c6b6dd6858d82b3e4c77475cd19347', '## Rust برای چه کسانی است', '2026-12-18 08:44:48.864228+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('0593459c6a60806deb25f353e2ec1b4c7d9f173dd50e00b66782460882bf528f', 'محبوبیت Rust را می‌توان به‌سادگی با اشاره به ویژگی‌های خوبِ آن توضیح داد. چه کسی امنیت حافظه (memory safety) و عملکرد سریع نمی‌خواهد؟ چه کسی کامپایلر (compiler) دوست‌داشتنی و یاری‌رسان نمی‌خواهد؟ و چه کسی ابزارهای توسعه‌ی عالی (tooling) نمی‌خواهد؟ اینها تنها بخشی از ده‌ها ویژگی ارزشمند دیگر است.
 
@@ -174,11 +183,63 @@ INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('c80f00
 البته ممکن است در صورت سردرگمی، لازم باشد به فصل‌های قبلی برگردید؛ اما در نهایت، هر روشی که برای شما بهتر جواب می‌دهد را در پیش بگیرید.', '2026-12-18 19:33:07.78116+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('9fb7c07811a460e5eb56130c33dd1659c3f5f82ccc8c0cf501a2320508af5d47', 'فایل‌های منبعی که این کتاب از روی آن‌ها تولید می‌شود را می‌توانید در [گیت‌هاب][book] پیدا کنید.', '2026-12-18 20:07:40.021429+00', 'reviewed') ON CONFLICT DO NOTHING;
 INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('71c5412ad127ba5fc601f7f626397f21687cee210cc38ca43f019cf860eaa34f', '# شروع به کار', '2026-12-18 20:18:19.833452+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('eba530e8e0cad6d84c18aa3b0860fb44a29a068ef6b712f0768786cd6fab3501', 'وقتی کمی به گذشته نگاه می‌کنیم، واقعاً شگفت‌انگیز است که زبان برنامه‌نویسی Rust از اولین انتشار پایدارش در سال ۲۰۱۵ تا امروز چه راه درازی پیموده است. در آن زمان، Rust توسط **جامعه‌ی کاربران (community)** کوچکی از علاقه‌مندان پرورش می‌یافت، درون Mozilla رشد می‌کرد و آهسته اما پیوسته توجه‌ها را به خود جلب می‌کرد. امروز، کمی بیش از یک دهه بعد، Rust یکی از محبوب‌ترین و پرتقاضاترین زبان‌های برنامه‌نویسی جهان است.
+
+زبانی که روزگاری محدود به حوزه‌ای خاص بود، اینگونه بتواند جای پای محکمی در **برنامه‌نویسی سیستمی (systems programming)** پیدا کند ، دور از انتظار نبود ؛ اما گسترش سریع و استقبال جهانی از Rust برای بسیاری از ما غافلگیرکننده بود.
+
+Rust بیش از پیش در جاهایی ظاهر می‌شود که هیچ‌کس انتظارش را نداشت ؛ و پشت هر یک از این کاربردها، جامعه‌ی کاربرانی از نوآوران حضور دارند که دست‌به‌دست هم داده‌اند تا به کمک Rust همه‌چیز را بهتر کنند.', '2026-12-18 21:13:10.91429+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('4aa97b336561bdbe5dda8ab8505ddf28bad861e22470ba4de5f5072869139a7e', '### نمادگذاری خط فرمان (Command Line Notation)', '2026-12-19 18:33:22.264577+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('33836441fe887d41f666180ac7d76c31c23043c1c488a13b9b8c1dbed6f7afcb', 'مراحل زیر ، آخرین نسخه‌ی پایدار **کامپایلر (compiler)** زبان Rust را نصب می‌کنند. Rust برای حفظ پایداری، تضمین می‌کند که همه‌ی مثال‌های این کتاب که کامپایل می‌شوند، با نسخه‌های جدیدتر Rust هم کامپایل شوند. 
+
+ممکن است خروجی‌ها میان نسخه‌ها کمی تفاوت داشته باشند، چون Rust اغلب پیام‌های خطا و هشدارها را بهتر می‌کند. به عبارت دیگر، هر نسخه‌ی جدیدتر و پایدار Rust که با این مراحل نصب کنید، باید با محتوای این کتاب مطابق انتظار کار کند.', '2026-12-19 18:31:10.127203+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('61b3dce85b86776ab70b32f2c3eaa96f9afcde77288fa824164be79cfa557755', '### نصب `rustup` روی لینوکس یا macOS', '2026-12-19 18:39:03.616456+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('24187ddf5e6e2877f14f3948a187375a5b4a13b990bd57e2d421dfd80a1eb34b', 'اگر از لینوکس یا macOS استفاده می‌کنید، ترمینالی باز کنید و دستور زیر را وارد کنید:', '2026-12-19 18:40:05.687427+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('03b4ead67772df043d7440d31192a96087f395039bb88f1d2e09ded6bc5bf0b9', 'شما به *پیونددهنده* (linker) هم نیاز خواهید داشت؛ برنامه‌ای که Rust از آن استفاده می‌کند تا خروجی‌های کامپایل‌شده‌اش را درون فایلی به هم پیوند دهد. 
+
+احتمالاً از قبل یکی دارید. اگر با خطاهای پیونددهنده روبه‌رو شدید، باید کامپایلر C نصب کنید که معمولاً پیونددهنده ای هم همراه خود دارد. کامپایلر C از این جهت هم مفید است که برخی پکیج های رایج Rust به کد C وابسته‌اند و به کامپایلر C نیاز خواهند داشت.', '2026-12-19 20:01:22.136102+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('d572e79ad23cf851238dc3fc2f92246b71745c33b0fa46bd77340535fd81aea3', 'دستور بالا اسکریپتی دانلود می‌کند و نصب ابزار `rustup` را آغاز می‌کند. 
+
+ابزار `rustup` آخرین نسخه‌ی پایدار Rust را نصب می‌کند. ممکن است از شما رمز عبورتان خواسته شود. 
+
+اگر نصب با موفقیت انجام شود، این سطر نمایش داده می‌شود:', '2026-12-19 18:42:31.432418+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('949572b6d661d607db58956a06cd2e565379cfacd185f928c734c8084a7c6d14', 'در macOS می‌توانید با اجرای دستور زیر ، کامپایلر C به دست آورید:', '2026-12-19 19:54:25.053809+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('cf842ea1c85808a542519b636ead50a7140cdaab9fb038fdd1bd1f3a876e3c3c', '### نصب `rustup` روی ویندوز', '2026-12-19 20:03:34.373274+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('eaa00ddf8e2dbf2badbdaab33c2bc70d635f5b25abb046ce64b3b77a0d3f8991', 'کاربران لینوکس معمولاً باید بر اساس مستندات توزیع خود، GCC یا Clang را نصب کنند. برای مثال، اگر از Ubuntu استفاده می‌کنید، می‌توانید بسته‌ی `build-essential` را نصب کنید.', '2026-12-19 20:00:20.477097+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('1cfa4cae28631e08a310a5e6b807715157fb9127b48f4d15fce3bf951c7a6a45', 'در ویندوز، به [https://www.rust-lang.org/tools/install][install]<!-- ignore
+--> بروید و دستورالعمل‌های نصب Rust را دنبال کنید. در مرحله‌ای از فرایند نصب، از شما خواسته می‌شود Visual Studio را نصب کنید. این کار، پیونددهنده (linker) و کتابخانه‌های بومی موردنیاز برای کامپایل برنامه‌ها را فراهم می‌کند. اگر برای این مرحله به راهنمایی بیشتری نیاز دارید، به [https://rust-lang.github.io/rustup/installation/windows-msvc.html][msvc]<!--
+ignore --> مراجعه کنید.', '2026-12-20 08:22:22.211499+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('faf385b0b6596453192d701cdd5073b8c1bc8bf3855bb2c10d560280c4efa14d', 'در ادامه‌ی این کتاب از دستورهایی استفاده می‌کنیم که هم در *cmd.exe* و هم در PowerShell کار می‌کنند. اگر تفاوت خاصی وجود داشته باشد، توضیح خواهیم داد که از کدام‌یک استفاده کنید.', '2026-12-20 08:24:06.769474+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('c6b72ab43705d5ab770a5434716bacabc7df0e102449f7a7dcddecbe28b1d923', '### عیب‌یابی', '2026-12-20 08:25:48.402417+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('4935770e4e362c0b7d77ff182ed31cb1f09b5e9d3c1337481bed58c230672bbe', 'برای بررسی اینکه آیا Rust به‌درستی نصب شده است یا نه، shell خودتان را باز کنید و این خط را وارد کنید:', '2026-12-20 08:28:24.232233+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('76824dbb338662ab38a6e187721bdad883d291e21348746b64d77a83463fcfe7', 'در CMD ویندوز:', '2026-12-20 08:35:08.071545+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('4287a6cbcec405c89beaff30eeee91467036c8abf420541bae27a4da902845a7', 'نصب Rust شامل نسخه‌ ای محلی از مستندات (documentation) نیز می‌شود تا بتوانید آن‌ها را به‌صورت آفلاین مطالعه کنید. 
+
+برای باز کردن مستندات محلی در مرورگرتان، دستور `rustup doc` را اجرا کنید.', '2026-12-20 09:01:55.497982+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('e44853e3c989d7ca757b78364b8c947713388778a647d41521f120aa1b55082d', 'هر زمان که نوع (type) یا تابعی (function) در کتابخانه‌ی استاندارد (standard library) ارائه شده باشد و مطمئن نباشید چه کاری انجام می‌دهد یا چطور باید از آن استفاده کنید، برای پی بردن به آن از مستندات API استفاده کنید!', '2026-12-20 09:05:56.264933+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('2a0ad7b475706710d4405d650886784063d0af9639258c259aa352276da3fd61', 'در چندین مثال، از بسته‌های (packages) زبان Rust فراتر از کتابخانه‌ی استاندارد استفاده خواهیم کرد. برای کار با این مثال‌ها، یا باید به اینترنت متصل باشید یا این‌که این وابستگی‌ها (dependencies) را از قبل دانلود کرده باشید. 
+
+برای دانلود پیشاپیشِ این وابستگی‌ها، می‌توانید دستورهای زیر را اجرا کنید. (بعداً با جزئیات توضیح خواهیم داد که `cargo` چیست و هر یک از این دستورها چه کاری انجام می‌دهند)', '2026-12-20 09:26:24.448782+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('f279af220f495a52ce029e311557b0bac22b7e8a9e1be3a3ec720dd9a9ffbbc0', 'این کتاب ، هیچگونه پیش‌فرضی درباره‌ی ابزارهایی که برای نوشتن کدهای Rust به کار می‌برید ندارد. تقریباً با هر ویرایشگر متنی کارتان راه می‌افتد! 
+
+با این حال، بسیاری از ویرایشگرهای متن و محیط‌های یکپارچه‌ی توسعه (IDEها) پشتیبانی توکار (built-in) از Rust دارند. 
+
+شما همیشه می‌توانید فهرستی نسبتاً به‌روز از انواع ویرایشگرها و IDEها را در [صفحه‌ی ابزارهای][tools] وب‌سایت Rust پیدا کنید.', '2026-12-20 09:13:54.178505+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('51fd7de8b64eb6e7a09fdf19ed646e6c68356a76d3ed78e8398371409c3d90a2', '### کار با این کتاب به‌صورت آفلاین', '2026-12-20 09:22:22.499278+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('642ec564ac1881fb4b0ee277f6d29612c773983e575f941e1e48c5466669ef0c', 'با این کار، فایل‌های دانلودشده‌ی این بسته‌ها در حافظه موقت (cache) ذخیره می‌شوند تا بعداً نیازی به دانلود دوباره‌ی آن‌ها نداشته باشید. 
+
+پس از اجرای این دستور، دیگر نیازی به نگه‌داشتن پوشه‌ی `get-dependencies` ندارید. 
+
+اگر این دستور را اجرا کرده‌اید، می‌توانید در ادامه‌ی کتاب از فلگِ (flag) آفلاین `--offline` در همه دستورهای `cargo` استفاده کنید تا به‌جای تلاش برای اتصال به شبکه، از همین نسخه‌های ذخیره شده در حافظه موقت ، استفاده شود.', '2026-12-20 09:39:59.803508+00', 'reviewed') ON CONFLICT DO NOTHING;
+INSERT INTO public.translations (hash, body, updated_at, status) VALUES ('fb3ecb8b1bc878da00c199f053ae106314ba70b6c20e78ba0fdea76dc698e561', 'در این فصل و سراسر کتاب، برخی دستوراتی را نشان می‌دهیم که در **ترمینال (terminal)** اجرا می‌شوند. سطرهایی که باید در ترمینال وارد کنید، همه با `$` شروع می‌شوند. 
+
+لازم نیست کاراکتر `$` را تایپ کنید. این علامت **نشانگر خط فرمان (command line prompt)** است و نشان می‌دهد هر دستور از کجا شروع می‌شود. 
+
+سطرهایی که با `$` شروع نمی‌شوند، معمولاً خروجی دستور قبلی هستند. علاوه بر این، مثال‌های مخصوص PowerShell به‌جای `$` از `>` استفاده می‌کنند.', '2026-12-20 09:44:33.522697+00', 'reviewed') ON CONFLICT DO NOTHING;
 
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict PAljfYeUiRl8kY8SAFKZQ6x6WMmBl0LjF0GqxqS5RSCNyQIvbpuFgUHQW2bDnrL
+\unrestrict WaCmfbVkiQhEQ2kwPfN2MI4a6J4lq3z541eEX7cCJrBJhPMempauPBz2ZIVe36i
 
