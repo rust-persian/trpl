@@ -176,23 +176,23 @@
     margin-top: 0.5rem;
 }
 
-/* نامرتب: لوزی آبی؛ سطح دوم دایره‌ی بنفش */
+/* نامرتب: دایره‌ی توپر آبی؛ سطح دوم حلقه‌ی توخالی بنفش.
+   عمداً لوزی نیست، چون نشان عنوان h3 لوزی است و قبلاً با بولت لیست
+   یکی بود. top: نصف خط اول منهای نصف قطر دایره (۰.۲۲۵ ریم). */
 .prose-content ul > li::before {
     content: "";
     position: absolute;
     inset-inline-start: 0.25rem;
-    top: calc(var(--lh) * 0.5em - 0.2rem);
-    width: 0.4rem;
-    height: 0.4rem;
-    rotate: 45deg;
-    border-radius: 2px;
+    top: calc(var(--lh) * 0.5em - 0.225rem);
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 9999px;
     background: var(--accent);
 }
 
 .prose-content ul ul > li::before {
-    rotate: 0deg;
-    border-radius: 9999px;
-    background: var(--accent-2);
+    background: transparent;
+    border: 2px solid var(--accent-2);
 }
 
 /* مرتب: عدد داخل دایره (فارسی برای متن ترجمه‌شده) */
@@ -762,9 +762,15 @@
     background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* دکمه‌ی حذف از همان ابتدا قرمز است (قبلاً خاکستری بود و به سختی دیده می‌شد).
+   --danger روی زمینه‌ی کپسول در هر دو تم کنتراست بالای ۴.۵ دارد. */
+.prose-content .block-actions .btn-delete {
+    color: var(--danger);
+}
+
 .prose-content .block-actions .btn-delete:hover {
     color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    background: color-mix(in srgb, var(--danger) 20%, transparent);
 }
 
 .prose-content .inline-form {

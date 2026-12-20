@@ -116,20 +116,23 @@
     font-weight: 400;
 }
 
-/* دکمه‌ی قرمز */
+/* دکمه‌ی قرمز.
+   زمینه از --danger-solid می‌آید (نه --danger): --danger در تم تیره روشن است
+   و متن سفید روی آن کنتراست کمی داشت. */
 .btn-danger {
     padding: 0.3rem 1.1rem;
     font: inherit;
     font-weight: 700;
     color: #fff;
     cursor: pointer;
-    background: var(--danger);
+    background: var(--danger-solid);
     border: 0;
     border-radius: 9999px;
 }
 
+/* با hover تیره‌تر می‌شود تا کنتراست متن سفید کم نشود */
 .btn-danger:hover {
-    filter: brightness(1.1);
+    filter: brightness(0.88);
 }
 
 .admin-actions {

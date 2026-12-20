@@ -59,19 +59,30 @@
     --foreground: #1f2328;
     --muted: #59636e;
 
-    --accent: #0969da;
-    --accent-2: #8250df;
+    /* رنگ‌های «متن» در تم روشن: کمی تیره‌تر شدند تا روی زمینه‌های
+       رنگی کم‌رنگ (کارت، نشان، هشدار) هم کنتراست حداقل ۴.۵ به ۱ داشته باشند. */
+    --accent: #0860ca;
+    --accent-2: #7440d4;
     --accent-3: #4A2491FF;
-    --success: #1a7f37;
-    --warning: #9a6700;
-    --danger: #cf222e;
+    --success: #17722f;
+    --warning: #8a5a00;
+    --danger: #c4202b;
+
+    /* رنگ زمینه‌ی دکمه‌های توپر (با متن سفید).
+       رنگ‌های بالا برای «متن روی زمینه» هستند و در تم تیره روشن‌اند؛
+       سفید روی آن‌ها خوانا نیست. پس برای دکمه‌ها توکن جدا داریم.
+       همه‌ی ترکیب‌ها با متن سفید حداقل کنتراست ۴.۵ به ۱ دارند. */
+    --accent-solid: #0969da;
+    --success-solid: #1a7f37;
+    --danger-solid: #c4202b;
 
     /* بلوک کد در هر دو تم تیره می‌ماند (مثل ادیتور) */
     --code-bg: #1e1f22;
     --code-head: #2b2d30;
     --code-fg: #bcbec4;
     --code-border: #393b40;
-    --code-muted: #7a7e85;
+    /* روی سربرگ کد (#2b2d30) کنتراست حدود ۵.۳ دارد؛ قبلاً #7a7e85 بود و کم بود */
+    --code-muted: #9da0a8;
 
     --font-sans: "IRANSansX", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
@@ -94,6 +105,14 @@
         --success: #3fb950;
         --warning: #d29922;
         --danger: #f85149;
+
+        /* بنفش تیره‌ی دکمه‌ی ذخیره روی زمینه‌ی تیره گم می‌شد؛ کمی روشن‌تر
+           (متن سفید روی آن هنوز کنتراست حدود ۶.۶ به ۱ دارد) */
+        --accent-3: #6b3fc7;
+
+        --accent-solid: #1a5fd0;
+        --success-solid: #1f7a32;
+        --danger-solid: #b62324;
     }
 }
 
@@ -369,6 +388,13 @@ main > form textarea:focus {
     outline-offset: 1px;
 }
 
+/* متن راهنمای داخل کادرها (placeholder): رنگ پیش‌فرض مرورگر کم‌رنگ است.
+   opacity: 1 لازم است چون فایرفاکس خودش آن را کم می‌کند. */
+::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
 main > form button[type="submit"] {
     margin-top: 1rem;
     padding: 0.5rem 1.75rem;
@@ -381,8 +407,9 @@ main > form button[type="submit"] {
     border-radius: 9999px;
 }
 
+/* hover: تیره‌تر (روشن‌تر کردن، کنتراست متن سفید را کم می‌کرد) */
 main > form button[type="submit"]:hover {
-    filter: brightness(1.1);
+    filter: brightness(0.92);
 }
 
 /* ---------- نوار پیشرفت ترجمه ---------- */
@@ -446,6 +473,7 @@ main summary {
     white-space: pre-wrap;
 }
 
+/* دکمه‌ی حذف ترجمه‌ی یتیم: زمینه‌ی توپر با متن سفید (کنتراست کافی در هر دو تم) */
 .orphan button {
     margin-top: 1rem;
     padding: 0.4rem 1.5rem;
@@ -453,9 +481,14 @@ main summary {
     font-weight: 700;
     color: #fff;
     cursor: pointer;
-    background: var(--danger);
+    background: var(--danger-solid);
     border: 0;
     border-radius: 9999px;
+}
+
+/* با hover تیره‌تر می‌شود (روشن‌تر کردن، کنتراست متن سفید را کم می‌کرد) */
+.orphan button:hover {
+    filter: brightness(0.88);
 }
 
 /* ---------- دکمه‌ی حالت ویرایش در هدر ----------
@@ -482,8 +515,8 @@ main summary {
 
 .edit-toggle[aria-pressed="true"] {
     color: #fff;
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--accent-solid);
+    border-color: var(--accent-solid);
 }
 
 @media (hover: none), (max-width: 40rem) {
