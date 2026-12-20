@@ -251,6 +251,15 @@
     border-radius: 0;
 }
 
+/* کد پروژه‌ها باید تایپ شود، نه کپی: انتخاب متن کد بسته است.
+   پنل خروجی اجرا (.code-output) داخل <code> نیست و انتخاب‌پذیر می‌ماند.
+   کپی با کیبورد و منو در code-copy.js هم مسدود شده است. */
+.prose-content .project-code pre code {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
 /* ---------- فرم ادمین ---------- */
 .project-form .project-fields {
     display: grid;

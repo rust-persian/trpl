@@ -26,6 +26,21 @@ pub fn link_definitions(markdown: &str) -> String {
 /// Renders one block to HTML. `link_defs` are the chapter's reference
 /// link definitions, so `[text][label]` links keep working.
 pub fn render_html(kind: &BlockKind, source: &str, link_defs: &str) -> String {
+    render_html_with_ids(kind, source, source, link_defs)
+}
+
+/// Like `render_html`, but the heading `id` comes from `id_source`
+/// (the original English text) instead of `source`.
+///
+/// Why: a translated heading is Persian, but the links of the book point to
+/// the English ids (`page.html#what-is-ownership`). If the id followed the
+/// translation, those links would stop working.
+pub fn render_html_with_ids(
+    kind: &BlockKind,
+    source: &str,
+    id_source: &str,
+    link_defs: &str,
+) -> String {
     if let BlockKind::Html = kind {
         // Comments are notes for the book's authors, not content.
         return if source.trim_start().starts_with("<!--") {
@@ -35,8 +50,17 @@ pub fn render_html(kind: &BlockKind, source: &str, link_defs: &str) -> String {
         };
     }
 
+    // Only a heading block has an id that must be fixed.
+    let heading_id = match kind {
+        BlockKind::Heading => heading_slug(id_source),
+        _ => None,
+    };
+
     let full = format!("{source}\n\n{link_defs}");
-    let events = prepare_events(Parser::new_ext(&full, Options::ENABLE_TABLES).collect());
+    let events = prepare_events(
+        Parser::new_ext(&full, Options::ENABLE_TABLES).collect(),
+        heading_id.as_deref(),
+    );
 
     let mut html_buf = String::new();
     html::push_html(&mut html_buf, events.into_iter());
@@ -44,9 +68,32 @@ pub fn render_html(kind: &BlockKind, source: &str, link_defs: &str) -> String {
     html_buf
 }
 
+/// The id of the first heading in `markdown`: `## What Is Ownership?`
+/// -> `what-is-ownership`. Returns `None` if there is no usable heading.
+fn heading_slug(markdown: &str) -> Option<String> {
+    let mut text = String::new();
+    let mut in_heading = false;
+
+    for event in Parser::new(markdown) {
+        match event {
+            Event::Start(Tag::Heading { .. }) => in_heading = true,
+            Event::End(TagEnd::Heading(_)) => break,
+            Event::Text(t) | Event::Code(t) if in_heading => text.push_str(&t),
+            _ => {}
+        }
+    }
+
+    let slug = slugify(&text);
+
+    (!slug.is_empty()).then_some(slug)
+}
+
 /// Adds heading ids (and a link to them), removes hidden (`# `) lines from
 /// Rust code and turns fenced code blocks into highlighted HTML.
-fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
+///
+/// If `heading_id` is given, every heading uses it as its id; otherwise
+/// the id is made from the heading's own text.
+fn prepare_events<'a>(events: Vec<Event<'a>>, heading_id: Option<&str>) -> Vec<Event<'a>> {
     let mut out = Vec::with_capacity(events.len());
     // Set while we are inside a code block: (info string, collected text).
     let mut code: Option<(String, String)> = None;
@@ -74,7 +121,10 @@ fn prepare_events(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
                     }
                 }
 
-                let slug = slugify(&text);
+                let slug = match heading_id {
+                    Some(id) => id.to_string(),
+                    None => slugify(&text),
+                };
 
                 out.push(Event::Start(Tag::Heading {
                     level: *level,
@@ -148,4 +198,29 @@ fn slugify(text: &str) -> String {
     }
 
     slug
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn translated_heading_keeps_the_english_id() {
+        let html = render_html_with_ids(
+            &BlockKind::Heading,
+            "## مالکیت چیست؟",
+            "## What Is Ownership?",
+            "",
+        );
+
+        assert!(html.contains("id=\"what-is-ownership\""));
+        assert!(html.contains("href=\"#what-is-ownership\""));
+    }
+
+    #[test]
+    fn untranslated_heading_uses_its_own_text() {
+        let html = render_html(&BlockKind::Heading, "## What Is Ownership?", "");
+
+        assert!(html.contains("id=\"what-is-ownership\""));
+    }
 }

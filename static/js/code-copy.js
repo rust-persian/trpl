@@ -41,6 +41,9 @@ const FERRIS_KINDS = {
 // بلوک‌هایی که با این فلگ‌ها دکمه‌ی اجرا نمی‌گیرند.
 const SKIP_RUN = ["ignore", "no_run", "noplayground", "compile_fail"];
 
+// رویدادهایی که روی کد بخش «پروژه‌ها» مسدود می‌شوند (کپی، برش، منوی راست‌کلیک، کشیدن متن).
+const BLOCKED_EVENTS = ["copy", "cut", "contextmenu", "dragstart"];
+
 // ---------- خواندن زبان و فلگ‌ها از کلاس <code> ----------
 // کلاس مثل language-rust,ignore,does_not_compile است.
 function readInfo(code) {
@@ -293,12 +296,26 @@ function makeRunButton(pre, code, runLabel, expectError) {
     return button;
 }
 
+// ---------- جلوگیری از کپی کد در بخش «پروژه‌ها» ----------
+// خواننده‌ی پروژه باید کد را خودش تایپ کند. انتخاب متن با CSS
+// (projects.css) بسته شده؛ اینجا کپی، برش، راست‌کلیک و کشیدن متن
+// هم روی خود <code> مسدود می‌شود. پنل خروجی بیرون از <code> است،
+// پس پیام خطاها همچنان قابل انتخاب‌اند.
+function blockCopying(code) {
+    for (const type of BLOCKED_EVENTS) {
+        code.addEventListener(type, (event) => event.preventDefault());
+    }
+}
+
 // ---------- هر بلوک کد ----------
 document.querySelectorAll(".prose-content pre").forEach((pre) => {
     const code = pre.querySelector("code");
     if (!code) return;
 
     const { lang, flags } = readInfo(code);
+
+    // کد داخل <details class="project-code"> یعنی بخش پروژه‌ها.
+    const inProject = pre.closest(".project-code") !== null;
 
     const tools = document.createElement("div");
     tools.className = "code-tools";
@@ -346,23 +363,29 @@ document.querySelectorAll(".prose-content pre").forEach((pre) => {
         tools.appendChild(eye);
     }
 
-    const copy = document.createElement("button");
-    copy.type = "button";
-    copy.className = "code-copy";
-    copy.textContent = "کپی";
+    if (inProject) {
+        // پروژه‌ها: بدون دکمه‌ی کپی، و کپی با کیبورد و منو هم بسته است.
+        blockCopying(code);
+    } else {
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "code-copy";
+        copy.textContent = "کپی";
 
-    copy.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(code.innerText);
-            copy.textContent = "کپی شد ✓";
-        } catch {
-            copy.textContent = "خطا";
-        }
-        setTimeout(() => {
-            copy.textContent = "کپی";
-        }, 1500);
-    });
+        copy.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(code.innerText);
+                copy.textContent = "کپی شد ✓";
+            } catch {
+                copy.textContent = "خطا";
+            }
+            setTimeout(() => {
+                copy.textContent = "کپی";
+            }, 1500);
+        });
 
-    tools.appendChild(copy);
+        tools.appendChild(copy);
+    }
+
     pre.appendChild(tools);
 });

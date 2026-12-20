@@ -5,7 +5,7 @@ use axum::{
     http::HeaderMap,
     response::Response,
 };
-use book_core::{BlockKind, render_html};
+use book_core::{BlockKind, render_html_with_ids};
 use maud::Html;
 use sea_orm::DatabaseConnection;
 
@@ -232,7 +232,10 @@ fn render_block(
     let delete_hash = can_edit.then(|| block.hash.clone());
     let status_hash = can_edit.then(|| block.hash.clone());
 
-    let raw_html = render_html(&kind, source, &chapter.link_definitions);
+    // The id of a heading must come from the English text (`block.source`),
+    // not from the translation, so links like `page.html#some-id` keep working.
+    let raw_html = render_html_with_ids(&kind, source, &block.source, &chapter.link_definitions);
+
     let html = if translated {
         security::sanitize_html(&raw_html)
     } else {

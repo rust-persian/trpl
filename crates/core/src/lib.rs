@@ -8,7 +8,7 @@ mod render;
 mod similar;
 
 pub use block::{Block, BlockKind, hash_source, split_blocks};
-pub use render::{link_definitions, render_html};
+pub use render::{link_definitions, render_html, render_html_with_ids};
 pub use similar::similarity;
 
 pub const UPSTREAM_REPO: &str = "https://github.com/rust-lang/book";
