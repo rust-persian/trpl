@@ -1,0 +1,622 @@
+//! The projects section:
+//! - public: the card list (`/projects`) and one project (`/projects/{slug}`),
+//! - admin: list, create, edit and delete.
+
+use axum::{
+    Form,
+    extract::{Path, Query, State},
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Redirect, Response},
+};
+use book_core::{Block, BlockKind, link_definitions, render_html, split_blocks};
+use maud::Html;
+use sea_orm::DatabaseConnection;
+use serde::Deserialize;
+
+use super::{
+    cache::cached_page,
+    text::{heading_text, index_position, page_href, persian_digits},
+};
+use crate::{
+    auth,
+    error::AppError,
+    queries, security,
+    state::AppState,
+    views::{
+        self, AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,
+        ProjectPage,
+    },
+};
+
+/// A project text longer than this is refused.
+const MAX_BODY_BYTES: usize = 200_000;
+
+/// At most this many external crates per project.
+const MAX_CRATES: usize = 15;
+
+/// After this many blocks, the next heading starts a new page.
+const SOFT_PAGE_BLOCKS: usize = 25;
+
+/// A page never gets more blocks than this, even without a heading.
+const MAX_PAGE_BLOCKS: usize = 50;
+
+const SLUG_TAKEN: &str = "این نشانی (slug) قبلاً برای پروژه‌ی دیگری استفاده شده است.";
+
+const CRATES_FORMAT: &str = "فهرست crate ها باید در هر خط به شکل «نام|نسخه|دلیل» باشد (نسخه و دلیل اختیاری‌اند). نام فقط حروف کوچک انگلیسی، عدد، - و _ دارد و حداکثر ۱۵ crate مجاز است.";
+
+#[derive(Deserialize)]
+pub struct PageQuery {
+    pub page: Option<usize>,
+}
+
+#[derive(Deserialize)]
+pub struct IdQuery {
+    pub id: i32,
+}
+
+#[derive(Deserialize)]
+pub struct DeleteForm {
+    pub id: i32,
+}
+
+// ---------- small helpers ----------
+
+/// Lowercase English letters, digits and `-`, at most 60 characters.
+fn is_valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.len() <= 60
+        && slug
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// A crate name as crates.io accepts it (simplified): letters, digits, `-`, `_`.
+fn is_valid_crate_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// A version such as `0.5`, `1.0.2` or `1.0.0-rc.1`. Empty is allowed.
+fn is_valid_version(version: &str) -> bool {
+    version.len() <= 30
+        && version
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+}
+
+/// Reads the stored crate lines (`name|version|reason`) into `CrateInfo`.
+/// A broken line (it should not exist, `validate` checks them) is skipped.
+fn parse_crates(text: &str) -> Vec<CrateInfo> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .filter_map(|line| {
+            let mut parts = line.splitn(3, '|');
+            let name = parts.next()?.trim();
+            let version = parts.next().unwrap_or_default().trim();
+            let reason = parts.next().unwrap_or_default().trim();
+
+            is_valid_crate_name(name).then(|| CrateInfo {
+                name: name.to_string(),
+                version: version.to_string(),
+                reason: reason.to_string(),
+            })
+        })
+        .collect()
+}
+
+/// Checks every line of the crates field and returns the cleaned text.
+fn clean_crates(raw: &str) -> Result<String, &'static str> {
+    let mut lines: Vec<String> = Vec::new();
+
+    for line in raw.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let mut parts = line.splitn(3, '|');
+        let name = parts.next().unwrap_or_default().trim();
+        let version = parts.next().unwrap_or_default().trim();
+        let reason = parts.next().unwrap_or_default().trim();
+
+        if !is_valid_crate_name(name) || !is_valid_version(version) {
+            return Err(CRATES_FORMAT);
+        }
+
+        if reason.chars().count() > 200 {
+            return Err("دلیل استفاده از هر crate باید حداکثر ۲۰۰ کاراکتر باشد.");
+        }
+
+        lines.push(format!("{name}|{version}|{reason}"));
+    }
+
+    if lines.len() > MAX_CRATES {
+        return Err(CRATES_FORMAT);
+    }
+
+    Ok(lines.join("\n"))
+}
+
+fn is_unique_violation(err: &anyhow::Error) -> bool {
+    use sea_orm::{DbErr, SqlErr};
+
+    err.downcast_ref::<DbErr>()
+        .and_then(DbErr::sql_err)
+        .is_some_and(|e| matches!(e, SqlErr::UniqueConstraintViolation(_)))
+}
+
+/// A chapter of the latest version of the book, ready to be linked.
+struct ChapterInfo {
+    file_name: String,
+    href: String,
+    label: String,
+    title: String,
+    translated: bool,
+}
+
+/// All chapters of the latest version, in book order, with their titles.
+async fn load_chapters(db: &DatabaseConnection) -> Result<Vec<ChapterInfo>, AppError> {
+    let Some(version) = queries::latest_version(db).await? else {
+        return Ok(Vec::new());
+    };
+
+    let chapters = queries::chapters_of(db, version.id).await?;
+    let chapter_ids: Vec<i32> = chapters.iter().map(|c| c.id).collect();
+    let headings = queries::first_headings(db, chapter_ids).await?;
+    let hashes: Vec<String> = headings.values().map(|b| b.hash.clone()).collect();
+    let translations = queries::translations_for(db, hashes).await?;
+
+    let infos = chapters
+        .iter()
+        .map(|chapter| {
+            let heading = headings.get(&chapter.id);
+            let translation = heading.and_then(|h| translations.get(&h.hash));
+            let title = match (translation, heading) {
+                (Some((body, _status)), _) => heading_text(body),
+                (None, Some(h)) => heading_text(&h.source),
+                (None, None) => chapter.file_name.clone(),
+            };
+            let (_, label) = index_position(&chapter.file_name);
+
+            ChapterInfo {
+                file_name: chapter.file_name.clone(),
+                href: page_href(&chapter.file_name),
+                label,
+                title,
+                translated: translation.is_some(),
+            }
+        })
+        .collect();
+
+    Ok(infos)
+}
+
+/// Turns the stored prerequisite lines into links. A chapter that no longer
+/// exists in the latest version is skipped.
+fn prereq_links(prerequisites: &str, chapters: &[ChapterInfo]) -> Vec<PrereqLink> {
+    prerequisites
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .filter_map(|name| chapters.iter().find(|c| c.file_name == name))
+        .map(|c| PrereqLink {
+            href: c.href.clone(),
+            label: c.label.clone(),
+            title: c.title.clone(),
+            translated: c.translated,
+        })
+        .collect()
+}
+
+fn to_options(chapters: &[ChapterInfo]) -> Vec<ChapterOption> {
+    chapters
+        .iter()
+        .map(|c| ChapterOption {
+            file_name: c.file_name.clone(),
+            label: c.label.clone(),
+            title: c.title.clone(),
+            translated: c.translated,
+        })
+        .collect()
+}
+
+// ---------- public: the card list ----------
+
+pub async fn index(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+
+    cached_page(
+        &state,
+        admin,
+        "projects:index",
+        render_index(&state.db, admin),
+    )
+    .await
+}
+
+async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Html, AppError> {
+    let mut projects = queries::list_projects(db).await?;
+
+    // Easy first, then medium, then hard. Inside a level: oldest first.
+    projects.sort_by_key(|p| (queries::difficulty_rank(&p.difficulty), p.id));
+
+    let chapters = load_chapters(db).await?;
+
+    let cards: Vec<ProjectCard> = projects
+        .into_iter()
+        .map(|p| ProjectCard {
+            prerequisites: prereq_links(&p.prerequisites, &chapters),
+            crates: parse_crates(&p.crates),
+            slug: p.slug,
+            title: p.title,
+            summary: p.summary,
+            difficulty: p.difficulty,
+        })
+        .collect();
+
+    Ok(views::projects_index(&cards, admin))
+}
+
+// ---------- public: one project ----------
+
+pub async fn show(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+    Query(query): Query<PageQuery>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    // Cheap check first: a made-up address never reaches the database.
+    if !is_valid_slug(&slug) {
+        return Err(AppError::NotFound);
+    }
+
+    let page = query.page.unwrap_or(1).max(1);
+    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+    let name = format!("project:{slug}:{page}");
+
+    cached_page(
+        &state,
+        admin,
+        &name,
+        render_project(&state.db, &slug, page, admin),
+    )
+    .await
+}
+
+/// Cuts the blocks into pages: a new page starts at a heading once the
+/// page has `SOFT_PAGE_BLOCKS` blocks, or anywhere at `MAX_PAGE_BLOCKS`.
+fn paginate(blocks: Vec<Block>) -> Vec<Vec<Block>> {
+    let mut pages: Vec<Vec<Block>> = Vec::new();
+    let mut current: Vec<Block> = Vec::new();
+
+    for block in blocks {
+        let is_heading = matches!(block.kind(), BlockKind::Heading);
+        let is_full = current.len() >= MAX_PAGE_BLOCKS;
+        let is_long_enough = current.len() >= SOFT_PAGE_BLOCKS && is_heading;
+
+        if !current.is_empty() && (is_full || is_long_enough) {
+            pages.push(std::mem::take(&mut current));
+        }
+
+        current.push(block);
+    }
+
+    if !current.is_empty() {
+        pages.push(current);
+    }
+
+    pages
+}
+
+/// One block to HTML. A code block is wrapped in `<details>`, so it stays
+/// closed until the reader decides to open it.
+fn render_project_block(block: &Block, link_defs: &str) -> String {
+    let html = render_html(block.kind(), block.source(), link_defs);
+
+    if html.is_empty() {
+        return html;
+    }
+
+    match block.kind() {
+        // `code_html` already escapes the code, so no sanitizing is needed.
+        BlockKind::Code => format!(
+            "<details class=\"project-code\">\
+             <summary>\
+             <span class=\"code-reveal-title\">کد این مرحله</span>\
+             <span class=\"code-reveal-hint\">اول متن بالا را بخوان و فکر کن، بعد کد را ببین</span>\
+             </summary>{html}</details>"
+        ),
+        _ => security::sanitize_html(&html),
+    }
+}
+
+async fn render_project(
+    db: &DatabaseConnection,
+    slug: &str,
+    page: usize,
+    admin: bool,
+) -> Result<Html, AppError> {
+    let project = queries::project_by_slug(db, slug)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let chapters = load_chapters(db).await?;
+    let prerequisites = prereq_links(&project.prerequisites, &chapters);
+    let crates = parse_crates(&project.crates);
+
+    let link_defs = link_definitions(&project.body);
+    let pages = paginate(split_blocks(&project.body));
+    let total_pages = pages.len().max(1);
+
+    if page > total_pages {
+        return Err(AppError::NotFound);
+    }
+
+    let current = pages.into_iter().nth(page - 1).unwrap_or_default();
+    let blocks: Vec<String> = current
+        .iter()
+        .map(|block| render_project_block(block, &link_defs))
+        .filter(|html| !html.is_empty())
+        .collect();
+
+    let page_label = if total_pages > 1 {
+        format!(
+            "صفحه‌ی {} از {}",
+            persian_digits(page as u64),
+            persian_digits(total_pages as u64),
+        )
+    } else {
+        String::new()
+    };
+
+    Ok(views::project_page(
+        &ProjectPage {
+            id: project.id,
+            slug: &project.slug,
+            title: &project.title,
+            difficulty: &project.difficulty,
+            prerequisites: &prerequisites,
+            crates: &crates,
+            blocks: &blocks,
+            page,
+            total_pages,
+            page_label: &page_label,
+        },
+        admin,
+    ))
+}
+
+// ---------- admin: the list ----------
+
+pub async fn admin_list(State(state): State<AppState>) -> Result<Html, AppError> {
+    let rows: Vec<AdminProjectRow> = queries::list_projects(&state.db)
+        .await?
+        .into_iter()
+        .map(|p| AdminProjectRow {
+            id: p.id,
+            slug: p.slug,
+            title: p.title,
+            difficulty: p.difficulty,
+            updated_at: p.updated_at.to_utc().format("%d/%m/%Y - %H:%M").to_string(),
+        })
+        .collect();
+
+    Ok(views::admin_projects(&rows))
+}
+
+// ---------- admin: the form ----------
+
+/// Reads one field of the submitted form. Missing means empty.
+fn field(pairs: &[(String, String)], name: &str) -> String {
+    pairs
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.clone())
+        .unwrap_or_default()
+}
+
+/// The form has a field (`prereq`) that appears many times, which
+/// `Form<struct>` cannot read. So we read the raw list of pairs.
+fn read_form(pairs: &[(String, String)]) -> ProjectFormData {
+    ProjectFormData {
+        id: field(pairs, "id").trim().parse().ok(),
+        slug: field(pairs, "slug").trim().to_lowercase(),
+        title: field(pairs, "title").trim().to_string(),
+        summary: field(pairs, "summary").trim().to_string(),
+        difficulty: field(pairs, "difficulty").trim().to_string(),
+        prerequisites: pairs
+            .iter()
+            .filter(|(key, _)| key == "prereq")
+            .map(|(_, value)| value.clone())
+            .collect(),
+        crates: field(pairs, "crates")
+            .replace("\r\n", "\n")
+            .trim()
+            .to_string(),
+        body: field(pairs, "body")
+            .replace("\r\n", "\n")
+            .trim()
+            .to_string(),
+    }
+}
+
+/// Checks the form. The error is a message for the admin.
+fn validate(
+    data: &ProjectFormData,
+    chapters: &[ChapterInfo],
+) -> Result<queries::ProjectInput, &'static str> {
+    if data.title.is_empty() || data.title.chars().count() > 200 {
+        return Err("عنوان باید بین ۱ تا ۲۰۰ کاراکتر باشد.");
+    }
+
+    if !is_valid_slug(&data.slug) {
+        return Err(
+            "نشانی (slug) فقط می‌تواند حروف کوچک انگلیسی، عدد و - داشته باشد (حداکثر ۶۰ کاراکتر).",
+        );
+    }
+
+    if data.summary.is_empty() || data.summary.chars().count() > 300 {
+        return Err("خلاصه باید بین ۱ تا ۳۰۰ کاراکتر باشد.");
+    }
+
+    if !queries::DIFFICULTIES.contains(&data.difficulty.as_str()) {
+        return Err("سطح پروژه معتبر نیست.");
+    }
+
+    if data.body.is_empty() {
+        return Err("متن پروژه نمی‌تواند خالی باشد.");
+    }
+
+    if data.body.len() > MAX_BODY_BYTES {
+        return Err("متن پروژه بیش از حد طولانی است.");
+    }
+
+    let crates = clean_crates(&data.crates)?;
+
+    // Only chapters that really exist are kept, in book order.
+    let prerequisites = chapters
+        .iter()
+        .filter(|c| data.prerequisites.contains(&c.file_name))
+        .map(|c| c.file_name.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    Ok(queries::ProjectInput {
+        slug: data.slug.clone(),
+        title: data.title.clone(),
+        summary: data.summary.clone(),
+        difficulty: data.difficulty.clone(),
+        prerequisites,
+        crates,
+        body: data.body.clone(),
+    })
+}
+
+/// Shows the form again with the error and with everything the admin typed,
+/// so a long text is never lost.
+fn form_error(data: &ProjectFormData, chapters: &[ChapterInfo], message: &str) -> Response {
+    (
+        StatusCode::UNPROCESSABLE_ENTITY,
+        views::project_form(data, &to_options(chapters), Some(message)),
+    )
+        .into_response()
+}
+
+fn redirect_to_list() -> Response {
+    Redirect::to("/admin/projects").into_response()
+}
+
+// ---------- admin: new ----------
+
+pub async fn new_get(State(state): State<AppState>) -> Result<Html, AppError> {
+    let chapters = load_chapters(&state.db).await?;
+
+    Ok(views::project_form(
+        &ProjectFormData::empty(),
+        &to_options(&chapters),
+        None,
+    ))
+}
+
+pub async fn new_post(
+    State(state): State<AppState>,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Result<Response, AppError> {
+    let db = &state.db;
+    let data = read_form(&pairs);
+    let chapters = load_chapters(db).await?;
+
+    let input = match validate(&data, &chapters) {
+        Ok(input) => input,
+        Err(message) => return Ok(form_error(&data, &chapters, message)),
+    };
+
+    if queries::project_by_slug(db, &input.slug).await?.is_some() {
+        return Ok(form_error(&data, &chapters, SLUG_TAKEN));
+    }
+
+    match queries::create_project(db, input).await {
+        Ok(_) => {
+            state.pages.invalidate_all();
+            Ok(redirect_to_list())
+        }
+        // Two admins saved at the same moment: the database caught it.
+        Err(e) if is_unique_violation(&e) => Ok(form_error(&data, &chapters, SLUG_TAKEN)),
+        Err(e) => Err(AppError::Internal(e)),
+    }
+}
+
+// ---------- admin: edit ----------
+
+pub async fn edit_get(
+    State(state): State<AppState>,
+    Query(query): Query<IdQuery>,
+) -> Result<Html, AppError> {
+    let db = &state.db;
+
+    let project = queries::project_by_id(db, query.id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let chapters = load_chapters(db).await?;
+
+    let data = ProjectFormData {
+        id: Some(project.id),
+        slug: project.slug,
+        title: project.title,
+        summary: project.summary,
+        difficulty: project.difficulty,
+        prerequisites: project.prerequisites.lines().map(str::to_string).collect(),
+        crates: project.crates,
+        body: project.body,
+    };
+
+    Ok(views::project_form(&data, &to_options(&chapters), None))
+}
+
+pub async fn edit_post(
+    State(state): State<AppState>,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Result<Response, AppError> {
+    let db = &state.db;
+    let data = read_form(&pairs);
+    let id = data.id.ok_or(AppError::NotFound)?;
+
+    queries::project_by_id(db, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+
+    let chapters = load_chapters(db).await?;
+
+    let input = match validate(&data, &chapters) {
+        Ok(input) => input,
+        Err(message) => return Ok(form_error(&data, &chapters, message)),
+    };
+
+    if let Some(other) = queries::project_by_slug(db, &input.slug).await?
+        && other.id != id
+    {
+        return Ok(form_error(&data, &chapters, SLUG_TAKEN));
+    }
+
+    match queries::update_project(db, id, input).await {
+        Ok(_) => {
+            state.pages.invalidate_all();
+            Ok(redirect_to_list())
+        }
+        Err(e) if is_unique_violation(&e) => Ok(form_error(&data, &chapters, SLUG_TAKEN)),
+        Err(e) => Err(AppError::Internal(e)),
+    }
+}
+
+// ---------- admin: delete ----------
+
+pub async fn delete(
+    State(state): State<AppState>,
+    Form(form): Form<DeleteForm>,
+) -> Result<Response, AppError> {
+    queries::delete_project(&state.db, form.id).await?;
+    state.pages.invalidate_all();
+
+    Ok(redirect_to_list())
+}

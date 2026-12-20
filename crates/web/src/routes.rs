@@ -1,5 +1,6 @@
 //! The router. Every group of pages has its own file:
 //! - `reader`: the public pages (index and chapters),
+//! - `projects`: the project cards, the project pages and their admin pages,
 //! - `login`: login and logout,
 //! - `admin`, `users`, `drafts`, `orphans`, `translate`: the admin pages,
 //! - `cache`: the page cache and its response headers,
@@ -30,6 +31,7 @@ mod cache;
 mod drafts;
 mod login;
 mod orphans;
+mod projects;
 mod reader;
 mod text;
 mod translate;
@@ -71,6 +73,29 @@ pub fn router(state: AppState) -> Router {
         ))
         .route_layer(no_store());
 
+    // The admin pages of the projects. A project text can be long (and a
+    // Persian text grows about three times when a form encodes it), so this
+    // group gets a bigger body limit (1 MiB). The text itself is limited
+    // again inside the handler.
+    let admin_projects = Router::new()
+        .route("/admin/projects", get(projects::admin_list))
+        .route(
+            "/admin/projects/new",
+            get(projects::new_get).post(projects::new_post),
+        )
+        .route(
+            "/admin/projects/edit",
+            get(projects::edit_get).post(projects::edit_post),
+        )
+        .route("/admin/projects/delete", post(projects::delete))
+        .layer(DefaultBodyLimit::max(1024 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_admin,
+        ))
+        .route_layer(no_store());
+
     // Login and logout are public. Small body limit: the password is hashed
     // with Argon2, so huge bodies must not reach it.
     let login = Router::new()
@@ -91,8 +116,11 @@ pub fn router(state: AppState) -> Router {
     let app = Router::new()
         .route("/", get(reader::index))
         .route("/book/{page}", get(reader::chapter))
+        .route("/projects", get(projects::index))
+        .route("/projects/{slug}", get(projects::show))
         .route("/health", get(health))
         .merge(admin)
+        .merge(admin_projects)
         .merge(login)
         .merge(assets)
         .layer(security_header("content-security-policy", CSP))

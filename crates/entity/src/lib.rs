@@ -4,6 +4,7 @@ pub mod prelude;
 
 pub mod blocks;
 pub mod chapters;
+pub mod projects;
 pub mod sessions;
 pub mod translations;
 pub mod users;
