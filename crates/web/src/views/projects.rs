@@ -1,0 +1,481 @@
+use maud::{Html, html};
+
+use super::layout::layout;
+
+const LEVELS: [&str; 3] = ["easy", "medium", "hard"];
+
+/// The Persian name of a difficulty key.
+fn difficulty_label(key: &str) -> &'static str {
+    match key {
+        "easy" => "آسان",
+        "medium" => "متوسط",
+        "hard" => "سخت",
+        _ => "نامشخص",
+    }
+}
+
+/// A link to a chapter of the book (a prerequisite).
+pub struct PrereqLink {
+    pub href: String,
+    /// Chapter number label such as «۴.۱».
+    pub label: String,
+    pub title: String,
+    pub translated: bool,
+}
+
+/// An external crate that the project needs.
+pub struct CrateInfo {
+    pub name: String,
+    /// Can be empty.
+    pub version: String,
+    /// Why the project uses it. Can be empty.
+    pub reason: String,
+}
+
+pub struct ProjectCard {
+    pub slug: String,
+    pub title: String,
+    pub summary: String,
+    pub difficulty: String,
+    pub prerequisites: Vec<PrereqLink>,
+    pub crates: Vec<CrateInfo>,
+}
+
+/// Everything the project page needs. The blocks are already HTML.
+pub struct ProjectPage<'a> {
+    pub id: i32,
+    pub slug: &'a str,
+    pub title: &'a str,
+    pub difficulty: &'a str,
+    pub prerequisites: &'a [PrereqLink],
+    pub crates: &'a [CrateInfo],
+    pub blocks: &'a [String],
+    pub page: usize,
+    pub total_pages: usize,
+    /// For example «صفحه‌ی ۲ از ۳». Empty when there is only one page.
+    pub page_label: &'a str,
+}
+
+pub struct AdminProjectRow {
+    pub id: i32,
+    pub slug: String,
+    pub title: String,
+    pub difficulty: String,
+    pub updated_at: String,
+}
+
+/// A chapter that can be ticked as a prerequisite in the form.
+pub struct ChapterOption {
+    pub file_name: String,
+    pub label: String,
+    pub title: String,
+    pub translated: bool,
+}
+
+/// The values shown in the project form.
+pub struct ProjectFormData {
+    /// `None` for a new project.
+    pub id: Option<i32>,
+    pub slug: String,
+    pub title: String,
+    pub summary: String,
+    pub difficulty: String,
+    /// Chapter file names that are ticked.
+    pub prerequisites: Vec<String>,
+    /// External crates, one per line: `name|version|reason`.
+    pub crates: String,
+    pub body: String,
+}
+
+impl ProjectFormData {
+    pub fn empty() -> Self {
+        Self {
+            id: None,
+            slug: String::new(),
+            title: String::new(),
+            summary: String::new(),
+            difficulty: "easy".to_string(),
+            prerequisites: Vec::new(),
+            crates: String::new(),
+            body: String::new(),
+        }
+    }
+}
+
+// ---------- shared pieces ----------
+
+fn difficulty_badge(key: &str) -> Html {
+    html! {
+        span class=(format!("difficulty difficulty-{key}")) {
+            (difficulty_label(key))
+        }
+    }
+}
+
+/// «پیش‌نیازها: [۴.۱ مالکیت] [۵ ساختارها]» with a link to every chapter.
+fn prerequisite_list(items: &[PrereqLink]) -> Html {
+    html! {
+        div class="project-prereqs" {
+            span class="project-prereqs-title" { "پیش‌نیازها:" }
+            @if items.is_empty() {
+                span class="meta" { "پیش‌نیاز خاصی ندارد" }
+            } @else {
+                ul class="prereq-list" {
+                    @for item in items {
+                        li {
+                            a class="prereq-chip" href=(item.href) {
+                                span class="prereq-label" { (item.label) }
+                                bdi lang=(if item.translated { "fa" } else { "en" })
+                                    dir=(if item.translated { "rtl" } else { "ltr" }) {
+                                    (item.title)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// «Crate های بیرونی: [argon2 0.5] [rand 0.8]». Every chip links to docs.rs.
+/// The name was checked on save (letters, digits, `-`, `_`), so it is safe
+/// to put it in the address.
+fn crate_list(items: &[CrateInfo]) -> Html {
+    html! {
+        div class="project-prereqs project-crates" {
+            span class="project-prereqs-title" { "Crate های بیرونی:" }
+            @if items.is_empty() {
+                span class="meta" { "فقط کتابخانه‌ی استاندارد" }
+            } @else {
+                ul class="prereq-list" {
+                    @for item in items {
+                        li {
+                            a class="prereq-chip crate-chip"
+                              href=(format!("https://docs.rs/{}", item.name))
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              dir="ltr"
+                              title=(item.reason) {
+                                span class="crate-name" { (item.name) }
+                                @if !item.version.is_empty() {
+                                    span class="crate-version" { (item.version) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// On the project page: a short line about why every crate is used.
+fn crate_reasons(items: &[CrateInfo]) -> Html {
+    let with_reason: Vec<&CrateInfo> = items.iter().filter(|c| !c.reason.is_empty()).collect();
+
+    html! {
+        @if !with_reason.is_empty() {
+            ul class="crate-reasons" {
+                @for item in with_reason {
+                    li {
+                        code { (item.name) }
+                        " — "
+                        (item.reason)
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn project_page_href(slug: &str, page: usize) -> String {
+    if page <= 1 {
+        format!("/projects/{slug}")
+    } else {
+        format!("/projects/{slug}?page={page}")
+    }
+}
+
+// ---------- public: the card list ----------
+
+pub fn projects_index(cards: &[ProjectCard], admin: bool) -> Html {
+    layout(
+        "پروژه‌ها",
+        admin,
+        html! {
+            h1 { "پروژه‌های Rust" }
+            p class="meta" {
+                "با ساختن پروژه‌ی واقعی، چیزهایی که از کتاب یاد گرفته‌اید را تمرین کنید. "
+                "پیش‌نیازها و crate های بیرونی هر پروژه روی کارتش نوشته شده است."
+            }
+
+            @if cards.is_empty() {
+                p { "هنوز پروژه‌ای ثبت نشده است." }
+            }
+
+            div class="project-grid" {
+                @for card in cards {
+                    article class="project-card" {
+                        div class="project-card-top" {
+                            (difficulty_badge(&card.difficulty))
+                        }
+                        h2 class="project-card-title" {
+                            a href=(format!("/projects/{}", card.slug)) { (card.title) }
+                        }
+                        p class="project-card-summary" { (card.summary) }
+                        (prerequisite_list(&card.prerequisites))
+                        (crate_list(&card.crates))
+                    }
+                }
+            }
+
+            @if admin {
+                p { a href="/admin/projects" { "مدیریت پروژه‌ها" } }
+            }
+        },
+    )
+}
+
+// ---------- public: one project ----------
+
+pub fn project_page(p: &ProjectPage<'_>, admin: bool) -> Html {
+    let edit_href = format!("/admin/projects/edit?id={}", p.id);
+
+    layout(
+        p.title,
+        admin,
+        html! {
+            div class="project-top" {
+                a class="project-back" href="/projects" { "→ همه‌ی پروژه‌ها" }
+                (difficulty_badge(p.difficulty))
+                @if !p.page_label.is_empty() {
+                    span class="meta" { (p.page_label) }
+                }
+                @if admin {
+                    a class="btn-outline project-edit" href=(edit_href) { "ویرایش پروژه" }
+                }
+            }
+
+            h1 { (p.title) }
+            (prerequisite_list(p.prerequisites))
+            (crate_list(p.crates))
+            (crate_reasons(p.crates))
+
+            article class="prose-content" {
+                @for block in p.blocks {
+                    (Html::from_already_escaped(block.clone()))
+                }
+            }
+
+            (project_pager(p))
+        },
+    )
+}
+
+/// «صفحه‌ی قبل / صفحه‌ی بعد». Only for projects with more than one page.
+fn project_pager(p: &ProjectPage<'_>) -> Html {
+    html! {
+        @if p.total_pages > 1 {
+            nav class="pager" aria-label="صفحه‌بندی پروژه" {
+                @if p.page > 1 {
+                    a class="prev" href=(project_page_href(p.slug, p.page - 1)) {
+                        "→ صفحه‌ی قبل"
+                    }
+                }
+                @if p.page < p.total_pages {
+                    a class="next" href=(project_page_href(p.slug, p.page + 1)) {
+                        "صفحه‌ی بعد ←"
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- admin: the list ----------
+
+pub fn admin_projects(rows: &[AdminProjectRow]) -> Html {
+    layout(
+        "مدیریت پروژه‌ها",
+        true,
+        html! {
+            h1 { "مدیریت پروژه‌ها" }
+
+            div class="admin-actions" {
+                a class="btn-outline" href="/admin/projects/new" { "پروژه‌ی جدید" }
+            }
+
+            @if rows.is_empty() {
+                p { "هنوز پروژه‌ای ثبت نشده است." }
+            } @else {
+                div class="table-wrap" {
+                    table class="admin-table" {
+                        thead {
+                            tr {
+                                th { "عنوان" }
+                                th { "سطح" }
+                                th { "آخرین ویرایش" }
+                                th { "عملیات" }
+                            }
+                        }
+                        tbody {
+                            @for row in rows {
+                                tr {
+                                    td {
+                                        a href=(format!("/projects/{}", row.slug)) { (row.title) }
+                                    }
+                                    td { (difficulty_label(&row.difficulty)) }
+                                    td { bdi dir="ltr" { (row.updated_at) } }
+                                    td {
+                                        a class="btn-outline"
+                                          href=(format!("/admin/projects/edit?id={}", row.id)) {
+                                            "ویرایش"
+                                        }
+                                        " "
+                                        form method="post"
+                                             action="/admin/projects/delete"
+                                             class="inline-form"
+                                             data-confirm="آیا از حذف این پروژه مطمئن هستید؟" {
+                                            input type="hidden" name="id" value=(row.id);
+                                            button type="submit" class="btn-danger" { "حذف" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            p { a href="/admin" { "→ بازگشت به پنل" } }
+        },
+    )
+}
+
+// ---------- admin: the form ----------
+
+pub fn project_form(
+    data: &ProjectFormData,
+    chapters: &[ChapterOption],
+    error: Option<&str>,
+) -> Html {
+    let (page_title, action) = if data.id.is_some() {
+        ("ویرایش پروژه", "/admin/projects/edit")
+    } else {
+        ("پروژه‌ی جدید", "/admin/projects/new")
+    };
+
+    layout(
+        page_title,
+        true,
+        html! {
+            @if let Some(err) = error {
+                div class="alert error" { (err) }
+            }
+
+            form method="post" action=(action) class="translate-form project-form" {
+                @if let Some(id) = data.id {
+                    input type="hidden" name="id" value=(id);
+                }
+
+                div class="project-fields" {
+                    label class="field" {
+                        "عنوان"
+                        input type="text" name="title" required maxlength="200" value=(data.title);
+                    }
+
+                    label class="field" {
+                        "نشانی (slug): حروف کوچک انگلیسی، عدد و -"
+                        input type="text"
+                              name="slug"
+                              required
+                              maxlength="60"
+                              pattern="[a-z0-9\\-]+"
+                              dir="ltr"
+                              autocomplete="off"
+                              value=(data.slug);
+                    }
+
+                    label class="field" {
+                        "سطح"
+                        select name="difficulty" {
+                            @for key in LEVELS {
+                                @let is_selected = data.difficulty == key;
+                                option value=(key) selected[is_selected] {
+                                    (difficulty_label(key))
+                                }
+                            }
+                        }
+                    }
+
+                    label class="field field-wide" {
+                        "خلاصه (روی کارت نمایش داده می‌شود)"
+                        input type="text" name="summary" required maxlength="300" value=(data.summary);
+                    }
+
+                    fieldset class="field field-wide" {
+                        legend { "پیش‌نیازها از کتاب TRPL" }
+                        @if chapters.is_empty() {
+                            p class="meta" { "هنوز فصلی وارد نشده است (just import)." }
+                        } @else {
+                            div class="prereq-options" {
+                                @for chapter in chapters {
+                                    @let is_checked = data.prerequisites.contains(&chapter.file_name);
+                                    label class="check" {
+                                        input type="checkbox"
+                                              name="prereq"
+                                              value=(chapter.file_name)
+                                              checked[is_checked];
+                                        span class="prereq-label" { (chapter.label) }
+                                        bdi lang=(if chapter.translated { "fa" } else { "en" })
+                                            dir=(if chapter.translated { "rtl" } else { "ltr" }) {
+                                            (chapter.title)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    label class="field field-wide" {
+                        "Crate های بیرونی (هر خط یک crate، به شکل نام|نسخه|دلیل؛ اگر ندارد خالی بگذارید)"
+                        textarea class="crates-box"
+                                 name="crates"
+                                 dir="ltr"
+                                 rows="4"
+                                 autocomplete="off"
+                                 spellcheck="false"
+                                 placeholder="argon2|0.5|هش کردن رمز عبور" { (data.crates) }
+                    }
+                }
+
+                label class="panel-title" for="project-body" { "متن پروژه (Markdown)" }
+                p class="meta project-help" {
+                    "عنوان اصلی (#) را ننویسید؛ عنوان پروژه خودکار بالای صفحه می‌آید. "
+                    "بلوک‌های کد برای خواننده بسته می‌مانند. "
+                    "پروژه‌ی طولانی خودکار به چند صفحه تقسیم می‌شود."
+                }
+                textarea class="translate-box project-body"
+                         id="project-body"
+                         name="body"
+                         dir="auto"
+                         autocomplete="off"
+                         placeholder="متن پروژه را اینجا با Markdown بنویسید..." { (data.body) }
+
+                div class="translate-bar" {
+                    button type="submit" { "ذخیره" }
+
+                    span class="translate-hint" {
+                        kbd class="translate-kbd" { "Ctrl + Enter" }
+                        " برای ذخیره"
+                    }
+
+                    a class="translate-back" href="/admin/projects" {
+                        "→ بازگشت به فهرست پروژه‌ها"
+                    }
+                }
+            }
+        },
+    )
+}

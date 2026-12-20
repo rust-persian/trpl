@@ -1,0 +1,346 @@
+/* ===== بخش پروژه‌ها =====
+   کارت‌ها، صفحه‌ی پروژه، قفل بلوک کد و فرم ادمین. */
+
+/* ---------- سطح (آسان / متوسط / سخت) ---------- */
+.difficulty {
+    display: inline-block;
+    padding: 0 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.9;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+}
+
+.difficulty-easy {
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    border-color: color-mix(in srgb, var(--success) 40%, transparent);
+}
+
+.difficulty-medium {
+    color: var(--warning);
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+}
+
+.difficulty-hard {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+/* ---------- پیش‌نیازها و crate ها ---------- */
+.project-prereqs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+}
+
+/* وقتی دو ردیف زیر هم هستند (پیش‌نیاز و crate)، کمی فاصله بینشان باشد */
+.project-prereqs + .project-prereqs {
+    margin-top: 0.5rem;
+}
+
+.project-prereqs-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.prereq-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* position + z-index: لینک فصل بالای لینک کشیده‌ی کارت می‌نشیند */
+.prereq-chip {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.05rem 0.7rem;
+    font-size: 0.8rem;
+    line-height: 1.9;
+    color: var(--foreground);
+    text-decoration: none;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+}
+
+.prereq-chip:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.prereq-label {
+    font-weight: 700;
+    color: var(--accent);
+}
+
+/* chip ی crate: نام با فونت کد و نسخه کم‌رنگ‌تر */
+.crate-chip {
+    font-family: var(--font-mono), monospace;
+}
+
+.crate-name {
+    font-weight: 700;
+    color: var(--accent-2);
+}
+
+.crate-version {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+/* توضیح دلیل استفاده از هر crate در صفحه‌ی پروژه */
+.crate-reasons {
+    margin: 0.6rem 0 0;
+    padding: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+    list-style: none;
+}
+
+.crate-reasons li + li {
+    margin-top: 0.15rem;
+}
+
+/* ---------- کارت‌ها ---------- */
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.project-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+}
+
+.project-card:hover,
+.project-card:focus-within {
+    background: var(--surface-2);
+    border-color: var(--accent);
+}
+
+/* باید از h2 عمومی (admin.css) قوی‌تر باشد */
+.project-card-title {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.6;
+}
+
+.project-card-title a {
+    color: var(--foreground);
+    text-decoration: none;
+}
+
+/* لینک عنوان تمام کارت را می‌پوشاند، پس کل کارت قابل کلیک است */
+.project-card-title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 1rem;
+}
+
+.project-card-summary {
+    flex: 1;
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--muted);
+}
+
+/* ---------- صفحه‌ی پروژه ---------- */
+.project-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin-top: 0.5rem;
+}
+
+.project-back {
+    color: var(--foreground);
+    text-decoration: none;
+}
+
+.project-back:hover {
+    color: var(--accent);
+}
+
+.project-edit {
+    margin-inline-start: auto;
+    padding: 0.15rem 1rem;
+    font-size: 0.85rem;
+}
+
+/* ---------- قفل بلوک کد ----------
+   بلوک کد داخل details است و اول بسته است. */
+.prose-content .project-code {
+    margin-bottom: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: 1rem;
+}
+
+.project-code > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0.8rem 1.1rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.7;
+    color: var(--foreground);
+    cursor: pointer;
+    list-style: none;
+}
+
+.project-code > summary::-webkit-details-marker {
+    display: none;
+}
+
+.project-code > summary::before {
+    content: "🔒";
+}
+
+.project-code[open] > summary::before {
+    content: "🔓";
+}
+
+.project-code > summary:hover {
+    color: var(--accent);
+}
+
+.project-code[open] > summary {
+    border-bottom: 1px solid var(--border);
+}
+
+.code-reveal-hint {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+/* وقتی کد باز است، راهنما لازم نیست */
+.project-code[open] .code-reveal-hint {
+    display: none;
+}
+
+.prose-content .project-code > pre {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+/* ---------- فرم ادمین ---------- */
+.project-form .project-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.project-form .field {
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-weight: 700;
+    border: 0;
+}
+
+.project-form .field-wide {
+    grid-column: 1 / -1;
+}
+
+.project-form legend {
+    margin-bottom: 0.35rem;
+    padding: 0;
+}
+
+.project-form input[type="text"],
+.project-form select {
+    width: 100%;
+    padding: 0.55rem 0.9rem;
+    font: inherit;
+    font-weight: 400;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+}
+
+.project-form .prereq-options {
+    display: grid;
+    gap: 0.25rem;
+    max-height: 14rem;
+    padding: 0.6rem 0.9rem;
+    overflow-y: auto;
+    font-weight: 400;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+}
+
+.project-form .check {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 400;
+}
+
+.project-form .project-help {
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+}
+
+/* فهرست crate ها: کادر کوچک، چپ‌به‌راست و با فونت کد */
+.project-form .crates-box {
+    display: block;
+    width: 100%;
+    min-height: 6rem;
+    padding: 0.6rem 0.9rem;
+    font-family: var(--font-mono), monospace;
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.7;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    resize: vertical;
+}
+
+/* translate.css کادر را بدون قابلیت تغییر اندازه می‌خواهد؛ اینجا لازم است */
+.translate-form.project-form .project-body {
+    height: 60vh;
+    min-height: 18rem;
+    resize: vertical;
+}
+
+/* ---------- لینک «پروژه‌ها» در هدر ---------- */
+.projects-link {
+    margin-inline-end: auto;
+    font-size: 0.9rem;
+}

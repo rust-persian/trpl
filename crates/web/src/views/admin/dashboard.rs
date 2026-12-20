@@ -12,6 +12,7 @@ pub fn admin_dashboard(email: &str, draft_count: usize) -> Html {
 
             div class="admin-cards" {
                 a href="/admin/drafts" { "ترجمه‌های پیش‌نویس (" (draft_count) ")" }
+                a href="/admin/projects" { "مدیریت پروژه‌ها" }
                 a href="/admin/users" { "مدیریت کاربران" }
                 a href="/admin/orphans" { "ترجمه‌های یتیم" }
                 a href="/" { "مشاهده‌ی کتاب" }

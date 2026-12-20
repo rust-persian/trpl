@@ -48,6 +48,7 @@ fn page(title: &str, admin: bool, body: Html) -> Html {
                 link rel="stylesheet" href="/static/css/admin.css";
                 link rel="stylesheet" href="/static/css/extras.css";
                 link rel="stylesheet" href="/static/css/translate.css";
+                link rel="stylesheet" href="/static/css/projects.css";
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"
@@ -93,6 +94,7 @@ fn header(admin: bool) -> Html {
                     span class="brand-full" { "کتاب Rust به فارسی" }
                     span class="brand-short" { "Rust فارسی" }
                 }
+                a href="/projects" class="projects-link" { "پروژه‌ها" }
                 @if admin {
                     nav class="admin-nav" {
                         a href="/admin" {

@@ -3,11 +3,13 @@
 //! - `translations`: create, edit, review and delete translations,
 //! - `drafts`: old-version drafts and the review list,
 //! - `orphans`: translations whose block is gone,
+//! - `projects`: the project cards and their texts,
 //! - `users`: the admin users.
 
 mod book;
 mod drafts;
 mod orphans;
+mod projects;
 mod translations;
 mod users;
 
@@ -17,6 +19,10 @@ pub const STATUS_REVIEWED: &str = "reviewed";
 pub use book::{block_by_hash, blocks_of, chapters_of, first_headings, latest_version, progress};
 pub use drafts::{draft_translations, find_draft};
 pub use orphans::{Orphan, orphan_translations};
+pub use projects::{
+    DIFFICULTIES, ProjectInput, create_project, delete_project, difficulty_rank, list_projects,
+    project_by_id, project_by_slug, update_project,
+};
 pub use translations::{
     delete_translation, delete_translations, insert_translation, set_translation_status,
     translation_by_hash, translations_for, update_translation,
