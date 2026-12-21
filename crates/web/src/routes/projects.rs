@@ -66,8 +66,8 @@ fn is_valid_slug(slug: &str) -> bool {
     !slug.is_empty()
         && slug.len() <= 60
         && slug
-        .chars()
-        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 /// A crate name as crates.io accepts it (simplified): letters, digits, `-`, `_`.
@@ -75,16 +75,16 @@ fn is_valid_crate_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 64
         && name
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 /// A version such as `0.5`, `1.0.2` or `1.0.0-rc.1`. Empty is allowed.
 fn is_valid_version(version: &str) -> bool {
     version.len() <= 30
         && version
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
 }
 
 /// Reads the stored crate lines (`name|version|reason`) into `CrateInfo`.
@@ -233,7 +233,7 @@ pub async fn index(
         "projects:index",
         render_index(&state.db, admin),
     )
-        .await
+    .await
 }
 
 async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Html, AppError> {
@@ -282,7 +282,7 @@ pub async fn show(
         &name,
         render_project(&state.db, &slug, page, admin),
     )
-        .await
+    .await
 }
 
 /// Cuts the blocks into pages: a new page starts at a heading once the
