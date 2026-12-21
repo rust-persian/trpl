@@ -447,10 +447,16 @@ pub fn admin_projects(rows: &[AdminProjectRow]) -> Html {
 
 // ---------- admin: the form ----------
 
+/// The add / edit form of a project.
+///
+/// `saved` is true right after a save that came from a normal form post
+/// (`?saved=1`); the save bar then shows «ذخیره شد».
+/// `project-form.js` saves without leaving the page and updates that text itself.
 pub fn project_form(
     data: &ProjectFormData,
     chapters: &[ChapterOption],
     error: Option<&str>,
+    saved: bool,
 ) -> Html {
     let (page_title, action) = if data.id.is_some() {
         ("ویرایش پروژه", "/admin/projects/edit")
@@ -462,8 +468,11 @@ pub fn project_form(
         page_title,
         true,
         html! {
-            @if let Some(err) = error {
-                div class="alert error" { (err) }
+            // Always in the page (hidden when empty), so the script can show errors in it.
+            div class="alert error" id="form-alert" role="alert" hidden[error.is_none()] {
+                @if let Some(err) = error {
+                    (err)
+                }
             }
 
             form method="post" action=(action) class="translate-form project-form" {
@@ -542,29 +551,71 @@ pub fn project_form(
                     }
                 }
 
-                label class="panel-title" for="project-body" { "متن پروژه (Markdown)" }
-                p class="meta project-help" {
-                    "عنوان اصلی (#) را ننویسید؛ عنوان پروژه خودکار بالای صفحه می‌آید. "
-                    "بلوک‌های کد برای خواننده بسته می‌مانند. "
-                    "پروژه‌ی طولانی خودکار به چند صفحه تقسیم می‌شود."
-                }
-                textarea class="translate-box project-body"
-                         id="project-body"
-                         name="body"
-                         dir="auto"
-                         autocomplete="off"
-                         placeholder="متن پروژه را اینجا با Markdown بنویسید..." { (data.body) }
-
-                div class="translate-bar" {
-                    button type="submit" { "ذخیره" }
-
-                    span class="translate-hint" {
-                        kbd class="translate-kbd" { "Ctrl + Enter" }
-                        " برای ذخیره"
+                // The editor, its preview and the save bar live in one box.
+                // `project-form.js` makes this whole box fullscreen, so the
+                // save button is always inside it.
+                div class="editor-shell" id="editor-shell" {
+                    div class="editor-toolbar" {
+                        label class="panel-title" for="project-body" { "متن پروژه (Markdown)" }
+                        div class="editor-tools" {
+                            button type="button"
+                                   class="editor-btn"
+                                   id="editor-preview-btn"
+                                   aria-pressed="false" {
+                                "پیش‌نمایش"
+                            }
+                            button type="button"
+                                   class="editor-btn"
+                                   id="editor-fullscreen-btn"
+                                   aria-pressed="false" {
+                                "تمام‌صفحه"
+                            }
+                        }
                     }
 
-                    a class="translate-back" href="/admin/projects" {
-                        "→ بازگشت به فهرست پروژه‌ها"
+                    p class="meta project-help" {
+                        "عنوان اصلی (#) را ننویسید؛ عنوان پروژه خودکار بالای صفحه می‌آید. "
+                        "بلوک‌های کد برای خواننده بسته می‌مانند. "
+                        "پروژه‌ی طولانی خودکار به چند صفحه تقسیم می‌شود."
+                    }
+
+                    div class="editor-panes" {
+                        div class="editor-pane editor-pane-write" {
+                            textarea class="translate-box project-body"
+                                     id="project-body"
+                                     name="body"
+                                     dir="auto"
+                                     autocomplete="off"
+                                     placeholder="متن پروژه را اینجا با Markdown بنویسید..." { (data.body) }
+                        }
+
+                        div class="editor-pane editor-pane-preview" id="editor-preview" hidden {
+                            p class="preview-status meta" id="preview-status" {}
+                            article class="prose-content preview-content" id="preview-content" {}
+                        }
+                    }
+
+                    div class="translate-bar" {
+                        button type="submit" id="save-btn" { "ذخیره" }
+
+                        span class="translate-hint" {
+                            kbd class="translate-kbd" { "Ctrl + Enter" }
+                            " برای ذخیره"
+                        }
+
+                        span class="save-status"
+                             id="save-status"
+                             role="status"
+                             aria-live="polite"
+                             data-state=[saved.then_some("saved")] {
+                            @if saved {
+                                "ذخیره شد ✓"
+                            }
+                        }
+
+                        a class="translate-back" href="/admin/projects" {
+                            "→ بازگشت به فهرست پروژه‌ها"
+                        }
                     }
                 }
             }

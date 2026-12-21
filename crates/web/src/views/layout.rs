@@ -49,6 +49,7 @@ fn page(title: &str, admin: bool, body: Html) -> Html {
                 link rel="stylesheet" href="/static/css/extras.css";
                 link rel="stylesheet" href="/static/css/translate.css";
                 link rel="stylesheet" href="/static/css/projects.css";
+                link rel="stylesheet" href="/static/css/editor.css";
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"
@@ -72,6 +73,7 @@ fn page(title: &str, admin: bool, body: Html) -> Html {
                     script src="/static/js/edit-mode.js" defer {}
                     script src="/static/js/copy-source.js" defer {}
                     script src="/static/js/translate-form.js" defer {}
+                    script src="/static/js/project-form.js" defer {}
                 }
             }
             body {

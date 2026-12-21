@@ -308,84 +308,103 @@ function blockCopying(code) {
 }
 
 // ---------- هر بلوک کد ----------
-document.querySelectorAll(".prose-content pre").forEach((pre) => {
-    const code = pre.querySelector("code");
-    if (!code) return;
+// root: کل صفحه یا فقط یک بخش (پیش‌نمایش پروژه بعد از هر به‌روزرسانی).
+// هر <pre> فقط یک بار دکمه می‌گیرد.
+function decorateCodeBlocks(root = document) {
+    root.querySelectorAll(".prose-content pre").forEach((pre) => {
+        const code = pre.querySelector("code");
+        if (!code) return;
 
-    const { lang, flags } = readInfo(code);
+        if (pre.dataset.decorated) return;
+        pre.dataset.decorated = "1";
 
-    // کد داخل <details class="project-code"> یعنی بخش پروژه‌ها.
-    const inProject = pre.closest(".project-code") !== null;
+        const { lang, flags } = readInfo(code);
 
-    const tools = document.createElement("div");
-    tools.className = "code-tools";
+        // کد داخل <details class="project-code"> یعنی بخش پروژه‌ها.
+        const inProject = pre.closest(".project-code") !== null;
 
-    // فریس یا دکمه‌ی اجرا (فقط برای Rust)
-    if (lang === "rust") {
-        const ferrisKind = Object.keys(FERRIS_KINDS).find((kind) =>
-            flags.has(kind),
-        );
+        const tools = document.createElement("div");
+        tools.className = "code-tools";
 
-        if (ferrisKind) {
-            const info = FERRIS_KINDS[ferrisKind];
+        // فریس یا دکمه‌ی اجرا (فقط برای Rust)
+        if (lang === "rust") {
+            const ferrisKind = Object.keys(FERRIS_KINDS).find((kind) =>
+                flags.has(kind),
+            );
 
-            tools.appendChild(makeFerris(ferrisKind));
+            if (ferrisKind) {
+                const info = FERRIS_KINDS[ferrisKind];
 
-            if (info.runnable) {
-                tools.appendChild(
-                    makeRunButton(pre, code, info.runLabel, info.expectError),
-                );
+                tools.appendChild(makeFerris(ferrisKind));
+
+                if (info.runnable) {
+                    tools.appendChild(
+                        makeRunButton(pre, code, info.runLabel, info.expectError),
+                    );
+                }
+            } else if (!SKIP_RUN.some((flag) => flags.has(flag))) {
+                tools.appendChild(makeRunButton(pre, code, "اجرا", false));
             }
-        } else if (!SKIP_RUN.some((flag) => flags.has(flag))) {
-            tools.appendChild(makeRunButton(pre, code, "اجرا", false));
         }
-    }
 
-    if (pre.classList.contains("has-hidden")) {
-        const eye = document.createElement("button");
-        eye.type = "button";
-        eye.className = "code-eye";
-        eye.title = "نمایش خطوط پنهان";
-        eye.setAttribute("aria-label", "نمایش خطوط پنهان");
-        eye.setAttribute("aria-pressed", "false");
-        eye.innerHTML = ICON_EYE;
+        // دکمه‌ی چشم: اگر سرور کلاس has-hidden گذاشته، یا هر جا که
+        // خود کد خط پنهان (<span class="boring">) دارد.
+        const hasHidden =
+            pre.classList.contains("has-hidden") ||
+            code.querySelector(".boring") !== null;
 
-        eye.addEventListener("click", () => {
-            const shown = pre.classList.toggle("show-hidden");
-            const label = shown ? "پنهان کردن خطوط" : "نمایش خطوط پنهان";
+        if (hasHidden) {
+            pre.classList.add("has-hidden");
 
-            eye.innerHTML = shown ? ICON_EYE_OFF : ICON_EYE;
-            eye.title = label;
-            eye.setAttribute("aria-label", label);
-            eye.setAttribute("aria-pressed", String(shown));
-        });
+            const eye = document.createElement("button");
+            eye.type = "button";
+            eye.className = "code-eye";
+            eye.title = "نمایش خطوط پنهان";
+            eye.setAttribute("aria-label", "نمایش خطوط پنهان");
+            eye.setAttribute("aria-pressed", "false");
+            eye.innerHTML = ICON_EYE;
 
-        tools.appendChild(eye);
-    }
+            eye.addEventListener("click", () => {
+                const shown = pre.classList.toggle("show-hidden");
+                const label = shown ? "پنهان کردن خطوط" : "نمایش خطوط پنهان";
 
-    if (inProject) {
-        // پروژه‌ها: بدون دکمه‌ی کپی، و کپی با کیبورد و منو هم بسته است.
-        blockCopying(code);
-    } else {
-        const copy = document.createElement("button");
-        copy.type = "button";
-        copy.className = "code-copy";
-        copy.textContent = "کپی";
+                eye.innerHTML = shown ? ICON_EYE_OFF : ICON_EYE;
+                eye.title = label;
+                eye.setAttribute("aria-label", label);
+                eye.setAttribute("aria-pressed", String(shown));
+            });
 
-        copy.addEventListener("click", async () => {
-            try {
-                await navigator.clipboard.writeText(code.innerText);
-                copy.textContent = "کپی شد ✓";
-            } catch {
-                copy.textContent = "خطا";
-            }
-            setTimeout(() => {
-                copy.textContent = "کپی";
-            }, 1500);
-        });
+            tools.appendChild(eye);
+        }
 
-        tools.appendChild(copy);
-    }
+        if (inProject) {
+            // پروژه‌ها: بدون دکمه‌ی کپی، و کپی با کیبورد و منو هم بسته است.
+            blockCopying(code);
+        } else {
+            const copy = document.createElement("button");
+            copy.type = "button";
+            copy.className = "code-copy";
+            copy.textContent = "کپی";
 
-    pre.appendChild(tools);
-});
+            copy.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard.writeText(code.innerText);
+                    copy.textContent = "کپی شد ✓";
+                } catch {
+                    copy.textContent = "خطا";
+                }
+                setTimeout(() => {
+                    copy.textContent = "کپی";
+                }, 1500);
+            });
+
+            tools.appendChild(copy);
+        }
+
+        pre.appendChild(tools);
+    });
+}
+
+window.decorateCodeBlocks = decorateCodeBlocks;
+
+decorateCodeBlocks();

@@ -1,17 +1,17 @@
 //! The projects section:
 //! - public: the card list (`/projects`) and one project (`/projects/{slug}`),
-//! - admin: list, create, edit and delete.
+//! - admin: list, create, edit, delete and the live preview.
 
 use axum::{
-    Form,
+    Form, Json,
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Redirect, Response},
 };
 use book_core::{Block, BlockKind, link_definitions, render_html, split_blocks};
-use maud::Html;
+use maud::{Html, html};
 use sea_orm::DatabaseConnection;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{
     cache::cached_page,
@@ -52,11 +52,26 @@ pub struct PageQuery {
 #[derive(Deserialize)]
 pub struct IdQuery {
     pub id: i32,
+    /// `1` right after a save that came from a normal (no-JavaScript) form post.
+    pub saved: Option<String>,
 }
 
 #[derive(Deserialize)]
 pub struct DeleteForm {
     pub id: i32,
+}
+
+#[derive(Deserialize)]
+pub struct PreviewForm {
+    pub body: String,
+}
+
+/// The answer of a save that was sent by `project-form.js`.
+#[derive(Serialize)]
+struct SaveReply {
+    ok: bool,
+    id: Option<i32>,
+    error: Option<String>,
 }
 
 // ---------- small helpers ----------
@@ -142,6 +157,14 @@ fn is_unique_violation(err: &anyhow::Error) -> bool {
     err.downcast_ref::<DbErr>()
         .and_then(DbErr::sql_err)
         .is_some_and(|e| matches!(e, SqlErr::UniqueConstraintViolation(_)))
+}
+
+/// Did the request come from `project-form.js` (it wants JSON back)?
+fn wants_json(headers: &HeaderMap) -> bool {
+    headers
+        .get("x-requested-with")
+        .and_then(|value| value.to_str().ok())
+        == Some("fetch")
 }
 
 /// A chapter of the latest version of the book, ready to be linked.
@@ -312,6 +335,7 @@ fn paginate(blocks: Vec<Block>) -> Vec<Vec<Block>> {
 
 /// One block to HTML. A code block is wrapped in `<details>`, so it stays
 /// closed until the reader decides to open it.
+/// The live preview of the admin uses this too, so it looks the same.
 fn render_project_block(block: &Block, link_defs: &str) -> String {
     let html = render_html(block.kind(), block.source(), link_defs);
 
@@ -494,18 +518,83 @@ fn validate(
     })
 }
 
-/// Shows the form again with the error and with everything the admin typed,
-/// so a long text is never lost.
-fn form_error(data: &ProjectFormData, chapters: &[ChapterInfo], message: &str) -> Response {
+/// A failed save.
+/// - `json` (sent by `project-form.js`): a small JSON answer, so the page
+///   stays where it is and shows the message.
+/// - otherwise: the form again, with everything the admin typed, so a long
+///   text is never lost.
+fn form_error(
+    json: bool,
+    data: &ProjectFormData,
+    chapters: &[ChapterInfo],
+    message: &str,
+) -> Response {
+    if json {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(SaveReply {
+                ok: false,
+                id: None,
+                error: Some(message.to_string()),
+            }),
+        )
+            .into_response();
+    }
+
     (
         StatusCode::UNPROCESSABLE_ENTITY,
-        views::project_form(data, &to_options(chapters), Some(message)),
+        views::project_form(data, &to_options(chapters), Some(message), false),
     )
         .into_response()
 }
 
+/// A good save. The admin stays on the edit page: JSON for the script,
+/// a redirect back to the edit page for a normal form post.
+fn saved(json: bool, id: i32) -> Response {
+    if json {
+        Json(SaveReply {
+            ok: true,
+            id: Some(id),
+            error: None,
+        })
+        .into_response()
+    } else {
+        Redirect::to(&format!("/admin/projects/edit?id={id}&saved=1")).into_response()
+    }
+}
+
 fn redirect_to_list() -> Response {
     Redirect::to("/admin/projects").into_response()
+}
+
+// ---------- admin: live preview ----------
+
+/// Renders the text of the form the same way the public page does, but all
+/// blocks at once (no pages). The answer is an HTML fragment.
+pub async fn preview(Form(form): Form<PreviewForm>) -> Html {
+    let body = form.body.replace("\r\n", "\n");
+    let body = body.trim();
+
+    if body.is_empty() {
+        return html! { p class="meta" { "هنوز متنی نوشته نشده است." } };
+    }
+
+    if body.len() > MAX_BODY_BYTES {
+        return html! { div class="alert error" { "متن پروژه بیش از حد طولانی است." } };
+    }
+
+    let link_defs = link_definitions(body);
+    let blocks: Vec<String> = split_blocks(body)
+        .iter()
+        .map(|block| render_project_block(block, &link_defs))
+        .filter(|block_html| !block_html.is_empty())
+        .collect();
+
+    html! {
+        @for block in &blocks {
+            (Html::from_already_escaped(block.clone()))
+        }
+    }
 }
 
 // ---------- admin: new ----------
@@ -517,33 +606,36 @@ pub async fn new_get(State(state): State<AppState>) -> Result<Html, AppError> {
         &ProjectFormData::empty(),
         &to_options(&chapters),
         None,
+        false,
     ))
 }
 
 pub async fn new_post(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Form(pairs): Form<Vec<(String, String)>>,
 ) -> Result<Response, AppError> {
     let db = &state.db;
+    let json = wants_json(&headers);
     let data = read_form(&pairs);
     let chapters = load_chapters(db).await?;
 
     let input = match validate(&data, &chapters) {
         Ok(input) => input,
-        Err(message) => return Ok(form_error(&data, &chapters, message)),
+        Err(message) => return Ok(form_error(json, &data, &chapters, message)),
     };
 
     if queries::project_by_slug(db, &input.slug).await?.is_some() {
-        return Ok(form_error(&data, &chapters, SLUG_TAKEN));
+        return Ok(form_error(json, &data, &chapters, SLUG_TAKEN));
     }
 
     match queries::create_project(db, input).await {
-        Ok(_) => {
+        Ok(project) => {
             state.pages.invalidate_all();
-            Ok(redirect_to_list())
+            Ok(saved(json, project.id))
         }
         // Two admins saved at the same moment: the database caught it.
-        Err(e) if is_unique_violation(&e) => Ok(form_error(&data, &chapters, SLUG_TAKEN)),
+        Err(e) if is_unique_violation(&e) => Ok(form_error(json, &data, &chapters, SLUG_TAKEN)),
         Err(e) => Err(AppError::Internal(e)),
     }
 }
@@ -572,14 +664,21 @@ pub async fn edit_get(
         body: project.body,
     };
 
-    Ok(views::project_form(&data, &to_options(&chapters), None))
+    Ok(views::project_form(
+        &data,
+        &to_options(&chapters),
+        None,
+        query.saved.is_some(),
+    ))
 }
 
 pub async fn edit_post(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Form(pairs): Form<Vec<(String, String)>>,
 ) -> Result<Response, AppError> {
     let db = &state.db;
+    let json = wants_json(&headers);
     let data = read_form(&pairs);
     let id = data.id.ok_or(AppError::NotFound)?;
 
@@ -591,21 +690,23 @@ pub async fn edit_post(
 
     let input = match validate(&data, &chapters) {
         Ok(input) => input,
-        Err(message) => return Ok(form_error(&data, &chapters, message)),
+        Err(message) => return Ok(form_error(json, &data, &chapters, message)),
     };
 
     if let Some(other) = queries::project_by_slug(db, &input.slug).await?
         && other.id != id
     {
-        return Ok(form_error(&data, &chapters, SLUG_TAKEN));
+        return Ok(form_error(json, &data, &chapters, SLUG_TAKEN));
     }
 
     match queries::update_project(db, id, input).await {
-        Ok(_) => {
+        Ok(Some(_)) => {
             state.pages.invalidate_all();
-            Ok(redirect_to_list())
+            Ok(saved(json, id))
         }
-        Err(e) if is_unique_violation(&e) => Ok(form_error(&data, &chapters, SLUG_TAKEN)),
+        // The project was deleted while this form was open.
+        Ok(None) => Err(AppError::NotFound),
+        Err(e) if is_unique_violation(&e) => Ok(form_error(json, &data, &chapters, SLUG_TAKEN)),
         Err(e) => Err(AppError::Internal(e)),
     }
 }

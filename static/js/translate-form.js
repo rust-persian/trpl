@@ -3,11 +3,16 @@
 // - بعد از کلیک روی ذخیره، دکمه غیرفعال می‌شود تا دوبار ثبت نشود.
 // - اگر متن عوض شده و ذخیره نشده، مرورگر قبل از خروج هشدار می‌دهد.
 //
+// فرم پروژه‌ها (project-form) را project-form.js اداره می‌کند.
+//
 // همه‌چیز داخل یک تابع است تا متغیرها با اسکریپت‌های دیگر تداخل نکنند.
 
 (() => {
     const form = document.querySelector(".translate-form");
     if (!form) return;
+
+    // فرم پروژه بدون رفرش ذخیره می‌شود و کارش با project-form.js است.
+    if (form.classList.contains("project-form")) return;
 
     const box = form.querySelector(".translate-box");
     const button = form.querySelector('button[type="submit"]');

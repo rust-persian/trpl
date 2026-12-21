@@ -1,0 +1,194 @@
+/* ===== ادیتور پروژه‌ها: پیش‌نمایش، تمام‌صفحه و وضعیت ذخیره =====
+   سلکتورها طوری نوشته شده‌اند که بر قاعده‌های translate.css و projects.css
+   غلبه کنند (آن دو فایل قبل از این فایل بارگذاری می‌شوند). */
+
+/* ---------- نوار ابزار بالای ادیتور ---------- */
+.editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.25rem;
+}
+
+.editor-toolbar .panel-title {
+    margin: 0;
+}
+
+.editor-tools {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.editor-btn {
+    padding: 0.3rem 1rem;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--foreground);
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+}
+
+.editor-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* روشن بودن پیش‌نمایش / تمام‌صفحه */
+.editor-btn[aria-pressed="true"] {
+    color: #fff;
+    background: var(--accent-solid);
+    border-color: var(--accent-solid);
+}
+
+/* ---------- دو پنل: نوشتن و پیش‌نمایش ---------- */
+.editor-panes {
+    display: grid;
+    gap: 1rem;
+}
+
+.editor-pane {
+    min-width: 0;
+}
+
+.editor-pane[hidden] {
+    display: none;
+}
+
+.editor-pane-preview {
+    height: 60vh;
+    min-height: 18rem;
+    padding: 1rem 1.25rem;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+}
+
+/* .prose-content خودش margin-top: 2rem دارد؛ داخل پنل لازم نیست */
+.editor-pane-preview .prose-content {
+    margin-top: 0;
+}
+
+.preview-status {
+    min-height: 1.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+}
+
+/* صفحه‌ی باریک: پیش‌نمایش جای ادیتور را می‌گیرد (دکمه‌ی «بازگشت به ویرایش») */
+.editor-shell.show-preview .editor-pane-write {
+    display: none;
+}
+
+/* صفحه‌ی عریض: ادیتور و پیش‌نمایش کنار هم */
+@media (min-width: 64rem) {
+    .editor-shell.show-preview .editor-panes {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .editor-shell.show-preview .editor-pane-write {
+        display: block;
+    }
+}
+
+/* ---------- وضعیت ذخیره (داخل نوار ذخیره) ---------- */
+.save-status {
+    min-height: 1.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.save-status[data-state="saved"] {
+    font-weight: 700;
+    color: var(--success);
+}
+
+.save-status[data-state="dirty"] {
+    color: var(--warning);
+}
+
+.save-status[data-state="error"] {
+    font-weight: 700;
+    color: var(--danger);
+}
+
+/* ---------- تمام‌صفحه ---------- */
+body.editor-fullscreen {
+    overflow: hidden;
+}
+
+.editor-shell.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 50; /* بالاتر از هدر (10) و دکمه‌های شناور (20) */
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 1rem 0;
+    background: var(--background);
+}
+
+.editor-shell.is-fullscreen .editor-toolbar {
+    flex: none;
+}
+
+/* در تمام‌صفحه جا برای راهنما نیست */
+.editor-shell.is-fullscreen .project-help {
+    display: none;
+}
+
+.editor-shell.is-fullscreen .editor-panes {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.editor-shell.is-fullscreen .editor-pane {
+    min-height: 0;
+}
+
+.editor-shell.is-fullscreen .editor-pane-write {
+    display: flex;
+    flex-direction: column;
+}
+
+.editor-shell.is-fullscreen.show-preview .editor-pane-write {
+    display: none;
+}
+
+@media (min-width: 64rem) {
+    .editor-shell.is-fullscreen.show-preview .editor-pane-write {
+        display: flex;
+    }
+}
+
+/* کادر متن، تمام ارتفاع پنل را می‌گیرد */
+.translate-form.project-form .is-fullscreen .project-body {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    resize: none;
+}
+
+.editor-shell.is-fullscreen .editor-pane-preview {
+    height: auto;
+    min-height: 0;
+}
+
+/* نوار ذخیره: ته صفحه، تمام عرض، بدون چسبندگی */
+.editor-shell.is-fullscreen .translate-bar {
+    position: static;
+    flex: none;
+    margin: 0.75rem -1rem 0;
+    padding-inline-end: 1rem;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.editor-shell:fullscreen {
+    background: var(--background);
+}
