@@ -32,13 +32,13 @@ just stop    # توقف دیتابیس
 
 ## بک‌آپ و بازیابی
 
-`just backup` این جدول‌ها را در `backups/data.sql` ذخیره می‌کند:
+دستور `just backup` این جدول‌ها را در `backups/data.sql` ذخیره می‌کند:
 
 - `translations`: ترجمه‌ها
 - `projects`: پروژه‌ها
 
-نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ نمی‌شوند، چون `just import` دوباره می‌سازدشان.
-کاربران و نشست‌ها هم بک‌آپ نمی‌شوند: ادمین اول از `ADMIN_EMAIL` و `ADMIN_PASSWORD` ساخته می‌شود.
+از نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ گرفته نمی‌شود، چون `just import` دوباره آن ها را می سازد.
+از کاربران و نشست‌ها هم بک‌آپ گرفته نمی شود: اولین ادمین از `ADMIN_EMAIL` و `ADMIN_PASSWORD` ساخته می‌شود.
 
 ```bash
 just backup   # ساخت backups/data.sql
@@ -53,7 +53,7 @@ just import
 just restore   # یا: just restore backups/data.sql
 ```
 
-`just restore` بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول `projects` را هم درست می‌کند تا پروژه‌ی جدید خطا ندهد.
+دستور `just restore` بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول `projects` را هم درست می‌کند تا پروژه‌ی جدید خطا ندهد.
 
 ## بررسی خودکار منبع اصلی
 
