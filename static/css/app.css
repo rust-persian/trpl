@@ -344,6 +344,18 @@ pre code {
     background: none;
 }
 
+/* بدون لیگیچر: فونت JetBrains Mono با قابلیت calt دو کاراکتر کنار هم
+   (مثل >= یا =>) را به یک گلیف چسبیده تبدیل می‌کند و >= شبیه => دیده می‌شد.
+   اینجا لیگیچرها خاموش می‌شوند و ss04 بدنه (که برای فونت فارسی است)
+   هم به کد ارث نمی‌رسد. kbd و پنل خروجی اجرا هم از این قاعده بهره می‌برند. */
+code,
+pre,
+kbd,
+samp {
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0;
+}
+
 /* متن اصلی در فرم ترجمه: بلند است، پس خط بشکند */
 pre.source {
     white-space: pre-wrap;
