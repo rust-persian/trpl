@@ -28,13 +28,32 @@ cargo install sea-orm-cli@^2.0
 just dev     # http://localhost:3000
 just check   # قالب‌بندی، لینت و تست
 just stop    # توقف دیتابیس
+```
 
-# restore data:
+## بک‌آپ و بازیابی
+
+`just backup` این جدول‌ها را در `backups/data.sql` ذخیره می‌کند:
+
+- `translations`: ترجمه‌ها
+- `projects`: پروژه‌ها
+
+نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ نمی‌شوند، چون `just import` دوباره می‌سازدشان.
+کاربران و نشست‌ها هم بک‌آپ نمی‌شوند: ادمین اول از `ADMIN_EMAIL` و `ADMIN_PASSWORD` ساخته می‌شود.
+
+```bash
+just backup   # ساخت backups/data.sql
+```
+
+بازیابی روی دیتابیس جدید:
+
+```bash
 docker compose up -d --wait
 just migrate
 just import
-just restore
+just restore   # یا: just restore backups/data.sql
 ```
+
+`just restore` بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول `projects` را هم درست می‌کند تا پروژه‌ی جدید خطا ندهد.
 
 ## بررسی خودکار منبع اصلی
 

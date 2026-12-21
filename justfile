@@ -23,9 +23,10 @@ stop:
 backup:
     docker compose up -d --wait
     mkdir -p backups
-    docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only --table=translations --column-inserts --on-conflict-do-nothing' > backups/translations.sql.tmp
-    mv backups/translations.sql.tmp backups/translations.sql
+    docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only --table=translations --table=projects --column-inserts --on-conflict-do-nothing' > backups/data.sql.tmp
+    mv backups/data.sql.tmp backups/data.sql
 
-restore file="backups/translations.sql":
+restore file="backups/data.sql":
     docker compose up -d --wait
-    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < {{file}}
+    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 --single-transaction' < {{file}}
+    echo "SELECT setval(pg_get_serial_sequence('projects', 'id'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM projects;" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1'
