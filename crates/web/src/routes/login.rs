@@ -20,6 +20,7 @@ pub struct LoginForm {
     pub password: String,
 }
 
+/// The normal login page: only "Login with GitHub".
 pub async fn page(State(state): State<AppState>, headers: HeaderMap) -> Result<Response, AppError> {
     if auth::current_admin(&state.db, &headers).await?.is_some() {
         return Ok(Redirect::to("/admin").into_response());
@@ -28,10 +29,20 @@ pub async fn page(State(state): State<AppState>, headers: HeaderMap) -> Result<R
     Ok(views::login(None).into_response())
 }
 
+/// The emergency page of the owner. It exists only when
+/// `ALLOW_PASSWORD_LOGIN=true`; otherwise it is a plain 404.
+pub async fn emergency_page(State(state): State<AppState>) -> Result<Response, AppError> {
+    if !state.password_login {
+        return Err(AppError::NotFound);
+    }
+
+    Ok(views::emergency_login(None).into_response())
+}
+
 fn login_failed() -> Response {
     (
         StatusCode::UNAUTHORIZED,
-        views::login(Some("ایمیل یا رمز عبور درست نیست.")),
+        views::emergency_login(Some("ایمیل یا رمز عبور درست نیست.")),
     )
         .into_response()
 }
@@ -40,6 +51,10 @@ pub async fn submit(
     State(state): State<AppState>,
     Form(form): Form<LoginForm>,
 ) -> Result<Response, AppError> {
+    if !state.password_login {
+        return Err(AppError::NotFound);
+    }
+
     let email = form.email.trim().to_lowercase();
 
     // Absurdly long input is rejected before any work is done.
@@ -50,7 +65,7 @@ pub async fn submit(
     if state.login_limiter.is_blocked(&email).await {
         return Ok((
             StatusCode::TOO_MANY_REQUESTS,
-            views::login(Some(
+            views::emergency_login(Some(
                 "تلاش‌های ناموفق زیاد بود. چند دقیقه بعد دوباره تلاش کنید.",
             )),
         )
@@ -59,15 +74,16 @@ pub async fn submit(
 
     let user = queries::user_by_email(&state.db, &email).await?;
 
-    // Always verify a hash, even for an unknown email (see `auth::dummy_hash`).
-    let hash = match &user {
-        Some(user) => user.password_hash.clone(),
-        None => auth::dummy_hash().to_string(),
-    };
+    // Always verify a hash, even for an unknown email or for a user without
+    // a password (see `auth::dummy_hash`).
+    let hash = user
+        .as_ref()
+        .and_then(|user| user.password_hash.clone())
+        .unwrap_or_else(|| auth::dummy_hash().to_string());
     let valid = auth::verify_password(form.password, hash).await;
 
     match user {
-        Some(user) if valid && queries::is_staff(&user.role) => {
+        Some(user) if valid && user.role == queries::ROLE_OWNER => {
             state.login_limiter.reset(&email).await;
 
             let token = auth::create_session(&state.db, user.id).await?;

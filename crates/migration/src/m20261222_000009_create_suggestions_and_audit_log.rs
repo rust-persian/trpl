@@ -27,13 +27,13 @@ impl MigrationTrait for Migration {
                     CHECK (status IN ('pending', 'approved', 'rejected'))
             )",
         )
-            .await?;
+        .await?;
 
         db.execute_unprepared(
             "CREATE INDEX idx_translation_suggestions_status
                 ON translation_suggestions (status, created_at)",
         )
-            .await?;
+        .await?;
 
         // One person can have only one pending suggestion per block.
         db.execute_unprepared(
@@ -41,7 +41,7 @@ impl MigrationTrait for Migration {
                 ON translation_suggestions (author_id, block_hash)
                 WHERE status = 'pending'",
         )
-            .await?;
+        .await?;
 
         // A suggested edit of an existing project (the slug never changes).
         db.execute_unprepared(
@@ -65,20 +65,20 @@ impl MigrationTrait for Migration {
                     CHECK (status IN ('pending', 'approved', 'rejected'))
             )",
         )
-            .await?;
+        .await?;
 
         db.execute_unprepared(
             "CREATE INDEX idx_project_suggestions_status
                 ON project_suggestions (status, created_at)",
         )
-            .await?;
+        .await?;
 
         db.execute_unprepared(
             "CREATE UNIQUE INDEX uq_project_suggestions_one_pending
                 ON project_suggestions (author_id, project_id)
                 WHERE status = 'pending'",
         )
-            .await?;
+        .await?;
 
         // Who did what, and when: approvals, rejections, role changes.
         db.execute_unprepared(
@@ -92,7 +92,7 @@ impl MigrationTrait for Migration {
                 created_at timestamptz NOT NULL DEFAULT now()
             )",
         )
-            .await?;
+        .await?;
 
         db.execute_unprepared("CREATE INDEX idx_audit_log_created_at ON audit_log (created_at)")
             .await?;
@@ -103,7 +103,8 @@ impl MigrationTrait for Migration {
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let db = manager.get_connection();
 
-        db.execute_unprepared("DROP TABLE IF EXISTS audit_log").await?;
+        db.execute_unprepared("DROP TABLE IF EXISTS audit_log")
+            .await?;
         db.execute_unprepared("DROP TABLE IF EXISTS project_suggestions")
             .await?;
         db.execute_unprepared("DROP TABLE IF EXISTS translation_suggestions")

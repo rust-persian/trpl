@@ -14,7 +14,7 @@ impl MigrationTrait for Migration {
                 ADD COLUMN github_id bigint UNIQUE,
                 ADD COLUMN github_login varchar",
         )
-            .await?;
+        .await?;
 
         // Existing admins stay admins...
         db.execute_unprepared("UPDATE users SET role = 'admin' WHERE is_admin")
@@ -25,7 +25,7 @@ impl MigrationTrait for Migration {
             "UPDATE users SET role = 'owner'
              WHERE id = (SELECT id FROM users WHERE is_admin ORDER BY id LIMIT 1)",
         )
-            .await?;
+        .await?;
 
         db.execute_unprepared("ALTER TABLE users DROP COLUMN is_admin")
             .await?;
@@ -34,14 +34,14 @@ impl MigrationTrait for Migration {
             "ALTER TABLE users ADD CONSTRAINT users_role_check
                 CHECK (role IN ('owner', 'admin', 'contributor'))",
         )
-            .await?;
+        .await?;
 
         // At most one owner, enforced by the database itself:
         // a second row with role = 'owner' is rejected.
         db.execute_unprepared(
             "CREATE UNIQUE INDEX uq_users_single_owner ON users ((true)) WHERE role = 'owner'",
         )
-            .await?;
+        .await?;
 
         Ok(())
     }
@@ -56,7 +56,7 @@ impl MigrationTrait for Migration {
         db.execute_unprepared(
             "ALTER TABLE users ADD COLUMN is_admin boolean NOT NULL DEFAULT false",
         )
-            .await?;
+        .await?;
         db.execute_unprepared("UPDATE users SET is_admin = true WHERE role IN ('owner', 'admin')")
             .await?;
         db.execute_unprepared(
@@ -65,7 +65,7 @@ impl MigrationTrait for Migration {
                 DROP COLUMN github_id,
                 DROP COLUMN github_login",
         )
-            .await?;
+        .await?;
 
         Ok(())
     }

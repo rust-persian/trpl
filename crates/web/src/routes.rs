@@ -29,6 +29,7 @@ use crate::{auth, error::AppError, security, state::AppState};
 mod admin;
 mod cache;
 mod drafts;
+mod github;
 mod login;
 mod orphans;
 mod projects;
@@ -48,7 +49,6 @@ pub fn router(state: AppState) -> Router {
     let admin = Router::new()
         .route("/admin", get(admin::dashboard))
         .route("/admin/users", get(users::list))
-        .route("/admin/users/new", post(users::create))
         .route("/admin/users/delete", post(users::delete))
         .route("/admin/drafts", get(drafts::list))
         .route("/admin/drafts/review", post(drafts::review))
@@ -100,10 +100,21 @@ pub fn router(state: AppState) -> Router {
     // Login and logout are public. Small body limit: the password is hashed
     // with Argon2, so huge bodies must not reach it.
     let login = Router::new()
-        .route("/admin/login", get(login::page).post(login::submit))
+        .route("/admin/login", get(login::page))
+        .route(
+            "/admin/emergency",
+            get(login::emergency_page).post(login::submit),
+        )
         .route("/admin/logout", post(login::logout))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(no_store());
+
+    // Login with GitHub: two public GET pages. Their answers must never
+    // stay in any cache.
+    let github_auth = Router::new()
+        .route("/auth/github", get(github::start))
+        .route("/auth/github/callback", get(github::callback))
         .route_layer(no_store());
 
     let assets = Router::new()
@@ -123,6 +134,7 @@ pub fn router(state: AppState) -> Router {
         .merge(admin)
         .merge(admin_projects)
         .merge(login)
+        .merge(github_auth)
         .merge(assets)
         .layer(security_header("content-security-policy", CSP))
         .layer(security_header("x-content-type-options", "nosniff"))

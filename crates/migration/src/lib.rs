@@ -9,6 +9,7 @@ mod m20261220_000006_create_projects;
 mod m20261220_000007_add_projects_crates;
 mod m20261222_000008_add_roles_and_github_identity;
 mod m20261222_000009_create_suggestions_and_audit_log;
+mod m20261222_000010_allow_github_only_users;
 
 pub struct Migrator;
 
@@ -25,6 +26,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261220_000007_add_projects_crates::Migration),
             Box::new(m20261222_000008_add_roles_and_github_identity::Migration),
             Box::new(m20261222_000009_create_suggestions_and_audit_log::Migration),
+            Box::new(m20261222_000010_allow_github_only_users::Migration),
         ]
     }
 }

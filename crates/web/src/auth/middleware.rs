@@ -12,7 +12,8 @@ use crate::state::AppState;
 #[derive(Clone)]
 pub struct CurrentUser {
     pub id: i32,
-    pub email: String,
+    /// What to show on the page: `@github-login`, or the email.
+    pub name: String,
 }
 
 /// Middleware for the admin routes: no admin session -> login page.
@@ -23,10 +24,15 @@ pub async fn require_admin(
 ) -> Response {
     match current_admin(&state.db, request.headers()).await {
         Ok(Some(user)) => {
-            request.extensions_mut().insert(CurrentUser {
-                id: user.id,
-                email: user.email,
-            });
+            let name = match (&user.github_login, &user.email) {
+                (Some(login), _) => format!("@{login}"),
+                (None, Some(email)) => email.clone(),
+                (None, None) => format!("#{}", user.id),
+            };
+
+            request
+                .extensions_mut()
+                .insert(CurrentUser { id: user.id, name });
 
             next.run(request).await
         }

@@ -28,6 +28,6 @@ pub use translations::{
     translation_by_hash, translations_for, update_translation,
 };
 pub use users::{
-    ROLE_ADMIN, ROLE_CONTRIBUTOR, ROLE_OWNER, count_users, create_user, delete_user, is_staff,
-    list_users, user_by_email, user_by_id,
+    ROLE_BLOCKED, ROLE_OWNER, count_users, create_user, delete_user, is_staff, list_users,
+    sign_in_github_user, user_by_email, user_by_id,
 };

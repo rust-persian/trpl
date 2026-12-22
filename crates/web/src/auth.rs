@@ -1,14 +1,19 @@
 //! Everything about who is logged in:
 //! - `password`: hashing and checking passwords,
+//! - `GitHub`: login with GitHub (OAuth),
 //! - `session`: tokens, cookies and "who is this request?",
 //! - `middleware`: the guard of the admin routes,
 //! - `throttle`: the limit on failed logins.
 
+mod github;
 mod middleware;
 mod password;
 mod session;
 mod throttle;
 
+pub use github::{
+    authorize_url, clear_state_cookie, fetch_identity, new_state, state_cookie, state_from_cookie,
+};
 pub use middleware::{CurrentUser, require_admin};
 pub use password::{dummy_hash, hash_password, verify_password, warm_up};
 pub use session::{clear_cookie, create_session, current_admin, destroy_session, session_cookie};

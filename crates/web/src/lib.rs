@@ -38,7 +38,12 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .with_context(|| format!("failed to bind {}", config.bind_addr))?;
     tracing::info!("listening on http://{}", listener.local_addr()?);
 
-    let state = AppState::new(db, config.cookie_secure);
+    let state = AppState::new(
+        db,
+        config.cookie_secure,
+        config.github,
+        config.password_login,
+    );
 
     axum::serve(listener, routes::router(state)).await?;
 

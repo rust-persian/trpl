@@ -16,7 +16,7 @@ mod reader;
 mod translate;
 
 pub use admin::{DraftRow, UserRow, admin_dashboard, drafts, orphans, users};
-pub use login_page::login;
+pub use login_page::{emergency_login, login};
 pub use projects::{
     AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,
     ProjectPage, admin_projects, project_form, project_page, projects_index,

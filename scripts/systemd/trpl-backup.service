@@ -1,0 +1,9 @@
+[Unit]
+Description=TRPL encrypted database backup to Google Drive
+
+[Service]
+Type=oneshot
+WorkingDirectory=/ABSOLUTE/PATH/TO/trpl
+Environment=PATH=/home/USER/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/home/USER/.config/trpl-backup.env
+ExecStart=/bin/bash scripts/backup-daily.sh

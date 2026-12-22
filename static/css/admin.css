@@ -142,3 +142,71 @@
 h2 {
     margin-top: 2.5rem;
 }
+
+/* ---------- صفحه‌ی ورود ---------- */
+.login-card {
+    max-width: 26rem;
+    margin: 3rem auto;
+    padding: 2rem 1.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+}
+
+.login-card h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+}
+
+.login-lead {
+    margin: 0 0 1.5rem;
+    color: var(--muted);
+}
+
+.github-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.8rem 1rem;
+    background: var(--foreground);
+    color: var(--background);
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.github-button:hover {
+    opacity: 0.88;
+}
+
+.github-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.github-button svg {
+    flex-shrink: 0;
+}
+
+.login-notes {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: start;
+}
+
+.login-notes li + li {
+    margin-top: 0.4rem;
+}
+
+.login-back {
+    margin: 1.5rem 0 0;
+}
+
+.login-card .admin-form {
+    text-align: start;
+}

@@ -4,7 +4,8 @@ use crate::views::layout::layout;
 
 pub struct UserRow {
     pub id: i32,
-    pub email: String,
+    pub email: Option<String>,
+    pub github_login: Option<String>,
     pub role: String,
     pub created_at: String,
     pub is_self: bool,
@@ -14,6 +15,7 @@ fn role_label(role: &str) -> &'static str {
     match role {
         "owner" => "مالک",
         "admin" => "مدیر",
+        "blocked" => "مسدود",
         _ => "مشارکت‌کننده",
     }
 }
@@ -25,6 +27,10 @@ pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
         html! {
             h1 { "مدیریت کاربران" }
 
+            p class="meta" {
+                "کاربران جدید خودشان با حساب GitHub وارد می‌شوند و با نقش «مشارکت‌کننده» ساخته می‌شوند."
+            }
+
             @if let Some(err) = error {
                 div class="alert error" { (err) }
             }
@@ -33,7 +39,7 @@ pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
                 table class="admin-table" {
                     thead {
                         tr {
-                            th { "ایمیل" }
+                            th { "کاربر" }
                             th { "نقش" }
                             th { "تاریخ ساخت" }
                             th { "عملیات" }
@@ -42,7 +48,15 @@ pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
                     tbody {
                         @for row in rows {
                             tr {
-                                td { bdi dir="ltr" { (row.email) } }
+                                td {
+                                    @if let Some(login) = &row.github_login {
+                                        a href=(format!("https://github.com/{login}")) rel="noopener noreferrer" {
+                                            bdi dir="ltr" { "@" (login) }
+                                        }
+                                    } @else {
+                                        bdi dir="ltr" { (row.email.as_deref().unwrap_or("—")) }
+                                    }
+                                }
                                 td { (role_label(&row.role)) }
                                 td { bdi dir="ltr" { (row.created_at) } }
                                 td {
@@ -63,25 +77,6 @@ pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
                             }
                         }
                     }
-                }
-            }
-
-            h2 { "افزودن کاربر" }
-            form method="post" action="/admin/users/new" class="admin-form" {
-                label {
-                    "ایمیل"
-                    input type="email" name="email" required autocomplete="off" dir="ltr";
-                }
-                label {
-                    "رمز عبور (حداقل ۱۲ کاراکتر)"
-                    input type="password" name="password" required minlength="12" maxlength="1024" autocomplete="new-password" dir="ltr";
-                }
-                label class="check" {
-                    input type="checkbox" name="is_admin";
-                    "دسترسی مدیر"
-                }
-                div {
-                    button type="submit" { "افزودن" }
                 }
             }
 
