@@ -1,7 +1,4 @@
-/* ===== صفحه‌ی افزودن / ویرایش ترجمه =====
-   فرم: دو پنل (متن اصلی | ترجمه) + نوار ذخیره‌ی چسبیده به پایین صفحه.
-   سلکتورها با .translate-form شروع می‌شوند تا بر قاعده‌های
-   `main > form ...` در app.css غلبه کنند. */
+/* ===== صفحه‌ی افزودن / ویرایش ترجمه ===== */
 
 /* این صفحه برای دو ستون به عرض بیشتری نیاز دارد.
    :has فقط همین صفحه را عریض می‌کند و بقیه‌ی صفحه‌ها دست نمی‌خورند. */
@@ -143,5 +140,75 @@ main.container:has(> .translate-form) {
 
     .translate-bar {
         padding-inline-end: 4rem;
+    }
+}
+
+/* نوار ذخیره در جریان عادی صفحه می‌ماند، پس زیر کادرها قرار می‌گیرد */
+.translate-form:not(.project-form) .translate-bar {
+    position: static;
+    padding-inline-end: 1rem;
+    box-shadow: none;
+}
+
+/* متن‌ها داخل کادر خودشان اسکرول می‌شوند؛ دکمه‌ی بالا/پایین لازم نیست */
+body:has(.translate-form:not(.project-form)) .fab-group {
+    display: none;
+}
+
+/* دسکتاپ: کل صفحه دقیقاً هم‌ارتفاع پنجره است.
+   هدر و نوار ذخیره اندازه‌ی خودشان را می‌گیرند و
+   دو کادر «هر چه باقی ماند» را پر می‌کنند. */
+@media (min-width: 64rem) {
+    body:has(.translate-form:not(.project-form)) {
+        display: flex;
+        flex-direction: column;
+        height: 100vh; /* برای مرورگرهای قدیمی */
+        height: 100dvh;
+    }
+
+    /* پانویس در این صفحه جای کادرها را تنگ می‌کرد */
+    body:has(.translate-form:not(.project-form)) .site-footer {
+        display: none;
+    }
+
+    main.container:has(> .translate-form:not(.project-form)) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        width: 100%; /* بدون این، margin خودکار main را جمع می‌کند */
+        min-height: 0;
+        overflow-y: auto; /* فقط وقتی پنجره خیلی کوتاه باشد */
+    }
+
+    /* هشدار و متن قدیمی (در حالت پیش‌نویس) له نشوند */
+    main.container:has(> .translate-form:not(.project-form)) > :not(form) {
+        flex-shrink: 0;
+    }
+
+    main.container:has(> .translate-form:not(.project-form)) > details pre.source {
+        max-height: 30vh;
+        overflow: auto;
+    }
+
+    .translate-form:not(.project-form) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 22rem;
+    }
+
+    .translate-form:not(.project-form) .translate-grid {
+        flex: 1;
+        grid-template-rows: minmax(0, 1fr);
+        height: auto;
+        min-height: 0;
+    }
+
+    .translate-form:not(.project-form) .translate-panel {
+        min-height: 0;
+    }
+
+    .translate-form:not(.project-form) .translate-bar {
+        flex: none;
     }
 }
