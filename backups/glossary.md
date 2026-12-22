@@ -56,7 +56,6 @@
 - pattern = الگو
 - unsafe Rust = Rust ناامن
 - type = نوع
-- function = تابع
 - nightly Rust = nightly Rust (ترجمه نشود)
 - terminal = ترمینال
 - command line prompt = نشانگر خط فرمان
@@ -69,3 +68,8 @@
 - dependency = وابستگی (dependency)
 - cache = حافظه موقت (cache)
 - flag = فلگ (flag)
+- directory = دایرکتوری
+- setup = آماده‌سازی
+- home directory = دایرکتوری خانگی (home directory)
+- declaration = تعریف
+- style = استایل
