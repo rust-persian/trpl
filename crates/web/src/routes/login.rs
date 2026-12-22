@@ -67,7 +67,7 @@ pub async fn submit(
     let valid = auth::verify_password(form.password, hash).await;
 
     match user {
-        Some(user) if valid && user.is_admin => {
+        Some(user) if valid && queries::is_staff(&user.role) => {
             state.login_limiter.reset(&email).await;
 
             let token = auth::create_session(&state.db, user.id).await?;

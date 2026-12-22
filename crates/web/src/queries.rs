@@ -27,4 +27,7 @@ pub use translations::{
     delete_translation, delete_translations, insert_translation, set_translation_status,
     translation_by_hash, translations_for, update_translation,
 };
-pub use users::{count_users, create_user, delete_user, list_users, user_by_email};
+pub use users::{
+    ROLE_ADMIN, ROLE_CONTRIBUTOR, ROLE_OWNER, count_users, create_user, delete_user, is_staff,
+    list_users, user_by_email, user_by_id,
+};

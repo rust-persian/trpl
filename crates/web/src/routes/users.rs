@@ -24,6 +24,7 @@ pub struct NewUserForm {
     pub email: String,
     pub password: String,
     /// A checkbox: present ("on") when checked, missing otherwise.
+    /// Checked = admin, unchecked = contributor. The owner is never made here.
     pub is_admin: Option<String>,
 }
 
@@ -39,6 +40,7 @@ fn error_message(code: &str) -> &'static str {
         "long_password" => "رمز عبور نباید بیشتر از ۱۰۲۴ کاراکتر باشد.",
         "duplicate" => "این ایمیل قبلاً ثبت شده است.",
         "delete_self" => "نمی‌توانید حساب خودتان را حذف کنید.",
+        "delete_owner" => "حساب مالک را نمی‌توان حذف کرد.",
         _ => "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
     }
 }
@@ -59,7 +61,7 @@ pub async fn list(
             id: user.id,
             is_self: user.id == me.id,
             email: user.email,
-            is_admin: user.is_admin,
+            role: user.role,
             created_at: user
                 .created_at
                 .to_utc()
@@ -98,9 +100,13 @@ pub async fn create(
         return Ok(redirect_with_error("duplicate"));
     }
 
-    let is_admin = form.is_admin.is_some();
+    let role = if form.is_admin.is_some() {
+        queries::ROLE_ADMIN
+    } else {
+        queries::ROLE_CONTRIBUTOR
+    };
     let hash = auth::hash_password(form.password).await?;
-    queries::create_user(db, email, hash, is_admin).await?;
+    queries::create_user(db, email, hash, role).await?;
 
     Ok(Redirect::to("/admin/users").into_response())
 }
@@ -112,6 +118,14 @@ pub async fn delete(
 ) -> Result<Response, AppError> {
     if form.id == me.id {
         return Ok(redirect_with_error("delete_self"));
+    }
+
+    let Some(target) = queries::user_by_id(&state.db, form.id).await? else {
+        return Ok(Redirect::to("/admin/users").into_response());
+    };
+
+    if target.role == queries::ROLE_OWNER {
+        return Ok(redirect_with_error("delete_owner"));
     }
 
     queries::delete_user(&state.db, form.id).await?;

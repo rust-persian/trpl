@@ -32,28 +32,46 @@ just stop    # توقف دیتابیس
 
 ## بک‌آپ و بازیابی
 
-دستور `just backup` این جدول‌ها را در `backups/data.sql` ذخیره می‌کند:
+بک‌آپ‌ها هرگز وارد Git نمی‌شوند (پوشه‌ی `backups/` در `.gitignore` است).
+نسخه‌ی اصلی، یک فایل رمزنگاری‌شده با `age` در یک فضای ابری جداست.
 
-- `translations`: ترجمه‌ها
-- `projects`: پروژه‌ها
+این جدول‌ها بک‌آپ گرفته می‌شوند:
 
-از نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ گرفته نمی‌شود، چون `just import` دوباره آن ها را می سازد.
-از کاربران و نشست‌ها هم بک‌آپ گرفته نمی شود: اولین ادمین از `ADMIN_EMAIL` و `ADMIN_PASSWORD` ساخته می‌شود.
+- `translations` و `projects`: ترجمه‌ها و پروژه‌ها
+- `users`: کاربران و نقش‌ها
+- `translation_suggestions` و `project_suggestions`: پیشنهادهای مشارکت‌کننده‌ها
+- `audit_log`: تاریخچه‌ی تصمیم‌ها
+
+نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ نمی‌شوند، چون `just import` دوباره آن‌ها را می‌سازد.
+نشست‌ها (`sessions`) هم موقتی‌اند.
+
+### یک‌بار راه‌اندازی
 
 ```bash
-just backup   # ساخت backups/data.sql
+sudo apt install age rclone
+age-keygen -o ~/.config/age/trpl.key   # کلید خصوصی: فقط در password manager و کاغذ، نه در Git یا فضای ابری
+echo "age1..." > scripts/age-recipients.txt   # کلید عمومی که age-keygen چاپ کرد
+rclone config   # یک remote به نام trpl-backup بسازید
 ```
 
-بازیابی روی دیتابیس جدید:
+### استفاده
+
+```bash
+just backup-cloud   # رمزنگاری و آپلود
+just backup         # فقط یک نسخه‌ی ساده روی همین کامپیوتر
+```
+
+### بازیابی روی دیتابیس تازه
 
 ```bash
 docker compose up -d --wait
 just migrate
 just import
-just restore   # یا: just restore backups/data.sql
+just restore-secure ~/.config/age/trpl.key backups/trpl-<زمان>.sql.age
 ```
 
-دستور `just restore` بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول `projects` را هم درست می‌کند تا پروژه‌ی جدید خطا ندهد.
+دستور بازیابی بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول‌ها را هم درست می‌کند
+(`scripts/fix-sequences.sql`) تا رکورد جدید خطای «id تکراری» ندهد.
 
 ## بررسی خودکار منبع اصلی
 

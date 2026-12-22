@@ -11,8 +11,13 @@ pub struct Model {
     #[sea_orm(unique)]
     pub email: String,
     pub password_hash: String,
-    pub is_admin: bool,
     pub created_at: DateTimeWithTimeZone,
+    pub role: String,
+    #[sea_orm(unique)]
+    pub github_id: Option<i64>,
+    pub github_login: Option<String>,
+    #[sea_orm(has_many)]
+    pub audit_logs: HasMany<super::audit_log::Entity>,
     #[sea_orm(has_many)]
     pub sessions: HasMany<super::sessions::Entity>,
 }

@@ -5,9 +5,17 @@ use crate::views::layout::layout;
 pub struct UserRow {
     pub id: i32,
     pub email: String,
-    pub is_admin: bool,
+    pub role: String,
     pub created_at: String,
     pub is_self: bool,
+}
+
+fn role_label(role: &str) -> &'static str {
+    match role {
+        "owner" => "مالک",
+        "admin" => "مدیر",
+        _ => "مشارکت‌کننده",
+    }
 }
 
 pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
@@ -35,11 +43,13 @@ pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
                         @for row in rows {
                             tr {
                                 td { bdi dir="ltr" { (row.email) } }
-                                td { @if row.is_admin { "مدیر" } @else { "کاربر" } }
+                                td { (role_label(&row.role)) }
                                 td { bdi dir="ltr" { (row.created_at) } }
                                 td {
                                     @if row.is_self {
                                         span class="meta" { "(شما)" }
+                                    } @else if row.role == "owner" {
+                                        span class="meta" { "—" }
                                     } @else {
                                         form method="post"
                                              action="/admin/users/delete"
@@ -67,7 +77,7 @@ pub fn users(rows: &[UserRow], error: Option<&str>) -> Html {
                     input type="password" name="password" required minlength="12" maxlength="1024" autocomplete="new-password" dir="ltr";
                 }
                 label class="check" {
-                    input type="checkbox" name="is_admin" checked;
+                    input type="checkbox" name="is_admin";
                     "دسترسی مدیر"
                 }
                 div {
