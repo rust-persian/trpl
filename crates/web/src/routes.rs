@@ -48,8 +48,6 @@ pub fn router(state: AppState) -> Router {
     // the redirect that `require_admin` sends to visitors.
     let admin = Router::new()
         .route("/admin", get(admin::dashboard))
-        .route("/admin/users", get(users::list))
-        .route("/admin/users/delete", post(users::delete))
         .route("/admin/drafts", get(drafts::list))
         .route("/admin/drafts/review", post(drafts::review))
         .route("/admin/orphans", get(orphans::list))
@@ -97,6 +95,20 @@ pub fn router(state: AppState) -> Router {
         ))
         .route_layer(no_store());
 
+    // Users and roles: the owner only. An admin who opens these pages is
+    // sent back to the panel. The forms are tiny, so the body limit is small.
+    let owner = Router::new()
+        .route("/admin/users", get(users::list))
+        .route("/admin/users/role", post(users::change_role))
+        .route("/admin/users/delete", post(users::delete))
+        .layer(DefaultBodyLimit::max(16 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_owner,
+        ))
+        .route_layer(no_store());
+
     // Login and logout are public. Small body limit: the password is hashed
     // with Argon2, so huge bodies must not reach it.
     let login = Router::new()
@@ -133,6 +145,7 @@ pub fn router(state: AppState) -> Router {
         .route("/health", get(health))
         .merge(admin)
         .merge(admin_projects)
+        .merge(owner)
         .merge(login)
         .merge(github_auth)
         .merge(assets)

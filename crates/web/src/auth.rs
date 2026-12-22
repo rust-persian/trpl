@@ -14,7 +14,7 @@ mod throttle;
 pub use github::{
     authorize_url, clear_state_cookie, fetch_identity, new_state, state_cookie, state_from_cookie,
 };
-pub use middleware::{CurrentUser, require_admin};
+pub use middleware::{CurrentUser, require_admin, require_owner};
 pub use password::{dummy_hash, hash_password, verify_password, warm_up};
 pub use session::{clear_cookie, create_session, current_admin, destroy_session, session_cookie};
 pub use throttle::LoginLimiter;

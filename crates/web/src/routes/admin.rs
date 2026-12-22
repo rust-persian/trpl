@@ -9,5 +9,5 @@ pub async fn dashboard(
 ) -> Result<Html, AppError> {
     let draft_count = queries::draft_translations(&state.db).await?.len();
 
-    Ok(views::admin_dashboard(&me.name, draft_count))
+    Ok(views::admin_dashboard(&me.name, draft_count, me.is_owner))
 }

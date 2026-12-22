@@ -210,3 +210,50 @@ h2 {
 .login-card .admin-form {
     text-align: start;
 }
+
+/* لینک «ورود» در سربرگ برای بازدیدکننده‌ای که وارد نشده */
+.site-header .login-link {
+    flex: none;
+    margin-inline-start: auto;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.site-header .login-link:hover {
+    color: var(--accent);
+}
+
+/* عملیات هر کاربر: تغییر نقش و حذف، کنار هم */
+.row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.role-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+}
+
+.role-form select,
+.role-form button {
+    padding: 0.25rem 0.5rem;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--foreground);
+    background: var(--background);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+}
+
+.role-form button {
+    cursor: pointer;
+}
+
+.role-form button:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}

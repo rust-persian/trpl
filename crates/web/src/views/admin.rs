@@ -8,4 +8,4 @@ mod user_list;
 pub use dashboard::admin_dashboard;
 pub use draft_list::{DraftRow, drafts};
 pub use orphan_list::orphans;
-pub use user_list::{UserRow, users};
+pub use user_list::{AuditRow, UserRow, users};

@@ -6,6 +6,7 @@
 //! - `projects`: the project cards and their texts,
 //! - `users`: the admin users.
 
+mod audit;
 mod book;
 mod drafts;
 mod orphans;
@@ -16,6 +17,7 @@ mod users;
 pub const STATUS_DRAFT: &str = "draft";
 pub const STATUS_REVIEWED: &str = "reviewed";
 
+pub use audit::{log_action, recent_audit};
 pub use book::{block_by_hash, blocks_of, chapters_of, first_headings, latest_version, progress};
 pub use drafts::{draft_translations, find_draft};
 pub use orphans::{Orphan, orphan_translations};
@@ -28,6 +30,7 @@ pub use translations::{
     translation_by_hash, translations_for, update_translation,
 };
 pub use users::{
-    ROLE_BLOCKED, ROLE_OWNER, count_users, create_user, delete_user, is_staff, list_users,
+    ROLE_ADMIN, ROLE_BLOCKED, ROLE_CONTRIBUTOR, ROLE_OWNER, count_users, create_user,
+    delete_sessions_of, delete_user, display_name, is_staff, list_users, set_user_role,
     sign_in_github_user, user_by_email, user_by_id,
 };

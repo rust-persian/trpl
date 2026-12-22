@@ -89,6 +89,7 @@ fn page(title: &str, admin: bool, body: Html) -> Html {
 /// The top bar. Every label that is long has a short twin
 /// (`*-full` and `*-short`); `extras.css` shows the short one on narrow
 /// screens, so the bar stays on one line even for an admin.
+/// A visitor who is not logged in sees a "login" link instead of the admin menu.
 fn header(admin: bool) -> Html {
     html! {
         header class="site-header" {
@@ -108,6 +109,8 @@ fn header(admin: bool) -> Html {
                             button type="submit" class="link-button" { "خروج" }
                         }
                     }
+                } @else {
+                    a href="/admin/login" class="login-link" { "ورود" }
                 }
             }
         }
