@@ -86,7 +86,7 @@ async fn validate_back(db: &DatabaseConnection, back: &str) -> Result<Option<Str
     }
 }
 
-async fn valid_back(db: &DatabaseConnection, back: &str) -> Result<String, AppError> {
+pub(super) async fn valid_back(db: &DatabaseConnection, back: &str) -> Result<String, AppError> {
     validate_back(db, back).await?.ok_or(AppError::NotFound)
 }
 
@@ -96,7 +96,7 @@ fn redirect_back(back: &str, hash: &str) -> Response {
 }
 
 /// The block of the latest version with this hash, if it can be translated.
-async fn translatable_block(
+pub(super) async fn translatable_block(
     db: &DatabaseConnection,
     hash: &str,
 ) -> Result<entity::blocks::Model, AppError> {
@@ -112,7 +112,7 @@ async fn translatable_block(
 }
 
 /// Trims the text and checks its size. The error is a code for `error_message`.
-fn clean_body(raw: &str) -> Result<&str, &'static str> {
+pub(super) fn clean_body(raw: &str) -> Result<&str, &'static str> {
     let body = raw.trim();
 
     if body.is_empty() {
@@ -124,11 +124,16 @@ fn clean_body(raw: &str) -> Result<&str, &'static str> {
     }
 }
 
-fn error_message(code: &str) -> &'static str {
+pub(super) fn error_message(code: &str) -> &'static str {
     match code {
         "duplicate" => "این ترجمه قبلاً ثبت شده است.",
         "empty" => "متن ترجمه نمی‌تواند خالی باشد.",
         "too_long" => "متن ترجمه بیش از حد طولانی است.",
+        "same" => "این متن با ترجمه‌ی فعلی کتاب یکسان است.",
+        "too_many" => {
+            "تعداد پیشنهادهای در انتظار شما به حد مجاز رسیده است؛ \
+             منتظر بازبینی بمانید یا چند پیشنهاد را پس بگیرید."
+        }
         _ => "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
     }
 }
@@ -145,7 +150,7 @@ fn redirect_form_error(mode: &str, hash: &str, back: &str, code: &str) -> Respon
     Redirect::to(&url).into_response()
 }
 
-fn is_unique_violation(err: &anyhow::Error) -> bool {
+pub(super) fn is_unique_violation(err: &anyhow::Error) -> bool {
     use sea_orm::{DbErr, SqlErr};
 
     err.downcast_ref::<DbErr>()

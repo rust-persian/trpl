@@ -29,10 +29,14 @@ use crate::{auth, error::AppError, security, state::AppState};
 mod admin;
 mod cache;
 mod drafts;
+mod github;
 mod login;
 mod orphans;
+mod project_review;
 mod projects;
 mod reader;
+mod review;
+mod suggest;
 mod text;
 mod translate;
 mod users;
@@ -47,11 +51,20 @@ pub fn router(state: AppState) -> Router {
     // the redirect that `require_admin` sends to visitors.
     let admin = Router::new()
         .route("/admin", get(admin::dashboard))
-        .route("/admin/users", get(users::list))
-        .route("/admin/users/new", post(users::create))
-        .route("/admin/users/delete", post(users::delete))
         .route("/admin/drafts", get(drafts::list))
         .route("/admin/drafts/review", post(drafts::review))
+        .route("/admin/suggestions", get(review::list))
+        .route("/admin/suggestions/approve", post(review::approve))
+        .route("/admin/suggestions/reject", post(review::reject))
+        .route("/admin/project-suggestions", get(project_review::list))
+        .route(
+            "/admin/project-suggestions/approve",
+            post(project_review::approve),
+        )
+        .route(
+            "/admin/project-suggestions/reject",
+            post(project_review::reject),
+        )
         .route("/admin/orphans", get(orphans::list))
         .route("/admin/orphans/delete", post(orphans::delete))
         .route("/admin/orphans/delete-all", post(orphans::delete_all))
@@ -88,7 +101,6 @@ pub fn router(state: AppState) -> Router {
             get(projects::edit_get).post(projects::edit_post),
         )
         .route("/admin/projects/delete", post(projects::delete))
-        .route("/admin/projects/preview", post(projects::preview))
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
         .route_layer(middleware::from_fn_with_state(
@@ -97,13 +109,77 @@ pub fn router(state: AppState) -> Router {
         ))
         .route_layer(no_store());
 
+    // Users and roles: the owner only. An admin who opens these pages is
+    // sent back to the panel. The forms are tiny, so the body limit is small.
+    let owner = Router::new()
+        .route("/admin/users", get(users::list))
+        .route("/admin/users/role", post(users::change_role))
+        .route("/admin/users/delete", post(users::delete))
+        .layer(DefaultBodyLimit::max(16 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_owner,
+        ))
+        .route_layer(no_store());
+
+    // The pages of contributors: any logged-in user who is not blocked.
+    // They only write suggestions; nothing here changes the book itself.
+    let member = Router::new()
+        .route(
+            "/suggest/translation",
+            get(suggest::form_get).post(suggest::form_post),
+        )
+        .route("/account/suggestions", get(suggest::mine))
+        .route("/account/suggestions/withdraw", post(suggest::withdraw))
+        .route(
+            "/account/project-suggestions/withdraw",
+            post(suggest::withdraw_project),
+        )
+        .layer(DefaultBodyLimit::max(256 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_member,
+        ))
+        .route_layer(no_store());
+
+    // Project suggestions. Like `member`, but a project text is long (a Persian
+    // text grows about three times when a form encodes it), so 1 MiB.
+    // The live preview is here too: it only renders text, and it is the same
+    // for staff and contributors (staff are members as well).
+    let member_projects = Router::new()
+        .route(
+            "/suggest/project",
+            get(projects::suggest::form_get).post(projects::suggest::form_post),
+        )
+        .route("/admin/projects/preview", post(projects::preview))
+        .layer(DefaultBodyLimit::max(1024 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_member,
+        ))
+        .route_layer(no_store());
+
     // Login and logout are public. Small body limit: the password is hashed
     // with Argon2, so huge bodies must not reach it.
     let login = Router::new()
-        .route("/admin/login", get(login::page).post(login::submit))
+        .route("/admin/login", get(login::page))
+        .route(
+            "/admin/emergency",
+            get(login::emergency_page).post(login::submit),
+        )
         .route("/admin/logout", post(login::logout))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(no_store());
+
+    // Login with GitHub: two public GET pages. Their answers must never
+    // stay in any cache.
+    let github_auth = Router::new()
+        .route("/auth/github", get(github::start))
+        .route("/auth/github/callback", get(github::callback))
         .route_layer(no_store());
 
     let assets = Router::new()
@@ -122,7 +198,11 @@ pub fn router(state: AppState) -> Router {
         .route("/health", get(health))
         .merge(admin)
         .merge(admin_projects)
+        .merge(owner)
+        .merge(member)
+        .merge(member_projects)
         .merge(login)
+        .merge(github_auth)
         .merge(assets)
         .layer(security_header("content-security-policy", CSP))
         .layer(security_header("x-content-type-options", "nosniff"))

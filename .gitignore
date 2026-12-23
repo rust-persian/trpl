@@ -7,3 +7,10 @@
 .idea/
 .vscode/
 .DS_Store
+
+# database dumps never go into Git: they stay on this computer
+# or in the encrypted cloud space
+/backups/
+
+# a private key must never be committed
+*.key

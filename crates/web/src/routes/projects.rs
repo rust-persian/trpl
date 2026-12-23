@@ -14,19 +14,23 @@ use sea_orm::DatabaseConnection;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    cache::cached_page,
+    cache::cached_page_for,
+    reader::viewer_of,
     text::{heading_text, index_position, page_href, persian_digits},
 };
 use crate::{
-    auth,
     error::AppError,
     queries, security,
     state::AppState,
     views::{
         self, AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,
-        ProjectPage,
+        ProjectPage, Viewer,
     },
 };
+
+/// A contributor suggests an edit of a project (a child module, so it can
+/// use the helpers of this file).
+pub(super) mod suggest;
 
 /// A project text longer than this is refused.
 const MAX_BODY_BYTES: usize = 200_000;
@@ -248,18 +252,18 @@ pub async fn index(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+    let viewer = viewer_of(&state.db, &headers).await?;
 
-    cached_page(
+    cached_page_for(
         &state,
-        admin,
+        viewer,
         "projects:index",
-        render_index(&state.db, admin),
+        render_index(&state.db, viewer),
     )
     .await
 }
 
-async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Html, AppError> {
+async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, AppError> {
     let mut projects = queries::list_projects(db).await?;
 
     // Easy first, then medium, then hard. Inside a level: oldest first.
@@ -279,7 +283,7 @@ async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Html, AppE
         })
         .collect();
 
-    Ok(views::projects_index(&cards, admin))
+    Ok(views::projects_index(&cards, viewer))
 }
 
 // ---------- public: one project ----------
@@ -296,14 +300,14 @@ pub async fn show(
     }
 
     let page = query.page.unwrap_or(1).max(1);
-    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+    let viewer = viewer_of(&state.db, &headers).await?;
     let name = format!("project:{slug}:{page}");
 
-    cached_page(
+    cached_page_for(
         &state,
-        admin,
+        viewer,
         &name,
-        render_project(&state.db, &slug, page, admin),
+        render_project(&state.db, &slug, page, viewer),
     )
     .await
 }
@@ -360,7 +364,7 @@ async fn render_project(
     db: &DatabaseConnection,
     slug: &str,
     page: usize,
-    admin: bool,
+    viewer: Viewer,
 ) -> Result<Html, AppError> {
     let project = queries::project_by_slug(db, slug)
         .await?
@@ -408,7 +412,7 @@ async fn render_project(
             total_pages,
             page_label: &page_label,
         },
-        admin,
+        viewer,
     ))
 }
 

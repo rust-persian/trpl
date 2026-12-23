@@ -32,28 +32,154 @@ just stop    # توقف دیتابیس
 
 ## بک‌آپ و بازیابی
 
-دستور `just backup` این جدول‌ها را در `backups/data.sql` ذخیره می‌کند:
+بک‌آپ‌ها هرگز وارد Git نمی‌شوند (پوشه‌ی `backups/` در `.gitignore` است).
+نسخه‌ی اصلی، یک فایل رمزنگاری‌شده با `age` در یک فضای ابری جداست.
 
-- `translations`: ترجمه‌ها
-- `projects`: پروژه‌ها
+این جدول‌ها بک‌آپ گرفته می‌شوند:
 
-از نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ گرفته نمی‌شود، چون `just import` دوباره آن ها را می سازد.
-از کاربران و نشست‌ها هم بک‌آپ گرفته نمی شود: اولین ادمین از `ADMIN_EMAIL` و `ADMIN_PASSWORD` ساخته می‌شود.
+- `translations` و `projects`: ترجمه‌ها و پروژه‌ها
+- `users`: کاربران و نقش‌ها
+- `translation_suggestions` و `project_suggestions`: پیشنهادهای مشارکت‌کننده‌ها
+- `audit_log`: تاریخچه‌ی تصمیم‌ها
+
+نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ نمی‌شوند، چون `just import` دوباره آن‌ها را می‌سازد.
+نشست‌ها (`sessions`) هم موقتی‌اند.
+
+## بک‌آپ و بازیابی
+
+بک‌آپ‌ها هرگز وارد Git نمی‌شوند (پوشه‌ی `backups/` در `.gitignore` است).
+نسخه‌ی اصلی، یک فایل رمزنگاری‌شده با `age` در Google Drive است.
+
+این جدول‌ها بک‌آپ گرفته می‌شوند:
+
+- `translations` و `projects`: ترجمه‌ها و پروژه‌ها
+- `users`: کاربران و نقش‌ها
+- `translation_suggestions` و `project_suggestions`: پیشنهادهای مشارکت‌کننده‌ها
+- `audit_log`: تاریخچه‌ی تصمیم‌ها
+
+نسخه‌های کتاب (`versions`، `chapters`، `blocks`) بک‌آپ نمی‌شوند، چون `just import` دوباره آن‌ها را می‌سازد.
+نشست‌ها (`sessions`) هم موقتی‌اند.
+
+### یک‌بار راه‌اندازی
+
+**۱. رمزنگاری (age)**
 
 ```bash
-just backup   # ساخت backups/data.sql
+sudo apt install age
+mkdir -p ~/.config/age
+age-keygen -o ~/.config/age/trpl.key
+chmod 600 ~/.config/age/trpl.key
+echo "age1..." > scripts/age-recipients.txt   # کلید عمومی که age-keygen چاپ کرد
 ```
 
-بازیابی روی دیتابیس جدید:
+`~/.config/age/trpl.key` کلید خصوصی است. در Git و در Google Drive نگذار؛
+یک کپی در password manager و یک کپی کاغذی نگه دار. بدون آن بازیابی ممکن نیست.
+
+**۲. Google Drive (rclone)**
+
+```bash
+sudo apt install rclone
+rclone config
+```
+
+- `n` (New remote)، نام: `trpl-backup`، نوع: `drive`
+- `client_id` و `client_secret` را خالی بگذار (Enter)
+- `scope`: گزینه‌ی **`drive.file`** (فقط فایل‌هایی که خود rclone می‌سازد).
+  گزینه‌ی `drive` کل Drive را باز می‌کند و برای کار خودکار خطرناک است.
+- بقیه‌ی سؤال‌ها را با Enter رد کن. برای تأیید با مرورگر `y` بزن و حساب Google را تأیید کن.
+
+بررسی:
+
+```bash
+rclone mkdir trpl-backup:trpl-backups
+rclone lsd trpl-backup:
+```
+
+توکن در `~/.config/rclone/rclone.conf` ذخیره می‌شود و مثل یک رمز است: وارد Git نشود،
+و روی سرور جداگانه تنظیم شود (فایل را کپی نکن).
+
+**۳. بک‌آپ روزانه‌ی خودکار (systemd)**
+
+اسکریپت `scripts/backup-daily.sh` دیتابیس را می‌گیرد، رمزنگاری و آپلود می‌کند، فایل‌های
+قدیمی‌تر از ۶۰ روز را پاک می‌کند و در پایان به healthchecks.io خبر می‌دهد.
+فایل‌های نمونه‌ی تایمر در `scripts/systemd/` هستند:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp scripts/systemd/trpl-backup.service scripts/systemd/trpl-backup.timer ~/.config/systemd/user/
+# مسیر WorkingDirectory و PATH را در trpl-backup.service با مسیر خودت عوض کن
+echo 'HEALTHCHECK_URL=https://hc-ping.com/...' > ~/.config/trpl-backup.env
+chmod 600 ~/.config/trpl-backup.env
+systemctl --user daemon-reload
+systemctl --user enable --now trpl-backup.timer
+systemctl --user list-timers trpl-backup.timer
+```
+
+اجرای آزمایشی و دیدن لاگ:
+
+```bash
+systemctl --user start trpl-backup.service
+journalctl --user -u trpl-backup.service -n 40 --no-pager
+```
+
+اگر یک روز بک‌آپ انجام نشود، healthchecks.io ایمیل می‌فرستد.
+
+### استفاده‌ی دستی
+
+```bash
+just backup-cloud   # رمزنگاری و آپلود
+just backup         # فقط یک نسخه‌ی ساده روی همین کامپیوتر
+```
+
+### بازیابی روی دیتابیس تازه
 
 ```bash
 docker compose up -d --wait
 just migrate
 just import
-just restore   # یا: just restore backups/data.sql
+rclone copy trpl-backup:trpl-backups backups/ --include "*.age"
+just restore-secure ~/.config/age/trpl.key backups/trpl-<زمان>.sql.age
 ```
 
-دستور `just restore` بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول `projects` را هم درست می‌کند تا پروژه‌ی جدید خطا ندهد.
+بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول‌ها هم درست می‌شود (`scripts/fix-sequences.sql`)،
+تا رکورد جدید خطای «id تکراری» ندهد.
+
+### استفاده
+
+```bash
+just backup-cloud   # رمزنگاری و آپلود
+just backup         # فقط یک نسخه‌ی ساده روی همین کامپیوتر
+```
+
+### بازیابی روی دیتابیس تازه
+
+```bash
+docker compose up -d --wait
+just migrate
+just import
+just restore-secure ~/.config/age/trpl.key backups/trpl-<زمان>.sql.age
+```
+
+دستور بازیابی بعد از وارد کردن داده‌ها، شمارنده‌ی `id` جدول‌ها را هم درست می‌کند
+(`scripts/fix-sequences.sql`) تا رکورد جدید خطای «id تکراری» ندهد.
+
+## ورود اضطراری مالک
+
+ورود عادی همه (از جمله مالک) فقط با GitHub است. اگر GitHub یا تنظیم OAuth خراب شد:
+
+1. در `.env` سرور بنویس `ALLOW_PASSWORD_LOGIN=true` و برنامه را دوباره اجرا کن.
+2. به `/admin/emergency` برو و با ایمیل و رمز مالک وارد شو (این صفحه هیچ لینکی ندارد).
+3. مشکل را درست کن، بعد دوباره `ALLOW_PASSWORD_LOGIN=false` و راه‌اندازی مجدد.
+
+اگر حساب GitHub مالک را از دست دادی:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+UPDATE users SET github_id = NULL, github_login = NULL WHERE role = 'owner';
+SQL
+```
+
+بعد `OWNER_GITHUB_ID` را روی شناسه‌ی عددی حساب جدید بگذار و با GitHub وارد شو.
 
 ## بررسی خودکار منبع اصلی
 

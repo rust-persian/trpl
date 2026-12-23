@@ -6,7 +6,7 @@ use crate::{
     queries,
 };
 
-/// When there are no users yet, creates the first admin from
+/// When there are no users yet, creates the owner from
 /// `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Afterward these variables are ignored.
 pub async fn seed_admin(db: &DatabaseConnection) -> anyhow::Result<()> {
     if queries::count_users(db).await? > 0 {
@@ -14,11 +14,11 @@ pub async fn seed_admin(db: &DatabaseConnection) -> anyhow::Result<()> {
     }
 
     let email = std::env::var("ADMIN_EMAIL")
-        .context("ADMIN_EMAIL is not set (needed to create the first admin)")?
+        .context("ADMIN_EMAIL is not set (needed to create the owner)")?
         .trim()
         .to_lowercase();
     let password = std::env::var("ADMIN_PASSWORD")
-        .context("ADMIN_PASSWORD is not set (needed to create the first admin)")?;
+        .context("ADMIN_PASSWORD is not set (needed to create the owner)")?;
 
     if !email.contains('@') {
         anyhow::bail!("ADMIN_EMAIL is not a valid email");
@@ -36,8 +36,8 @@ pub async fn seed_admin(db: &DatabaseConnection) -> anyhow::Result<()> {
 
     let hash = auth::hash_password(password).await?;
 
-    queries::create_user(db, email.clone(), hash, true).await?;
-    tracing::info!("created the first admin: {email}");
+    queries::create_user(db, email.clone(), hash, queries::ROLE_OWNER).await?;
+    tracing::info!("created the owner: {email}");
 
     Ok(())
 }

@@ -10,7 +10,7 @@ use maud::Html;
 use sea_orm::DatabaseConnection;
 
 use super::{
-    cache::cached_page,
+    cache::cached_page_for,
     text::{heading_text, index_position, page_href, persian_digits, translate_url},
 };
 use crate::{
@@ -18,7 +18,7 @@ use crate::{
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, IndexItem, NavLink, RenderedBlock},
+    views::{self, IndexItem, NavLink, RenderedBlock, Viewer},
 };
 
 // ---------- handlers ----------
@@ -27,9 +27,9 @@ pub async fn index(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+    let viewer = viewer_of(&state.db, &headers).await?;
 
-    cached_page(&state, admin, "index", render_index(&state.db, admin)).await
+    cached_page_for(&state, viewer, "index", render_index(&state.db, viewer)).await
 }
 
 pub async fn chapter(
@@ -42,16 +42,29 @@ pub async fn chapter(
         return Err(AppError::NotFound);
     }
 
-    let admin = auth::current_admin(&state.db, &headers).await?.is_some();
+    let viewer = viewer_of(&state.db, &headers).await?;
     let name = format!("chapter:{page}");
 
-    cached_page(
+    cached_page_for(
         &state,
-        admin,
+        viewer,
         &name,
-        render_chapter(&state.db, &page, admin),
+        render_chapter(&state.db, &page, viewer),
     )
     .await
+}
+
+/// Visitor, contributor or staff? (A blocked user counts as a visitor.)
+pub(super) async fn viewer_of(
+    db: &DatabaseConnection,
+    headers: &HeaderMap,
+) -> Result<Viewer, AppError> {
+    let viewer = match auth::current_member(db, headers).await? {
+        Some(user) => Viewer::of_user(queries::is_staff(&user.role)),
+        None => Viewer::Guest,
+    };
+
+    Ok(viewer)
 }
 
 /// `ch04-01-what-is-ownership.html`: letters, digits, `-`, `_` and `.`.
@@ -98,7 +111,7 @@ async fn index_items(
 
 // ---------- the index page ----------
 
-async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Html, AppError> {
+async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, AppError> {
     let version = queries::latest_version(db)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -125,7 +138,7 @@ async fn render_index(db: &DatabaseConnection, admin: bool) -> Result<Html, AppE
         &progress_label,
         u32::try_from(percent).unwrap_or(100),
         &items,
-        admin,
+        viewer,
     ))
 }
 
@@ -162,7 +175,7 @@ async fn chapter_titles(
 async fn render_chapter(
     db: &DatabaseConnection,
     page: &str,
-    admin: bool,
+    viewer: Viewer,
 ) -> Result<Html, AppError> {
     let file_name = page
         .strip_suffix(".html")
@@ -187,7 +200,7 @@ async fn render_chapter(
 
     let rendered: Vec<RenderedBlock> = blocks
         .iter()
-        .map(|block| render_block(block, current, &translations, &page_path, admin))
+        .map(|block| render_block(block, current, &translations, &page_path, viewer))
         .collect();
 
     let title = blocks
@@ -201,17 +214,36 @@ async fn render_chapter(
     let (previous, next) = neighbour_links(&toc, index);
 
     Ok(views::chapter(
-        &title, &rendered, previous, next, &toc, &page_path, admin,
+        &title, &rendered, previous, next, &toc, &page_path, viewer,
     ))
 }
 
-/// Turns one block into HTML plus the admin controls.
+/// `/suggest/translation?hash=…&back=…`: the form of a contributor.
+fn suggest_url(hash: &str, back: &str) -> String {
+    format!(
+        "/suggest/translation?hash={}&back={}",
+        urlencoding::encode(hash),
+        urlencoding::encode(back),
+    )
+}
+
+/// Staff go to the direct form (`new` / `edit`), contributors to the
+/// suggestion form.
+fn form_url(staff: bool, mode: &str, hash: &str, back: &str) -> String {
+    if staff {
+        translate_url(mode, hash, back)
+    } else {
+        suggest_url(hash, back)
+    }
+}
+
+/// Turns one block into HTML plus the controls of the viewer.
 fn render_block(
     block: &entity::blocks::Model,
     chapter: &entity::chapters::Model,
     translations: &HashMap<String, (String, String)>,
     page_path: &str,
-    admin: bool,
+    viewer: Viewer,
 ) -> RenderedBlock {
     let kind = BlockKind::from_name(&block.kind);
     let translatable = kind.is_translatable();
@@ -220,17 +252,22 @@ fn render_block(
     let source = translation.map_or(block.source.as_str(), |(body, _)| body.as_str());
     let translated = translation.is_some();
 
-    // Everything below is for admins only. For visitors these stay
-    // empty, so no control (and no status color) is ever rendered.
-    let reviewed =
-        admin && translation.is_some_and(|(_, status)| status == queries::STATUS_REVIEWED);
-    let can_edit = admin && translatable && translated;
+    let staff = viewer.is_staff();
+    let member = viewer.is_member();
 
-    let translate_href = (admin && translatable && !translated)
-        .then(|| translate_url("new", &block.hash, page_path));
-    let edit_href = can_edit.then(|| translate_url("edit", &block.hash, page_path));
-    let delete_hash = can_edit.then(|| block.hash.clone());
-    let status_hash = can_edit.then(|| block.hash.clone());
+    // The status color and the delete / review buttons are for staff only.
+    // For visitors everything below stays empty, so no control is rendered.
+    let reviewed =
+        staff && translation.is_some_and(|(_, status)| status == queries::STATUS_REVIEWED);
+    let can_manage = staff && translatable && translated;
+
+    // Staff edit directly; a contributor gets the suggestion form.
+    let translate_href = (member && translatable && !translated)
+        .then(|| form_url(staff, "new", &block.hash, page_path));
+    let edit_href = (member && translatable && translated)
+        .then(|| form_url(staff, "edit", &block.hash, page_path));
+    let delete_hash = can_manage.then(|| block.hash.clone());
+    let status_hash = can_manage.then(|| block.hash.clone());
 
     // The id of a heading must come from the English text (`block.source`),
     // not from the translation, so links like `page.html#some-id` keep working.

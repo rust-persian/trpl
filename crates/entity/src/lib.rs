@@ -2,10 +2,13 @@
 
 pub mod prelude;
 
+pub mod audit_log;
 pub mod blocks;
 pub mod chapters;
+pub mod project_suggestions;
 pub mod projects;
 pub mod sessions;
+pub mod translation_suggestions;
 pub mod translations;
 pub mod users;
 pub mod versions;

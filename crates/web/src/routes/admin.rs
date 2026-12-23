@@ -8,6 +8,14 @@ pub async fn dashboard(
     Extension(me): Extension<CurrentUser>,
 ) -> Result<Html, AppError> {
     let draft_count = queries::draft_translations(&state.db).await?.len();
+    let pending_count = queries::count_pending(&state.db).await?;
+    let pending_projects = queries::count_pending_project_suggestions(&state.db).await?;
 
-    Ok(views::admin_dashboard(&me.email, draft_count))
+    Ok(views::admin_dashboard(
+        &me.name,
+        draft_count,
+        pending_count,
+        pending_projects,
+        me.is_owner,
+    ))
 }

@@ -1,6 +1,6 @@
 use maud::{Html, html};
 
-use super::layout::layout;
+use super::layout::{Viewer, layout, layout_as};
 
 const LEVELS: [&str; 3] = ["easy", "medium", "hard"];
 
@@ -289,10 +289,10 @@ fn project_page_href(slug: &str, page: usize) -> String {
 
 // ---------- public: the card list ----------
 
-pub fn projects_index(cards: &[ProjectCard], admin: bool) -> Html {
-    layout(
+pub fn projects_index(cards: &[ProjectCard], viewer: Viewer) -> Html {
+    layout_as(
         "پروژه‌ها",
-        admin,
+        viewer,
         html! {
             h1 { "پروژه‌های Rust" }
             p class="meta" {
@@ -320,7 +320,7 @@ pub fn projects_index(cards: &[ProjectCard], admin: bool) -> Html {
                 }
             }
 
-            @if admin {
+            @if viewer.is_staff() {
                 p { a href="/admin/projects" { "مدیریت پروژه‌ها" } }
             }
         },
@@ -329,12 +329,17 @@ pub fn projects_index(cards: &[ProjectCard], admin: bool) -> Html {
 
 // ---------- public: one project ----------
 
-pub fn project_page(p: &ProjectPage<'_>, admin: bool) -> Html {
-    let edit_href = format!("/admin/projects/edit?id={}", p.id);
+pub fn project_page(p: &ProjectPage<'_>, viewer: Viewer) -> Html {
+    // Staff edit the project; a contributor sends a suggestion.
+    let (edit_href, edit_label) = if viewer.is_staff() {
+        (format!("/admin/projects/edit?id={}", p.id), "ویرایش پروژه")
+    } else {
+        (format!("/suggest/project?id={}", p.id), "پیشنهاد ویرایش")
+    };
 
-    layout(
+    layout_as(
         p.title,
-        admin,
+        viewer,
         html! {
             div class="project-top" {
                 a class="project-back" href="/projects" { "→ همه‌ی پروژه‌ها" }
@@ -342,8 +347,8 @@ pub fn project_page(p: &ProjectPage<'_>, admin: bool) -> Html {
                 @if !p.page_label.is_empty() {
                     span class="meta" { (p.page_label) }
                 }
-                @if admin {
-                    a class="btn-outline project-edit" href=(edit_href) { "ویرایش پروژه" }
+                @if viewer.is_member() {
+                    a class="btn-outline project-edit" href=(edit_href) { (edit_label) }
                 }
             }
 
@@ -447,7 +452,15 @@ pub fn admin_projects(rows: &[AdminProjectRow]) -> Html {
 
 // ---------- admin: the form ----------
 
-/// The add / edit form of a project.
+/// Who the form is for: an admin saves the project directly, a contributor
+/// sends a suggestion that waits for a review.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProjectFormMode {
+    Direct,
+    Suggest,
+}
+
+/// The add / edit form of a project (for staff).
 ///
 /// `saved` is true right after a save that came from a normal form post
 /// (`?saved=1`); the save bar then shows «ذخیره شد».
@@ -458,20 +471,73 @@ pub fn project_form(
     error: Option<&str>,
     saved: bool,
 ) -> Html {
-    let (page_title, action) = if data.id.is_some() {
-        ("ویرایش پروژه", "/admin/projects/edit")
-    } else {
-        ("پروژه‌ی جدید", "/admin/projects/new")
+    project_form_view(ProjectFormMode::Direct, data, chapters, error, saved)
+}
+
+/// The same form for a contributor: it sends a suggestion.
+pub fn suggest_project_form(
+    data: &ProjectFormData,
+    chapters: &[ChapterOption],
+    error: Option<&str>,
+    saved: bool,
+) -> Html {
+    project_form_view(ProjectFormMode::Suggest, data, chapters, error, saved)
+}
+
+fn project_form_view(
+    mode: ProjectFormMode,
+    data: &ProjectFormData,
+    chapters: &[ChapterOption],
+    error: Option<&str>,
+    saved: bool,
+) -> Html {
+    let suggest = mode == ProjectFormMode::Suggest;
+
+    let (page_title, action) = match mode {
+        ProjectFormMode::Suggest => ("پیشنهاد ویرایش پروژه", "/suggest/project"),
+        ProjectFormMode::Direct if data.id.is_some() => ("ویرایش پروژه", "/admin/projects/edit"),
+        ProjectFormMode::Direct => ("پروژه‌ی جدید", "/admin/projects/new"),
     };
 
-    layout(
+    let viewer = if suggest {
+        Viewer::Contributor
+    } else {
+        Viewer::Staff
+    };
+
+    let save_label = if suggest {
+        "ارسال پیشنهاد"
+    } else {
+        "ذخیره"
+    };
+    let back_href = if suggest {
+        format!("/projects/{}", data.slug)
+    } else {
+        "/admin/projects".to_string()
+    };
+    let back_label = if suggest {
+        "→ بازگشت به پروژه"
+    } else {
+        "→ بازگشت به فهرست پروژه‌ها"
+    };
+
+    layout_as(
         page_title,
-        true,
+        viewer,
         html! {
             // Always in the page (hidden when empty), so the script can show errors in it.
             div class="alert error" id="form-alert" role="alert" hidden[error.is_none()] {
                 @if let Some(err) = error {
                     (err)
+                }
+            }
+
+            @if suggest {
+                div class="alert" {
+                    "پیشنهاد شما ابتدا توسط مدیران بازبینی می‌شود و تا آن زمان پروژه تغییری نمی‌کند. "
+                    "هر بار که ارسال کنید، پیشنهاد در انتظار قبلی شما برای این پروژه جایگزین می‌شود. "
+                    "با ارسال، اجازه می‌دهید متن شما با مجوز پروژه منتشر شود "
+                    "و نام کاربری GitHub شما به‌عنوان مشارکت‌کننده‌ی این پروژه ثبت شود."
                 }
             }
 
@@ -487,7 +553,11 @@ pub fn project_form(
                     }
 
                     label class="field" {
-                        "نشانی (slug): حروف کوچک انگلیسی، عدد و -"
+                        @if suggest {
+                            "نشانی (slug): ثابت است و تغییر نمی‌کند"
+                        } @else {
+                            "نشانی (slug): حروف کوچک انگلیسی، عدد و -"
+                        }
                         input type="text"
                               name="slug"
                               required
@@ -495,6 +565,7 @@ pub fn project_form(
                               pattern="[a-z0-9\\-]+"
                               dir="ltr"
                               autocomplete="off"
+                              readonly[suggest]
                               value=(data.slug);
                     }
 
@@ -596,7 +667,7 @@ pub fn project_form(
                     }
 
                     div class="translate-bar" {
-                        button type="submit" id="save-btn" { "ذخیره" }
+                        button type="submit" id="save-btn" { (save_label) }
 
                         span class="translate-hint" {
                             kbd class="translate-kbd" { "Ctrl + Enter" }
@@ -613,8 +684,8 @@ pub fn project_form(
                             }
                         }
 
-                        a class="translate-back" href="/admin/projects" {
-                            "→ بازگشت به فهرست پروژه‌ها"
+                        a class="translate-back" href=(back_href) {
+                            (back_label)
                         }
                     }
                 }

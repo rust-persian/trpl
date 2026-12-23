@@ -7,6 +7,7 @@
 //! - `login_page`: the login form,
 //! - `admin`: the admin panel (with its own folder).
 
+mod account;
 mod admin;
 mod icons;
 mod layout;
@@ -15,11 +16,17 @@ mod projects;
 mod reader;
 mod translate;
 
-pub use admin::{DraftRow, UserRow, admin_dashboard, drafts, orphans, users};
-pub use login_page::login;
+pub use account::{MyProjectSuggestionRow, MySuggestionRow, my_suggestions};
+pub use admin::{
+    AuditRow, DiffKind, DiffLine, DraftRow, FieldDiff, ProjectSuggestionRow, SuggestionRow,
+    UserRow, admin_dashboard, drafts, orphans, review_project_suggestions, review_suggestions,
+    users,
+};
+pub use layout::Viewer;
+pub use login_page::{emergency_login, login};
 pub use projects::{
     AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,
-    ProjectPage, admin_projects, project_form, project_page, projects_index,
+    ProjectPage, admin_projects, project_form, project_page, projects_index, suggest_project_form,
 };
 pub use reader::{IndexItem, NavLink, RenderedBlock, chapter, index};
 pub use translate::{DraftNote, FormMode, back_with_anchor, translate_form};

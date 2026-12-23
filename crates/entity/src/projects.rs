@@ -22,6 +22,8 @@ pub struct Model {
     pub updated_at: DateTimeWithTimeZone,
     #[sea_orm(column_type = "Text")]
     pub crates: String,
+    #[sea_orm(has_many)]
+    pub project_suggestions: HasMany<super::project_suggestions::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

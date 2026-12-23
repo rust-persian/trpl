@@ -3,28 +3,77 @@ use maud::{DOCTYPE, Html, html};
 
 use super::icons;
 
+/// Who is looking at the page. It decides the top bar, the scripts and the
+/// edit controls, and also which cached copy of a page is served.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Viewer {
+    /// Not logged in.
+    Guest,
+    /// Logged in, but not staff: may suggest translations.
+    Contributor,
+    /// Owner or admin.
+    Staff,
+}
+
+impl Viewer {
+    pub fn from_admin(admin: bool) -> Self {
+        if admin { Self::Staff } else { Self::Guest }
+    }
+
+    pub fn of_user(is_staff: bool) -> Self {
+        if is_staff {
+            Self::Staff
+        } else {
+            Self::Contributor
+        }
+    }
+
+    pub fn is_staff(self) -> bool {
+        self == Self::Staff
+    }
+
+    /// Logged in (contributor or staff).
+    pub fn is_member(self) -> bool {
+        self != Self::Guest
+    }
+
+    /// The first part of the key of a cached page.
+    pub fn cache_key(self) -> &'static str {
+        match self {
+            Self::Guest => "public",
+            Self::Contributor => "contributor",
+            Self::Staff => "admin",
+        }
+    }
+}
+
 /// The frame of every page: head, header, footer and floating buttons.
 ///
 /// `admin` is true only for a logged-in admin (and for the admin pages).
 /// Everything that is for admins is wrapped in `@if admin`, so for visitors
 /// it is not in the HTML at all.
 pub fn layout(title: &str, admin: bool, content: Html) -> Html {
+    layout_as(title, Viewer::from_admin(admin), content)
+}
+
+/// Like `layout`, for pages that also know the contributor.
+pub fn layout_as(title: &str, viewer: Viewer, content: Html) -> Html {
     page(
         title,
-        admin,
+        viewer,
         html! {
             main class="container" { (content) }
         },
     )
 }
 
-/// Like `layout`, but with a side menu next to the content.
+/// Like `layout_as`, but with a side menu next to the content.
 /// The sidebar comes first in the HTML, so in a right-to-left page
 /// it is shown on the right.
-pub fn layout_with_sidebar(title: &str, admin: bool, sidebar: Html, content: Html) -> Html {
+pub fn layout_with_sidebar(title: &str, viewer: Viewer, sidebar: Html, content: Html) -> Html {
     page(
         title,
-        admin,
+        viewer,
         html! {
             div class="with-sidebar" {
                 (sidebar)
@@ -34,7 +83,7 @@ pub fn layout_with_sidebar(title: &str, admin: bool, sidebar: Html, content: Htm
     )
 }
 
-fn page(title: &str, admin: bool, body: Html) -> Html {
+fn page(title: &str, viewer: Viewer, body: Html) -> Html {
     html! {
         (DOCTYPE)
         html lang="fa" dir="rtl" {
@@ -69,15 +118,21 @@ fn page(title: &str, admin: bool, body: Html) -> Html {
                 script src="/static/js/links.js" defer {}
                 script src="/static/js/toc.js" defer {}
                 script src="/static/js/project-more.js" defer {}
-                @if admin {
+                // The translation form and the edit toggle are for every
+                // logged-in user (staff edit, contributors suggest).
+                @if viewer.is_member() {
                     script src="/static/js/edit-mode.js" defer {}
                     script src="/static/js/copy-source.js" defer {}
                     script src="/static/js/translate-form.js" defer {}
+                }
+                // The project form is used by staff (direct save) and by
+                // contributors (suggestion).
+                @if viewer.is_member() {
                     script src="/static/js/project-form.js" defer {}
                 }
             }
             body {
-                (header(admin))
+                (header(viewer))
                 (body)
                 (footer())
                 (scroll_buttons())
@@ -89,7 +144,8 @@ fn page(title: &str, admin: bool, body: Html) -> Html {
 /// The top bar. Every label that is long has a short twin
 /// (`*-full` and `*-short`); `extras.css` shows the short one on narrow
 /// screens, so the bar stays on one line even for an admin.
-fn header(admin: bool) -> Html {
+/// A visitor who is not logged in sees a "login" link instead of a menu.
+fn header(viewer: Viewer) -> Html {
     html! {
         header class="site-header" {
             div class="container" {
@@ -98,15 +154,31 @@ fn header(admin: bool) -> Html {
                     span class="brand-short" { "Rust فارسی" }
                 }
                 a href="/projects" class="projects-link" { "پروژه‌ها" }
-                @if admin {
-                    nav class="admin-nav" {
-                        a href="/admin" {
-                            span class="nav-full" { "پنل مدیریت" }
-                            span class="nav-short" { "پنل" }
+                @match viewer {
+                    Viewer::Staff => {
+                        nav class="admin-nav" {
+                            a href="/admin" {
+                                span class="nav-full" { "پنل مدیریت" }
+                                span class="nav-short" { "پنل" }
+                            }
+                            form method="post" action="/admin/logout" class="inline-form" {
+                                button type="submit" class="link-button" { "خروج" }
+                            }
                         }
-                        form method="post" action="/admin/logout" class="inline-form" {
-                            button type="submit" class="link-button" { "خروج" }
+                    }
+                    Viewer::Contributor => {
+                        nav class="admin-nav" {
+                            a href="/account/suggestions" {
+                                span class="nav-full" { "پیشنهادهای من" }
+                                span class="nav-short" { "پیشنهادها" }
+                            }
+                            form method="post" action="/admin/logout" class="inline-form" {
+                                button type="submit" class="link-button" { "خروج" }
+                            }
                         }
+                    }
+                    Viewer::Guest => {
+                        a href="/admin/login" class="login-link" { "ورود" }
                     }
                 }
             }

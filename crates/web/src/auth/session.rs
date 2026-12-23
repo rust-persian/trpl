@@ -4,7 +4,7 @@ use sea_orm::{ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, Qu
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::error::AppError;
+use crate::{error::AppError, queries};
 
 const SESSION_COOKIE: &str = "session";
 const SESSION_DAYS: i64 = 14;
@@ -115,12 +115,22 @@ async fn current_user(
     Ok(users::Entity::find_by_id(session.user_id).one(db).await?)
 }
 
-/// Like `current_user`, but only returns admins.
+/// Like `current_user`, but only returns staff (the owner or an admin).
 pub async fn current_admin(
     db: &DatabaseConnection,
     headers: &HeaderMap,
 ) -> Result<Option<users::Model>, AppError> {
     Ok(current_user(db, headers)
         .await?
-        .filter(|user| user.is_admin))
+        .filter(|user| queries::is_staff(&user.role)))
+}
+
+/// Any logged-in user who is not blocked: owner, admin or contributor.
+pub async fn current_member(
+    db: &DatabaseConnection,
+    headers: &HeaderMap,
+) -> Result<Option<users::Model>, AppError> {
+    Ok(current_user(db, headers)
+        .await?
+        .filter(|user| user.role != queries::ROLE_BLOCKED))
 }

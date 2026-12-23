@@ -20,13 +20,53 @@ import:
 stop:
     docker compose down
 
+# Tables worth backing up: hand-made content, people and their history.
+# versions, chapters and blocks are rebuilt by `just import`; sessions are temporary.
+backup_tables := "--table=translations --table=projects --table=users --table=translation_suggestions --table=project_suggestions --table=audit_log"
+
+# A plain dump on this computer only (git-ignored). For a safe copy use `just backup-cloud`.
 backup:
     docker compose up -d --wait
     mkdir -p backups
-    docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only --table=translations --table=projects --column-inserts --on-conflict-do-nothing' > backups/data.sql.tmp
+    docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only {{backup_tables}} --column-inserts --on-conflict-do-nothing' > backups/data.sql.tmp
     mv backups/data.sql.tmp backups/data.sql
 
+# An encrypted dump: the plain text never touches the disk.
+# Result: backups/trpl-<time>.sql.age
+backup-secure:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    docker compose up -d --wait
+    mkdir -p backups
+    out="backups/trpl-$(date -u +%Y%m%d-%H%M%S).sql.age"
+    if ! docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only {{backup_tables}} --column-inserts --on-conflict-do-nothing' | age -R scripts/age-recipients.txt -o "$out"; then
+        rm -f "$out"
+        echo "backup failed" >&2
+        exit 1
+    fi
+    echo "saved: $out"
+
+# Copies the encrypted files to the cloud. `copy` never deletes anything there.
+backup-upload remote="trpl-backup:trpl-backups":
+    rclone copy backups {{remote}} --include "*.age" --progress
+
+# Encrypt, then upload.
+backup-cloud: backup-secure backup-upload
+
+fix-sequences:
+    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < scripts/fix-sequences.sql
+
+# Restore a plain dump. Run `just migrate` (and `just import`) first.
 restore file="backups/data.sql":
     docker compose up -d --wait
     docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 --single-transaction' < {{file}}
-    echo "SELECT setval(pg_get_serial_sequence('projects', 'id'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM projects;" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1'
+    just fix-sequences
+
+# Restore an encrypted dump.
+# Example: just restore-secure ~/.config/age/trpl.key backups/trpl-20261222-040000.sql.age
+restore-secure key file:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    docker compose up -d --wait
+    age -d -i "{{key}}" "{{file}}" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 --single-transaction'
+    just fix-sequences
