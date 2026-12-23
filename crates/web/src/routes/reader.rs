@@ -55,7 +55,10 @@ pub async fn chapter(
 }
 
 /// Visitor, contributor or staff? (A blocked user counts as a visitor.)
-async fn viewer_of(db: &DatabaseConnection, headers: &HeaderMap) -> Result<Viewer, AppError> {
+pub(super) async fn viewer_of(
+    db: &DatabaseConnection,
+    headers: &HeaderMap,
+) -> Result<Viewer, AppError> {
     let viewer = match auth::current_member(db, headers).await? {
         Some(user) => Viewer::of_user(queries::is_staff(&user.role)),
         None => Viewer::Guest,

@@ -125,7 +125,9 @@ fn page(title: &str, viewer: Viewer, body: Html) -> Html {
                     script src="/static/js/copy-source.js" defer {}
                     script src="/static/js/translate-form.js" defer {}
                 }
-                @if viewer.is_staff() {
+                // The project form is used by staff (direct save) and by
+                // contributors (suggestion).
+                @if viewer.is_member() {
                     script src="/static/js/project-form.js" defer {}
                 }
             }

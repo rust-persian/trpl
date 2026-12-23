@@ -32,6 +32,7 @@ mod drafts;
 mod github;
 mod login;
 mod orphans;
+mod project_review;
 mod projects;
 mod reader;
 mod review;
@@ -55,6 +56,15 @@ pub fn router(state: AppState) -> Router {
         .route("/admin/suggestions", get(review::list))
         .route("/admin/suggestions/approve", post(review::approve))
         .route("/admin/suggestions/reject", post(review::reject))
+        .route("/admin/project-suggestions", get(project_review::list))
+        .route(
+            "/admin/project-suggestions/approve",
+            post(project_review::approve),
+        )
+        .route(
+            "/admin/project-suggestions/reject",
+            post(project_review::reject),
+        )
         .route("/admin/orphans", get(orphans::list))
         .route("/admin/orphans/delete", post(orphans::delete))
         .route("/admin/orphans/delete-all", post(orphans::delete_all))
@@ -91,7 +101,6 @@ pub fn router(state: AppState) -> Router {
             get(projects::edit_get).post(projects::edit_post),
         )
         .route("/admin/projects/delete", post(projects::delete))
-        .route("/admin/projects/preview", post(projects::preview))
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
         .route_layer(middleware::from_fn_with_state(
@@ -123,7 +132,29 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/account/suggestions", get(suggest::mine))
         .route("/account/suggestions/withdraw", post(suggest::withdraw))
+        .route(
+            "/account/project-suggestions/withdraw",
+            post(suggest::withdraw_project),
+        )
         .layer(DefaultBodyLimit::max(256 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_member,
+        ))
+        .route_layer(no_store());
+
+    // Project suggestions. Like `member`, but a project text is long (a Persian
+    // text grows about three times when a form encodes it), so 1 MiB.
+    // The live preview is here too: it only renders text, and it is the same
+    // for staff and contributors (staff are members as well).
+    let member_projects = Router::new()
+        .route(
+            "/suggest/project",
+            get(projects::suggest::form_get).post(projects::suggest::form_post),
+        )
+        .route("/admin/projects/preview", post(projects::preview))
+        .layer(DefaultBodyLimit::max(1024 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
@@ -169,6 +200,7 @@ pub fn router(state: AppState) -> Router {
         .merge(admin_projects)
         .merge(owner)
         .merge(member)
+        .merge(member_projects)
         .merge(login)
         .merge(github_auth)
         .merge(assets)

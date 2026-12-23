@@ -18,7 +18,7 @@ use crate::{
     error::AppError,
     queries,
     state::AppState,
-    views::{self, FormMode, MySuggestionRow, Viewer},
+    views::{self, FormMode, MyProjectSuggestionRow, MySuggestionRow, Viewer},
 };
 
 /// How many suggestions one person may keep waiting at the same time.
@@ -156,9 +156,34 @@ pub async fn mine(
         })
         .collect();
 
+    let titles: HashMap<i32, String> = queries::list_projects(db)
+        .await?
+        .into_iter()
+        .map(|project| (project.id, project.title))
+        .collect();
+
+    let project_rows: Vec<MyProjectSuggestionRow> = queries::project_suggestions_of(db, me.id)
+        .await?
+        .into_iter()
+        .map(|item| MyProjectSuggestionRow {
+            id: item.id,
+            project_title: titles
+                .get(&item.project_id)
+                .cloned()
+                .unwrap_or_else(|| "—".to_string()),
+            created: format_time(&item.created_at),
+            reviewed: item.reviewed_at.as_ref().map(format_time),
+            reviewer: item.reviewer_id.and_then(|id| names.get(&id).cloned()),
+            note: item.review_note,
+            commit_sha: item.commit_sha,
+            status: item.status,
+        })
+        .collect();
+
     Ok(views::my_suggestions(
         Viewer::of_user(me.is_staff),
         &rows,
+        &project_rows,
         query.sent.is_some(),
     ))
 }
@@ -169,6 +194,16 @@ pub async fn withdraw(
     Form(form): Form<WithdrawForm>,
 ) -> Result<Response, AppError> {
     queries::withdraw_suggestion(&state.db, me.id, form.id).await?;
+
+    Ok(Redirect::to("/account/suggestions").into_response())
+}
+
+pub async fn withdraw_project(
+    State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
+    Form(form): Form<WithdrawForm>,
+) -> Result<Response, AppError> {
+    queries::withdraw_project_suggestion(&state.db, me.id, form.id).await?;
 
     Ok(Redirect::to("/account/suggestions").into_response())
 }

@@ -9,19 +9,6 @@ use maud::Html as MaudHtml;
 
 use crate::{error::AppError, state::AppState, views::Viewer};
 
-/// The old entry point (used by the project pages): a visitor or an admin.
-pub async fn cached_page<F>(
-    state: &AppState,
-    admin: bool,
-    name: &str,
-    render: F,
-) -> Result<Response, AppError>
-where
-    F: Future<Output = Result<MaudHtml, AppError>>,
-{
-    cached_page_for(state, Viewer::from_admin(admin), name, render).await
-}
-
 /// Returns the page from the cache, or renders it and stores it.
 ///
 /// The cache holds one variant of every page per kind of viewer

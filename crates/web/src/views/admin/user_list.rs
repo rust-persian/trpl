@@ -34,6 +34,8 @@ fn action_label(action: &str) -> &str {
         "user.deleted" => "حذف کاربر",
         "suggestion.approved" => "تأیید پیشنهاد ترجمه",
         "suggestion.rejected" => "رد پیشنهاد ترجمه",
+        "project_suggestion.approved" => "تأیید پیشنهاد پروژه",
+        "project_suggestion.rejected" => "رد پیشنهاد پروژه",
         other => other,
     }
 }

@@ -10,6 +10,7 @@ mod audit;
 mod book;
 mod drafts;
 mod orphans;
+mod project_suggestions;
 mod projects;
 mod suggestions;
 mod translations;
@@ -22,6 +23,12 @@ pub use audit::{log_action, recent_audit};
 pub use book::{block_by_hash, blocks_of, chapters_of, first_headings, latest_version, progress};
 pub use drafts::{draft_translations, find_draft};
 pub use orphans::{Orphan, orphan_translations};
+pub use project_suggestions::{
+    apply_project_suggestion, count_pending_project_suggestions,
+    count_pending_project_suggestions_of, lock_project_suggestion, pending_project_suggestion_of,
+    pending_project_suggestions, project_suggestions_of, review_project_suggestion,
+    save_project_suggestion, withdraw_project_suggestion,
+};
 pub use projects::{
     DIFFICULTIES, ProjectInput, create_project, delete_project, difficulty_rank, list_projects,
     project_by_id, project_by_slug, update_project,
