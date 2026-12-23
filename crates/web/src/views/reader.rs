@@ -3,7 +3,7 @@ use maud::{Html, html};
 
 use super::{
     icons,
-    layout::{layout, layout_with_sidebar},
+    layout::{Viewer, layout_as, layout_with_sidebar},
 };
 
 pub struct IndexItem {
@@ -20,7 +20,9 @@ pub struct RenderedBlock {
     pub html: String,
     pub translated: bool,
     pub translatable: bool,
+    /// "Translate this block": the form of the admin, or the suggestion form.
     pub translate_href: Option<String>,
+    /// "Edit this translation": the same two cases.
     pub edit_href: Option<String>,
     pub delete_hash: Option<String>,
     pub reviewed: bool,
@@ -34,7 +36,7 @@ pub struct NavLink {
 }
 
 /// The `id` of a translatable block. After saving a translation the browser
-/// jumps to `#b-<hash>`, so the admin lands on the same block.
+/// jumps to `#b-<hash>`, so the user lands on the same block.
 fn anchor_id(block: &RenderedBlock) -> Option<String> {
     block.translatable.then(|| format!("b-{}", block.hash))
 }
@@ -47,11 +49,11 @@ pub fn index(
     progress_label: &str,
     percent: u32,
     items: &[IndexItem],
-    admin: bool,
+    viewer: Viewer,
 ) -> Html {
-    layout(
+    layout_as(
         "کتاب Rust به فارسی",
-        admin,
+        viewer,
         html! {
             h1 { "کتاب زبان برنامه نویسی Rust به فارسی" }
             (book_info(commit_sha, committed_at))
@@ -170,16 +172,16 @@ pub fn chapter(
     next: Option<NavLink>,
     toc: &[IndexItem],
     back: &str,
-    admin: bool,
+    viewer: Viewer,
 ) -> Html {
     layout_with_sidebar(
         title,
-        admin,
+        viewer,
         sidebar(toc, back),
         html! {
             article class="prose-content" {
                 @for block in blocks {
-                    (block_view(block, back, admin))
+                    (block_view(block, back, viewer))
                 }
             }
             (pager(previous, next))
@@ -221,12 +223,14 @@ fn sidebar(items: &[IndexItem], current_href: &str) -> Html {
 
 /// One block of the chapter. There are four cases:
 /// empty, translated, not translated but translatable, and "other" (code, …).
-fn block_view(block: &RenderedBlock, back: &str, admin: bool) -> Html {
+fn block_view(block: &RenderedBlock, back: &str, viewer: Viewer) -> Html {
     html! {
         @if block.html.is_empty() {
         } @else if block.translated {
-            @if admin {
+            @if viewer.is_staff() {
                 (admin_translated(block, back))
+            } @else if viewer.is_member() {
+                (contributor_translated(block))
             } @else {
                 // Visitor: just the Persian text. No class that draws a status bar.
                 div class="fa" id=[anchor_id(block)] dir="rtl" lang="fa" {
@@ -234,7 +238,7 @@ fn block_view(block: &RenderedBlock, back: &str, admin: bool) -> Html {
                 }
             }
         } @else if block.translatable {
-            (untranslated(block, admin))
+            (untranslated(block, viewer.is_member()))
         } @else {
             (Html::from_already_escaped(block.html.clone()))
         }
@@ -256,6 +260,26 @@ fn admin_translated(block: &RenderedBlock, back: &str) -> Html {
         div class=(class) id=[anchor_id(block)] dir="rtl" lang="fa" {
             @if block.translatable {
                 (block_actions(block, back))
+            }
+            (Html::from_already_escaped(block.html.clone()))
+        }
+    }
+}
+
+/// Contributor: no status color (it is not public information) and a
+/// single button, "suggest an edit".
+fn contributor_translated(block: &RenderedBlock) -> Html {
+    html! {
+        div class="fa block-translated" id=[anchor_id(block)] dir="rtl" lang="fa" {
+            @if let Some(href) = &block.edit_href {
+                div class="block-actions" {
+                    a class="btn-edit"
+                      href=(href)
+                      title="پیشنهاد ویرایش ترجمه"
+                      aria-label="پیشنهاد ویرایش ترجمه" {
+                        (Html::from_already_escaped(icons::EDIT.to_string()))
+                    }
+                }
             }
             (Html::from_already_escaped(block.html.clone()))
         }
@@ -314,9 +338,12 @@ fn block_actions(block: &RenderedBlock, back: &str) -> Html {
     }
 }
 
-fn untranslated(block: &RenderedBlock, admin: bool) -> Html {
+/// A block without a translation. A logged-in user (staff or contributor)
+/// sees the badge, which links to the right form; a visitor sees only the
+/// English original.
+fn untranslated(block: &RenderedBlock, member: bool) -> Html {
     html! {
-        @if admin {
+        @if member {
             div class="untranslated" id=[anchor_id(block)] dir="ltr" lang="en" {
                 @if let Some(href) = &block.translate_href {
                     a class="badge" href=(href) dir="rtl" lang="fa" {

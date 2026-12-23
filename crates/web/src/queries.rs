@@ -11,6 +11,7 @@ mod book;
 mod drafts;
 mod orphans;
 mod projects;
+mod suggestions;
 mod translations;
 mod users;
 
@@ -24,6 +25,11 @@ pub use orphans::{Orphan, orphan_translations};
 pub use projects::{
     DIFFICULTIES, ProjectInput, create_project, delete_project, difficulty_rank, list_projects,
     project_by_id, project_by_slug, update_project,
+};
+pub use suggestions::{
+    SUGGESTION_APPROVED, SUGGESTION_PENDING, SUGGESTION_REJECTED, apply_translation, count_pending,
+    count_pending_of, lock_suggestion, pending_suggestion_of, pending_suggestions,
+    review_suggestion, save_suggestion, suggestions_of, withdraw_suggestion,
 };
 pub use translations::{
     delete_translation, delete_translations, insert_translation, set_translation_status,

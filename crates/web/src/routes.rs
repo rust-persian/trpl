@@ -34,6 +34,8 @@ mod login;
 mod orphans;
 mod projects;
 mod reader;
+mod review;
+mod suggest;
 mod text;
 mod translate;
 mod users;
@@ -50,6 +52,9 @@ pub fn router(state: AppState) -> Router {
         .route("/admin", get(admin::dashboard))
         .route("/admin/drafts", get(drafts::list))
         .route("/admin/drafts/review", post(drafts::review))
+        .route("/admin/suggestions", get(review::list))
+        .route("/admin/suggestions/approve", post(review::approve))
+        .route("/admin/suggestions/reject", post(review::reject))
         .route("/admin/orphans", get(orphans::list))
         .route("/admin/orphans/delete", post(orphans::delete))
         .route("/admin/orphans/delete-all", post(orphans::delete_all))
@@ -109,6 +114,23 @@ pub fn router(state: AppState) -> Router {
         ))
         .route_layer(no_store());
 
+    // The pages of contributors: any logged-in user who is not blocked.
+    // They only write suggestions; nothing here changes the book itself.
+    let member = Router::new()
+        .route(
+            "/suggest/translation",
+            get(suggest::form_get).post(suggest::form_post),
+        )
+        .route("/account/suggestions", get(suggest::mine))
+        .route("/account/suggestions/withdraw", post(suggest::withdraw))
+        .layer(DefaultBodyLimit::max(256 * 1024))
+        .route_layer(middleware::from_fn(security::check_origin))
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_member,
+        ))
+        .route_layer(no_store());
+
     // Login and logout are public. Small body limit: the password is hashed
     // with Argon2, so huge bodies must not reach it.
     let login = Router::new()
@@ -146,6 +168,7 @@ pub fn router(state: AppState) -> Router {
         .merge(admin)
         .merge(admin_projects)
         .merge(owner)
+        .merge(member)
         .merge(login)
         .merge(github_auth)
         .merge(assets)

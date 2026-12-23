@@ -32,6 +32,8 @@ fn action_label(action: &str) -> &str {
     match action {
         "user.role_changed" => "تغییر نقش",
         "user.deleted" => "حذف کاربر",
+        "suggestion.approved" => "تأیید پیشنهاد ترجمه",
+        "suggestion.rejected" => "رد پیشنهاد ترجمه",
         other => other,
     }
 }

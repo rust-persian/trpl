@@ -1,6 +1,9 @@
 use maud::{Html, html};
 
-use super::{icons, layout::layout};
+use super::{
+    icons,
+    layout::{Viewer, layout_as},
+};
 
 pub struct DraftNote {
     pub old_source: String,
@@ -11,6 +14,8 @@ pub struct DraftNote {
 pub enum FormMode {
     New,
     Edit,
+    /// A contributor proposes a text; it waits for a review.
+    Suggest,
 }
 
 /// Adds the anchor of the block to the address we return to, so the browser
@@ -30,7 +35,7 @@ pub fn back_with_anchor(back: &str, hash: &str) -> String {
 
 /// The translation page: the English source and the Persian text box sit
 /// side by side, and the save bar sticks to the bottom of the screen, so the
-/// admin never has to scroll down just to save.
+/// user never has to scroll down just to save.
 pub fn translate_form(
     mode: FormMode,
     source: &str,
@@ -43,16 +48,30 @@ pub fn translate_form(
     let (page_title, action, button_label) = match mode {
         FormMode::New => ("ثبت ترجمه", "/book/translate/new", "ثبت"),
         FormMode::Edit => ("ویرایش ترجمه", "/book/translate/edit", "ذخیره تغییرات"),
+        FormMode::Suggest => ("پیشنهاد ترجمه", "/suggest/translation", "ارسال پیشنهاد"),
+    };
+
+    let viewer = match mode {
+        FormMode::Suggest => Viewer::Contributor,
+        FormMode::New | FormMode::Edit => Viewer::Staff,
     };
 
     let back_link = back_with_anchor(back, hash);
 
-    layout(
+    layout_as(
         page_title,
-        true,
+        viewer,
         html! {
             @if let Some(err) = error {
                 div class="alert error" { (err) }
+            }
+
+            @if matches!(mode, FormMode::Suggest) {
+                div class="alert" {
+                    "پیشنهاد شما ابتدا توسط مدیران بازبینی می‌شود و تا آن زمان در کتاب نمایش داده نمی‌شود. "
+                    "با ارسال آن، اجازه می‌دهید متن شما با مجوز پروژه منتشر شود "
+                    "و نام کاربری GitHub شما به‌عنوان مترجم این بخش ثبت شود."
+                }
             }
 
             @if let Some(note) = &draft {
