@@ -296,9 +296,16 @@ pub fn projects_index(cards: &[ProjectCard], viewer: Viewer) -> Html {
         html! {
             h1 { "پروژه‌های Rust" }
             p class="meta" {
-                "با ساختن پروژه‌ی واقعی، چیزهایی که از کتاب یاد گرفته‌اید را تمرین کنید. "
-                "پیش‌نیازها و crate های بیرونی هر پروژه روی کارتش نوشته شده است."
+                "با ساختن پروژه‌ی واقعی، مطالبی که از کتاب یاد گرفته‌اید را تمرین کنید."
             }
+            dl class="book-info" {
+            dt { "مشارکت کنندگان" }
+            dd {
+                a href="https://github.com/ashereshteh" target="_blank" rel="noopener noreferrer" {
+                    "امیرحسین عمادی"
+                }
+            }
+        }
 
             @if cards.is_empty() {
                 p { "هنوز پروژه‌ای ثبت نشده است." }

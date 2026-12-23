@@ -78,6 +78,9 @@ fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Html {
     });
 
     html! {
+        p class="meta" {
+                "مرجع اصلی یادگیری زبان Rust که توسط Steve Klabnik ، Carol Nichols ، Chris Krycho و جمعی از مشارکت کنندگان جامعه آن تهیه و تدوین شده است."
+        }
         dl class="book-info" {
             dt { "منبع اصلی" }
             dd {
@@ -110,10 +113,7 @@ fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Html {
                 }
             }
 
-            dt { "ترجمه‌ی اولیه" }
-            dd { "هوش مصنوعی" }
-
-            dt { "بازبینی و ویراستاری" }
+            dt { "مشارکت کنندگان" }
             dd {
                 a href="https://github.com/ashereshteh" target="_blank" rel="noopener noreferrer" {
                     "امیرحسین عمادی"
