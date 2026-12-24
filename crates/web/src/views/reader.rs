@@ -106,9 +106,8 @@ fn book_info(commit_sha: &str, committed_at: Option<&str>, contributors: &[Contr
                     " ("
                     span class="ltr-part" { (day) }
                     " "
-                    span class="ltr-part" { "UTC" }
                     @if let Some(time) = time {
-                        " - "
+                        " ، ساعت "
                         span class="ltr-part" { (time) }
                     }
                     ")"
