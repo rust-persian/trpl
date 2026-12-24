@@ -14,3 +14,6 @@
 
 # a private key must never be committed
 *.key
+
+*.pem
+*.private-key.pem
