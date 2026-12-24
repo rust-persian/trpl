@@ -1,0 +1,9 @@
+[Unit]
+Description=TRPL: write approved contributions into the repository
+
+[Service]
+Type=oneshot
+WorkingDirectory=/ABSOLUTE/PATH/TO/trpl
+Environment=PATH=/home/USER/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/home/USER/.config/trpl-publish.env
+ExecStart=/bin/bash scripts/publish-queue.sh
