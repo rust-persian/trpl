@@ -240,3 +240,22 @@ pub async fn record_direct_project<C: ConnectionTrait>(
 
     Ok(())
 }
+
+/// The reviewer changed the project text before approving it (same rule as
+/// for translations: the contributor's text stays in `original_body`).
+pub async fn edit_project_suggestion<C: ConnectionTrait>(
+    db: &C,
+    suggestion: suggestions::Model,
+    new_body: String,
+) -> Result<suggestions::Model> {
+    let original = suggestion
+        .original_body
+        .clone()
+        .unwrap_or_else(|| suggestion.body.clone());
+
+    let mut active: suggestions::ActiveModel = suggestion.into();
+    active.original_body = Set(Some(original));
+    active.body = Set(new_body);
+
+    Ok(active.update(db).await?)
+}

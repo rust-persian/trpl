@@ -55,6 +55,14 @@ impl Item {
         self.author_id().is_some() && self.author_id() == self.reviewer_id()
     }
 
+    /// The reviewer changed the text before approving it.
+    pub fn edited_by_reviewer(&self) -> bool {
+        match self {
+            Self::Translation(m) => m.original_body.is_some(),
+            Self::Project(m) => m.original_body.is_some(),
+        }
+    }
+
     /// When the reviewer decided; this is the date of the commit.
     pub fn decided_at(&self) -> DateTimeWithTimeZone {
         match self {

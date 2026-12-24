@@ -227,3 +227,23 @@ pub async fn set_status_as_staff(
 
     Ok(())
 }
+
+/// The reviewer changed the text before approving it. The text the
+/// contributor wrote is kept in `original_body`, so nothing is lost, and the
+/// author stays the contributor.
+pub async fn edit_suggestion<C: ConnectionTrait>(
+    db: &C,
+    suggestion: suggestions::Model,
+    new_body: String,
+) -> Result<suggestions::Model> {
+    let original = suggestion
+        .original_body
+        .clone()
+        .unwrap_or_else(|| suggestion.body.clone());
+
+    let mut active: suggestions::ActiveModel = suggestion.into();
+    active.original_body = Set(Some(original));
+    active.body = Set(new_body);
+
+    Ok(active.update(db).await?)
+}

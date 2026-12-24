@@ -88,7 +88,7 @@ pub fn render_translation_file(file_name: &str, sections: &[(String, String)]) -
         out.push_str(hash);
         out.push_str(MARKER_END);
         out.push('\n');
-        out.push_str(body);
+        out.push_str(&body.replace("\r\n", "\n"));
         out.push('\n');
     }
 
@@ -167,7 +167,7 @@ pub fn render_project(doc: &ProjectDoc) -> String {
         quote(doc.summary),
         yaml_list("prerequisites", doc.prerequisites),
         yaml_list("crates", doc.crates),
-        doc.body.trim_end(),
+        doc.body.replace("\r\n", "\n").trim_end(),
     )
 }
 

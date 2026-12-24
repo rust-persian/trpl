@@ -35,6 +35,8 @@ pub struct ProjectSuggestionRow {
     pub diffs: Vec<FieldDiff>,
     /// The reason why "approve" is not possible, if it is not.
     pub approve_block: Option<&'static str>,
+    /// The project text of the suggestion (the reviewer may change it).
+    pub body: String,
 }
 
 pub fn review_project_suggestions(rows: &[ProjectSuggestionRow], error: Option<&str>) -> Html {
@@ -59,6 +61,8 @@ pub fn review_project_suggestions(rows: &[ProjectSuggestionRow], error: Option<&
             } @else {
                 div class="suggestion-list" {
                     @for row in rows {
+                        @let can_approve = row.approve_block.is_none();
+
                         article class="suggestion-card status-pending" {
                             div class="suggestion-head" {
                                 span {
@@ -117,6 +121,24 @@ pub fn review_project_suggestions(rows: &[ProjectSuggestionRow], error: Option<&
                             form method="post" class="review-form" {
                                 input type="hidden" name="id" value=(row.id);
 
+                                @if can_approve {
+                                    details class="edit-before" {
+                                        summary { "ویرایش متن پروژه قبل از تایید (اختیاری)" }
+                                        p class="review-hint" {
+                                            "فقط متن اصلی پروژه را می‌توانید اینجا اصلاح کنید. "
+                                            "اگر عوض کنید، نسخه‌ی شما منتشر می‌شود، نویسنده همچنان "
+                                            "مشارکت‌کننده می‌ماند و شما به عنوان ویراستار ثبت می‌شوید. "
+                                            "برای عنوان، خلاصه و بقیه، پیشنهاد را رد کنید یا بعد از "
+                                            "تأیید مستقیم ویرایش کنید."
+                                        }
+                                        textarea class="edit-box"
+                                                 name="body"
+                                                 rows="16"
+                                                 dir="auto"
+                                                 spellcheck="false" { (row.body) }
+                                    }
+                                }
+
                                 label for=(format!("note-{}", row.id)) {
                                     "یادداشت بازبین (برای رد کردن الزامی است)"
                                 }
@@ -126,9 +148,9 @@ pub fn review_project_suggestions(rows: &[ProjectSuggestionRow], error: Option<&
                                          dir="rtl"
                                          lang="fa" {}
 
-                                @if row.outdated && row.approve_block.is_none() {
+                                @if row.outdated && can_approve {
                                     label class="check" {
-                                        input type="checkbox" name="force" value="1";
+                                        input type="checkbox" name="force" value="1" required;
                                         " می‌دانم پروژه تغییر کرده؛ جایگزین شود"
                                     }
                                 }
@@ -137,16 +159,20 @@ pub fn review_project_suggestions(rows: &[ProjectSuggestionRow], error: Option<&
                                     p class="meta" { (reason) }
                                 }
 
-                                div class="row-actions" {
-                                    @if row.approve_block.is_none() {
-                                        button type="submit" formaction="/admin/project-suggestions/approve" {
-                                            "تأیید و اعمال"
+                                div class="review-actions" {
+                                    @if can_approve {
+                                        button type="submit"
+                                               formaction="/admin/project-suggestions/approve"
+                                               class="btn-approve" {
+                                            "✓ تأیید و اعمال"
                                         }
                                     }
+                                    // `formnovalidate`: the tick above is needed only for "approve".
                                     button type="submit"
                                            formaction="/admin/project-suggestions/reject"
-                                           class="btn-danger" {
-                                        "رد"
+                                           formnovalidate
+                                           class="btn-reject" {
+                                        "✕ رد کردن"
                                     }
                                 }
                             }

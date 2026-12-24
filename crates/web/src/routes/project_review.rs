@@ -24,6 +24,8 @@ const PAGE_SIZE: u64 = 20;
 const MAX_NOTE_BYTES: usize = 2_000;
 /// A rewrite of a whole project would make a page of thousands of lines.
 const MAX_DIFF_LINES: usize = 400;
+/// The same limit as the project form.
+const MAX_BODY_BYTES: usize = 200_000;
 
 #[derive(Deserialize)]
 pub struct ReviewQuery {
@@ -38,6 +40,9 @@ pub struct ReviewForm {
     /// Ticked when the reviewer knows the project changed after the suggestion.
     #[serde(default)]
     pub force: Option<String>,
+    /// The project text in the box. The reviewer may have changed it.
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 fn error_message(code: &str) -> &'static str {
@@ -49,6 +54,8 @@ fn error_message(code: &str) -> &'static str {
             "پروژه بعد از ارسال این پیشنهاد تغییر کرده است. تفاوت‌ها را ببینید \
              و اگر می‌خواهید جایگزین شود، تیک تأیید را بزنید."
         }
+        "empty" => "متن پروژه نمی‌تواند خالی باشد.",
+        "too_long" => "متن پروژه بیش از حد طولانی است.",
         "need_note" => "برای رد کردن، دلیل را در یادداشت بنویسید.",
         "note_long" => "یادداشت بیش از حد طولانی است.",
         _ => "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
@@ -176,6 +183,7 @@ pub async fn list(
             outdated: project.updated_at > item.created_at,
             diffs,
             approve_block,
+            body: item.body,
         });
     }
 
@@ -199,6 +207,17 @@ pub async fn approve(
     {
         return Ok(redirect_with_error("note_long"));
     }
+
+    // The project text in the box. When the reviewer changed it, the changed
+    // text is what goes live. (A browser sends new lines as \r\n.)
+    let typed = match form.body.as_deref().map(str::trim) {
+        Some("") => return Ok(redirect_with_error("empty")),
+        Some(text) if text.len() > MAX_BODY_BYTES => {
+            return Ok(redirect_with_error("too_long"));
+        }
+        Some(text) => Some(text.replace("\r\n", "\n")),
+        None => None,
+    };
 
     // One unit: the project, the decision and the log line are saved
     // together, or nothing is saved (a `return` before `commit` rolls back).
@@ -230,12 +249,27 @@ pub async fn approve(
         return Ok(redirect_with_error("outdated"));
     }
 
+    // Changed by the reviewer? Then the contributor's text is kept aside
+    // and the changed text becomes the suggestion.
+    let current = item.body.replace("\r\n", "\n");
+    let changed = typed.filter(|text| text.as_str() != current.trim());
+
+    let item = match changed {
+        Some(text) => queries::edit_project_suggestion(&txn, item, text).await?,
+        None => item,
+    };
+
     let author = queries::user_by_id(&state.db, author_id)
         .await?
         .map(|user| queries::display_name(&user))
         .unwrap_or_else(|| "—".to_string());
 
-    let detail = format!("{author}: {}", project.slug);
+    let edited = if item.original_body.is_some() {
+        " (edited)"
+    } else {
+        ""
+    };
+    let detail = format!("{author}: {}{edited}", project.slug);
 
     queries::apply_project_suggestion(&txn, &item).await?;
     queries::review_project_suggestion(&txn, item, queries::SUGGESTION_APPROVED, me.id, note)

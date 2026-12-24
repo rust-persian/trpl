@@ -6,6 +6,9 @@ pub struct MySuggestionRow {
     pub id: i32,
     pub status: String,
     pub body: String,
+    /// The text the contributor wrote, when the reviewer changed it before
+    /// approving. Then `body` is the final text.
+    pub original: Option<String>,
     /// The first words of the text, shown while the row is closed.
     pub preview: String,
     pub created: String,
@@ -19,6 +22,8 @@ pub struct MyProjectSuggestionRow {
     pub id: i32,
     pub project_title: String,
     pub status: String,
+    /// The reviewer changed the project text before approving it.
+    pub edited: bool,
     pub created: String,
     pub reviewed: Option<String>,
     pub reviewer: Option<String>,
@@ -107,6 +112,15 @@ pub fn my_suggestions(
                                 div class="suggestion-text" dir="rtl" lang="fa" { (row.body) }
                             }
 
+                            @if let Some(original) = &row.original {
+                                details {
+                                    summary {
+                                        "بازبین متن را قبل از تایید ویرایش کرد؛ متن اولیه‌ی شما"
+                                    }
+                                    div class="suggestion-text" dir="rtl" lang="fa" { (original) }
+                                }
+                            }
+
                             (review_info(
                                 row.reviewer.as_ref(),
                                 row.reviewed.as_ref(),
@@ -141,6 +155,12 @@ pub fn my_suggestions(
                             }
 
                             p { "ویرایش پروژه‌ی «" (row.project_title) "»" }
+
+                            @if row.edited {
+                                p class="meta" {
+                                    "بازبین متن پروژه را قبل از تأیید ویرایش کرد."
+                                }
+                            }
 
                             (review_info(
                                 row.reviewer.as_ref(),

@@ -151,6 +151,7 @@ pub async fn mine(
             reviewer: item.reviewer_id.and_then(|id| names.get(&id).cloned()),
             note: item.review_note,
             commit_sha: item.commit_sha,
+            original: item.original_body,
             status: item.status,
             body: item.body,
         })
@@ -175,6 +176,7 @@ pub async fn mine(
             reviewed: item.reviewed_at.as_ref().map(format_time),
             reviewer: item.reviewer_id.and_then(|id| names.get(&id).cloned()),
             note: item.review_note,
+            edited: item.original_body.is_some(),
             commit_sha: item.commit_sha,
             status: item.status,
         })

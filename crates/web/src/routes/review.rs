@@ -10,7 +10,7 @@ use maud::Html;
 use sea_orm::TransactionTrait;
 use serde::Deserialize;
 
-use super::suggest::format_time;
+use super::{suggest::format_time, translate::clean_body};
 use crate::{
     auth::CurrentUser,
     error::AppError,
@@ -33,6 +33,9 @@ pub struct ReviewForm {
     pub id: i32,
     #[serde(default)]
     pub note: String,
+    /// The text in the box. The reviewer may have changed it.
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 fn error_message(code: &str) -> &'static str {
@@ -41,6 +44,8 @@ fn error_message(code: &str) -> &'static str {
         "self" => "پیشنهاد خودتان را نمی‌توانید تأیید کنید.",
         "stale" => "این بخش در نسخه‌ی فعلی کتاب تغییر کرده است؛ فقط رد کردن ممکن است.",
         "no_author" => "نویسنده‌ی این پیشنهاد حذف شده است؛ فقط رد کردن ممکن است.",
+        "empty" => "متن ترجمه نمی‌تواند خالی باشد.",
+        "too_long" => "متن ترجمه بیش از حد طولانی است.",
         "need_note" => "برای رد کردن، دلیل را در یادداشت بنویسید.",
         "note_long" => "یادداشت بیش از حد طولانی است.",
         _ => "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
@@ -144,6 +149,14 @@ pub async fn approve(
         return Ok(redirect_with_error("note_long"));
     }
 
+    // The text in the box. When the reviewer changed it, the changed text is
+    // what goes into the book. (A browser sends new lines as \r\n.)
+    let typed = match form.body.as_deref().map(clean_body) {
+        Some(Ok(text)) => Some(text.replace("\r\n", "\n")),
+        Some(Err(code)) => return Ok(redirect_with_error(code)),
+        None => None,
+    };
+
     // Everything below is one unit: the book text, the decision and the log
     // line are saved together, or nothing is saved (a `return` before
     // `commit` drops the transaction, which rolls it back).
@@ -173,12 +186,27 @@ pub async fn approve(
         return Ok(redirect_with_error("stale"));
     }
 
+    // Changed by the reviewer? Then the contributor's text is kept aside
+    // and the changed text becomes the suggestion.
+    let current = item.body.replace("\r\n", "\n");
+    let changed = typed.filter(|text| text.as_str() != current.trim());
+
+    let item = match changed {
+        Some(text) => queries::edit_suggestion(&txn, item, text).await?,
+        None => item,
+    };
+
     let author = queries::user_by_id(&state.db, author_id)
         .await?
         .map(|user| queries::display_name(&user))
         .unwrap_or_else(|| "—".to_string());
 
-    let detail = format!("{author}: {}", short_hash(&item.block_hash));
+    let edited = if item.original_body.is_some() {
+        " (edited)"
+    } else {
+        ""
+    };
+    let detail = format!("{author}: {}{edited}", short_hash(&item.block_hash));
     let hash = item.block_hash.clone();
     let body = item.body.clone();
 

@@ -387,3 +387,75 @@ h2 {
     gap: 0.4rem;
     margin-bottom: 0.7rem;
 }
+
+/* نوار دکمه‌های بازبینی: «تأیید» سبز، «رد» حاشیه‌دار قرمز در سمت مقابل */
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+}
+
+.btn-approve,
+.btn-reject {
+    padding: 0.45rem 1.4rem;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+}
+
+.btn-approve {
+    color: #fff;
+    background: var(--success-solid);
+}
+
+/* با hover تیره‌تر می‌شود تا کنتراست متن سفید کم نشود */
+.btn-approve:hover {
+    filter: brightness(0.88);
+}
+
+.btn-reject {
+    margin-inline-start: auto;
+    color: var(--danger);
+    background: transparent;
+    border-color: var(--danger);
+}
+
+.btn-reject:hover {
+    color: #fff;
+    background: var(--danger-solid);
+    border-color: var(--danger-solid);
+}
+
+.btn-approve:focus-visible,
+.btn-reject:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* جعبه‌ی متن قابل ویرایش در بازبینی */
+.review-form textarea.edit-box {
+    min-height: 6rem;
+}
+
+.review-hint {
+    margin: -0.3rem 0 0.9rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.edit-before {
+    margin-bottom: 0.9rem;
+}
+
+.edit-before > summary {
+    margin-bottom: 0.6rem;
+    font-weight: 700;
+    cursor: pointer;
+}

@@ -334,24 +334,37 @@ async fn publish(apply: bool) -> Result<()> {
         };
 
         // Someone who saved their own work has no separate reviewer.
+        let reviewer = item
+            .reviewer_id()
+            .and_then(|id| users.get(&id))
+            .and_then(identity);
+
         let credit = if item.is_direct() {
             format!("Direct edit by {}.", author.name)
+        } else if item.edited_by_reviewer() {
+            format!(
+                "Suggested by {}, edited by the reviewer before approval.",
+                author.name
+            )
         } else {
             format!("Suggested by {}.", author.name)
         };
 
-        let reviewed_by = if item.is_direct() {
-            String::new()
-        } else {
-            item.reviewer_id()
-                .and_then(|id| users.get(&id))
-                .and_then(identity)
-                .map(|(name, email)| format!("Reviewed-by: {name} <{email}>\n"))
-                .unwrap_or_default()
-        };
+        // `Co-authored-by` makes GitHub show (and count) the reviewer too.
+        let mut trailers = String::new();
+
+        if !item.is_direct()
+            && let Some((name, email)) = &reviewer
+        {
+            trailers.push_str(&format!("Reviewed-by: {name} <{email}>\n"));
+
+            if item.edited_by_reviewer() {
+                trailers.push_str(&format!("Co-authored-by: {name} <{email}>\n"));
+            }
+        }
 
         let subject = subject_of(&item, &files, &projects);
-        let message = format!("{subject}\n\n{credit}\n\nSuggestion-Id: {key}\n{reviewed_by}");
+        let message = format!("{subject}\n\n{credit}\n\nSuggestion-Id: {key}\n{trailers}");
 
         println!("{key}: {subject} - author {}", author.name);
 

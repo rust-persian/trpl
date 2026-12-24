@@ -25,9 +25,10 @@ pub use drafts::{draft_translations, find_draft};
 pub use orphans::{Orphan, orphan_translations};
 pub use project_suggestions::{
     apply_project_suggestion, count_pending_project_suggestions,
-    count_pending_project_suggestions_of, lock_project_suggestion, pending_project_suggestion_of,
-    pending_project_suggestions, project_suggestions_of, record_direct_project,
-    review_project_suggestion, save_project_suggestion, withdraw_project_suggestion,
+    count_pending_project_suggestions_of, edit_project_suggestion, lock_project_suggestion,
+    pending_project_suggestion_of, pending_project_suggestions, project_suggestions_of,
+    record_direct_project, review_project_suggestion, save_project_suggestion,
+    withdraw_project_suggestion,
 };
 pub use projects::{
     DIFFICULTIES, ProjectInput, create_project, delete_project, difficulty_rank, list_projects,
@@ -35,7 +36,7 @@ pub use projects::{
 };
 pub use suggestions::{
     SUGGESTION_APPROVED, SUGGESTION_PENDING, SUGGESTION_REJECTED, apply_translation, count_pending,
-    count_pending_of, lock_suggestion, pending_suggestion_of, pending_suggestions,
+    count_pending_of, edit_suggestion, lock_suggestion, pending_suggestion_of, pending_suggestions,
     review_suggestion, save_suggestion, set_status_as_staff, suggestions_of, withdraw_suggestion,
 };
 pub use translations::{

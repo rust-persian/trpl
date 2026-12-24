@@ -39,6 +39,9 @@ pub fn review_suggestions(rows: &[SuggestionRow], error: Option<&str>) -> Html {
             } @else {
                 div class="suggestion-list" {
                     @for row in rows {
+                        @let can_approve = row.approve_block.is_none();
+                        @let lines = row.body.lines().count().clamp(3, 14) + 1;
+
                         article class="suggestion-card status-pending" {
                             div class="suggestion-head" {
                                 span {
@@ -72,11 +75,28 @@ pub fn review_suggestions(rows: &[SuggestionRow], error: Option<&str>) -> Html {
                                 div class="suggestion-text" dir="rtl" lang="fa" { (current) }
                             }
 
-                            p class="panel-title" { "ترجمه‌ی پیشنهادی" }
-                            div class="suggestion-text" dir="rtl" lang="fa" { (row.body) }
-
                             form method="post" class="review-form" {
                                 input type="hidden" name="id" value=(row.id);
+
+                                @if can_approve {
+                                    label class="panel-title" for=(format!("body-{}", row.id)) {
+                                        "ترجمه‌ی پیشنهادی (قبل از تایید می‌توانید ویرایش کنید)"
+                                    }
+                                    textarea class="edit-box"
+                                             id=(format!("body-{}", row.id))
+                                             name="body"
+                                             rows=(lines)
+                                             dir="rtl"
+                                             lang="fa" { (row.body) }
+                                    p class="review-hint" {
+                                        "اگر متن را تغییر دهید، نسخه‌ی شما منتشر می‌شود. "
+                                        "نویسنده همچنان مشارکت‌کننده می‌ماند و شما به‌عنوان "
+                                        "ویراستار در مخزن ثبت می‌شوید."
+                                    }
+                                } @else {
+                                    p class="panel-title" { "ترجمه‌ی پیشنهادی" }
+                                    div class="suggestion-text" dir="rtl" lang="fa" { (row.body) }
+                                }
 
                                 label for=(format!("note-{}", row.id)) {
                                     "یادداشت بازبین (برای رد کردن الزامی است)"
@@ -91,16 +111,18 @@ pub fn review_suggestions(rows: &[SuggestionRow], error: Option<&str>) -> Html {
                                     p class="meta" { (reason) }
                                 }
 
-                                div class="row-actions" {
-                                    @if row.approve_block.is_none() {
-                                        button type="submit" formaction="/admin/suggestions/approve" {
-                                            "تأیید و انتشار"
+                                div class="review-actions" {
+                                    @if can_approve {
+                                        button type="submit"
+                                               formaction="/admin/suggestions/approve"
+                                               class="btn-approve" {
+                                            "✓ تأیید و انتشار"
                                         }
                                     }
                                     button type="submit"
                                            formaction="/admin/suggestions/reject"
-                                           class="btn-danger" {
-                                        "رد"
+                                           class="btn-reject" {
+                                        "✕ رد کردن"
                                     }
                                 }
                             }

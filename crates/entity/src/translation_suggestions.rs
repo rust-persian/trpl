@@ -19,6 +19,8 @@ pub struct Model {
     pub review_note: Option<String>,
     pub commit_sha: Option<String>,
     pub created_at: DateTimeWithTimeZone,
+    #[sea_orm(column_type = "Text", nullable)]
+    pub original_body: Option<String>,
     #[sea_orm(
         belongs_to,
         relation_enum = "Users2",
