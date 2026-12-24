@@ -18,6 +18,9 @@
 <!-- block d7a79695ad34ee4a9b28293b11a458b667d794f11a82d9e248bc3b8229fad911 -->
 ## آماده‌سازی پروژه‌ی جدید
 
+<!-- block fb5e1b84a0f4149f3212fb19490b34d4af0ca5c042893901d3ec3ccc5989fbd9 -->
+برای آماده‌سازی (setup) یک پروژه‌ی جدید، به دایرکتوری (directory) *projects* که در فصل ۱ ساختید بروید و با استفاده از Cargo یک پروژه‌ی جدید بسازید، به این صورت:
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
 
