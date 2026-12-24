@@ -5,7 +5,7 @@
 این فایل را ربات انتشار از روی پایگاه داده می‌سازد؛ دستی ویرایشش نکنید.
 فقط ترجمه‌های **بازبینی‌شده** شمرده می‌شوند، نه پیش‌نویس‌ها.
 
-**پیشرفت کل:** `██░░░░░░░░░░░░░░░░░░` 11٪ (495 از 4383 بخش)
+**پیشرفت کل:** `██░░░░░░░░░░░░░░░░░░` 11٪ (496 از 4383 بخش)
 
 **پروژه‌های عملی:** 1
 
@@ -18,7 +18,7 @@
 | `ch01-01-installation.md` | Installation | 34 / 34 | 100% |
 | `ch01-02-hello-world.md` | Hello, World! | 37 / 37 | 100% |
 | `ch01-03-hello-cargo.md` | Hello, Cargo! | 45 / 45 | 100% |
-| `ch02-00-guessing-game-tutorial.md` | Programming a Guessing Game | 30 / 135 | 22% |
+| `ch02-00-guessing-game-tutorial.md` | Programming a Guessing Game | 31 / 135 | 22% |
 | `ch03-00-common-programming-concepts.md` | Common Programming Concepts | 0 / 5 | 0% |
 | `ch03-01-variables-and-mutability.md` | Variables and Mutability | 3 / 32 | 9% |
 | `ch03-02-data-types.md` | Data Types | 10 / 73 | 13% |
