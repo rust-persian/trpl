@@ -1,10 +1,12 @@
 use book_core::UPSTREAM_REPO;
 use maud::{Html, html};
+use serde_json::json;
 
 use super::{
     contributors::{Contributor, contributor_list},
     icons,
-    layout::{Viewer, layout_as, layout_with_sidebar},
+    layout::{Viewer, layout_public, layout_with_sidebar},
+    seo::{SITE_NAME, Seo},
 };
 
 pub struct IndexItem {
@@ -53,8 +55,30 @@ pub fn index(
     contributors: &[Contributor],
     viewer: Viewer,
 ) -> Html {
-    layout_as(
-        "کتاب Rust به فارسی",
+    let seo = Seo {
+        title: SITE_NAME.to_string(),
+        description: "ترجمه‌ی فارسی و رایگان کتاب رسمی زبان برنامه‌نویسی Rust (The Rust Programming Language)، همگام با نسخه‌ی اصلی، همراه با پروژه‌های تمرینی.".to_string(),
+        path: "/".to_string(),
+        og_type: "website",
+        index: true,
+        breadcrumbs: Vec::new(),
+        data: Some(json!({
+            "@context": "https://schema.org",
+            "@type": "Book",
+            "name": SITE_NAME,
+            "inLanguage": "fa",
+            "isAccessibleForFree": true,
+            "translationOfWork": {
+                "@type": "Book",
+                "name": "The Rust Programming Language",
+                "inLanguage": "en",
+                "url": "https://doc.rust-lang.org/book/",
+            },
+        })),
+    };
+
+    layout_public(
+        &seo,
         viewer,
         html! {
             h1 { "کتاب زبان برنامه نویسی Rust به فارسی" }
@@ -163,7 +187,7 @@ fn chapter_list(items: &[IndexItem]) -> Html {
 // ---------- a chapter page ----------
 
 pub fn chapter(
-    title: &str,
+    seo: &Seo,
     blocks: &[RenderedBlock],
     previous: Option<NavLink>,
     next: Option<NavLink>,
@@ -172,7 +196,7 @@ pub fn chapter(
     viewer: Viewer,
 ) -> Html {
     layout_with_sidebar(
-        title,
+        seo,
         viewer,
         sidebar(toc, back),
         html! {

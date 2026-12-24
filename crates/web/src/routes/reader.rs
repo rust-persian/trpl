@@ -8,6 +8,7 @@ use axum::{
 use book_core::{BlockKind, render_html_with_ids};
 use maud::Html;
 use sea_orm::DatabaseConnection;
+use serde_json::json;
 
 use super::{
     cache::cached_page_for,
@@ -18,8 +19,17 @@ use crate::{
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, Contributor, IndexItem, NavLink, RenderedBlock, Viewer},
+    views::{self, Contributor, IndexItem, NavLink, RenderedBlock, Seo, Viewer},
 };
+
+/// A chapter with less translation than this is mostly the English original,
+/// which search engines already know. It is not listed until it grows.
+const MIN_INDEXED_PERCENT: u64 = 50;
+
+/// Used by the chapter page and by the sitemap, so both always agree.
+pub(super) fn is_indexable(translated: u64, total: u64) -> bool {
+    total > 0 && translated * 100 >= total * MIN_INDEXED_PERCENT
+}
 
 // ---------- handlers ----------
 
@@ -204,24 +214,95 @@ async fn render_chapter(
 
     let page_path = page_href(&current.file_name);
 
-    let rendered: Vec<RenderedBlock> = blocks
+    let mut rendered: Vec<RenderedBlock> = blocks
         .iter()
         .map(|block| render_block(block, current, &translations, &page_path, viewer))
         .collect();
 
-    let title = blocks
+    // The title of the tab and of search results comes from the heading the
+    // reader sees: the Persian one when it is translated. The rendered HTML
+    // is used, so Markdown marks such as backticks do not reach the title.
+    let title = rendered
         .iter()
-        .find(|block| block.kind == "heading")
-        .map(|block| heading_text(&block.source))
+        .zip(&blocks)
+        .find(|(_, block)| block.kind == "heading")
+        .map(|(item, _)| views::description_from_html(&item.html))
+        .filter(|text| !text.is_empty())
         .unwrap_or_else(|| current.file_name.clone());
+
+    promote_first_heading(&mut rendered, &blocks);
+    let seo = chapter_seo(&title, &rendered, &blocks, &page_path);
 
     // The same list feeds the side menu and the "previous / next" buttons.
     let toc = index_items(db, &chapters).await?;
     let (previous, next) = neighbour_links(&toc, index);
 
     Ok(views::chapter(
-        &title, &rendered, previous, next, &toc, &page_path, viewer,
+        &seo, &rendered, previous, next, &toc, &page_path, viewer,
     ))
+}
+
+/// Most pages of the book start with `##`, so they have no `<h1>`.
+/// Search engines and screen readers expect exactly one main heading.
+fn promote_first_heading(rendered: &mut [RenderedBlock], blocks: &[entity::blocks::Model]) {
+    let heading = rendered
+        .iter_mut()
+        .zip(blocks)
+        .find(|(_, block)| block.kind == "heading");
+
+    if let Some((item, _)) = heading
+        && item.html.starts_with("<h2")
+    {
+        item.html = item
+            .html
+            .replacen("<h2", "<h1", 1)
+            .replacen("</h2>", "</h1>", 1);
+    }
+}
+
+fn chapter_seo(
+    title: &str,
+    rendered: &[RenderedBlock],
+    blocks: &[entity::blocks::Model],
+    page_path: &str,
+) -> Seo {
+    let translatable = rendered.iter().filter(|b| b.translatable).count() as u64;
+    let translated = rendered.iter().filter(|b| b.translated).count() as u64;
+
+    // The first translated paragraph; without one, the first paragraph.
+    let paragraphs = || {
+        rendered
+            .iter()
+            .zip(blocks)
+            .filter(|(_, block)| block.kind == "paragraph")
+            .map(|(item, _)| item)
+    };
+    let description = paragraphs()
+        .find(|item| item.translated)
+        .or_else(|| paragraphs().next())
+        .map(|item| views::description_from_html(&item.html))
+        .filter(|text| !text.is_empty())
+        .unwrap_or_else(|| format!("{title} از کتاب زبان برنامه‌نویسی Rust به فارسی"));
+
+    Seo {
+        title: title.to_string(),
+        description: description.clone(),
+        path: page_path.to_string(),
+        og_type: "article",
+        index: is_indexable(translated, translatable),
+        breadcrumbs: vec![
+            (views::SITE_NAME.to_string(), "/".to_string()),
+            (title.to_string(), page_path.to_string()),
+        ],
+        data: Some(json!({
+            "@context": "https://schema.org",
+            "@type": "TechArticle",
+            "headline": title,
+            "description": description,
+            "inLanguage": "fa",
+            "isAccessibleForFree": true,
+        })),
+    }
 }
 
 /// `/suggest/translation?hash=…&back=…`: the form of a contributor.

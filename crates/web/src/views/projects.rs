@@ -1,9 +1,12 @@
 use maud::{Html, html};
+use serde_json::json;
 
 use super::{
     contributors::{Contributor, contributor_list},
-    layout::{Viewer, layout, layout_as},
+    layout::{Viewer, layout, layout_as, layout_public},
+    seo::{SITE_NAME, Seo},
 };
+use crate::routes::text::persian_digits;
 
 const LEVELS: [&str; 3] = ["easy", "medium", "hard"];
 
@@ -293,8 +296,21 @@ fn project_page_href(slug: &str, page: usize) -> String {
 // ---------- public: the card list ----------
 
 pub fn projects_index(cards: &[ProjectCard], contributors: &[Contributor], viewer: Viewer) -> Html {
-    layout_as(
-        "پروژه‌ها",
+    let seo = Seo {
+        title: "پروژه‌های تمرینی Rust".to_string(),
+        description: "پروژه‌های عملی و قدم‌به‌قدم Rust از سطح آسان تا سخت، برای تمرین مطالب کتاب رسمی Rust به فارسی.".to_string(),
+        path: "/projects".to_string(),
+        og_type: "website",
+        index: true,
+        breadcrumbs: vec![
+            (SITE_NAME.to_string(), "/".to_string()),
+            ("پروژه‌ها".to_string(), "/projects".to_string()),
+        ],
+        data: None,
+    };
+
+    layout_public(
+        &seo,
         viewer,
         html! {
             h1 { "پروژه‌های Rust" }
@@ -343,8 +359,8 @@ pub fn project_page(p: &ProjectPage<'_>, viewer: Viewer) -> Html {
         (format!("/suggest/project?id={}", p.id), "پیشنهاد ویرایش")
     };
 
-    layout_as(
-        p.title,
+    layout_public(
+        &project_seo(p),
         viewer,
         html! {
             div class="project-top" {
@@ -376,19 +392,134 @@ pub fn project_page(p: &ProjectPage<'_>, viewer: Viewer) -> Html {
     )
 }
 
-/// «صفحه‌ی قبل / صفحه‌ی بعد». Only for projects with more than one page.
+/// Every page of a project has its own title and address for search engines.
+fn project_seo(p: &ProjectPage<'_>) -> Seo {
+    let title = if p.page > 1 {
+        format!("{} - صفحه‌ی {}", p.title, persian_digits(p.page as u64))
+    } else {
+        p.title.to_string()
+    };
+
+    Seo {
+        title,
+        description: p.summary.to_string(),
+        path: project_page_href(p.slug, p.page),
+        og_type: "article",
+        index: true,
+        breadcrumbs: vec![
+            (SITE_NAME.to_string(), "/".to_string()),
+            ("پروژه‌ها".to_string(), "/projects".to_string()),
+            (p.title.to_string(), project_page_href(p.slug, 1)),
+        ],
+        data: Some(json!({
+            "@context": "https://schema.org",
+            "@type": "LearningResource",
+            "name": p.title,
+            "description": p.summary,
+            "inLanguage": "fa",
+            "learningResourceType": "project",
+            "isAccessibleForFree": true,
+        })),
+    }
+}
+
+// ---------- the page numbers of a project ----------
+
+/// Up to this many pages, every number is shown.
+const SHOW_ALL_PAGES: usize = 9;
+
+/// With more pages: how many numbers are shown on each side of the current one.
+const PAGES_AROUND: usize = 2;
+
+/// The numbers of the pager, `None` means «…». The first page, the last page
+/// and the neighbours of the current page are always there.
+fn page_window(current: usize, total: usize) -> Vec<Option<usize>> {
+    if total <= SHOW_ALL_PAGES {
+        return (1..=total).map(Some).collect();
+    }
+
+    let from = current.saturating_sub(PAGES_AROUND).max(1);
+    let to = (current + PAGES_AROUND).min(total);
+    let mut items = Vec::new();
+    let mut last = 0;
+
+    for page in 1..=total {
+        if page != 1 && page != total && !(from..=to).contains(&page) {
+            continue;
+        }
+
+        // «…» that hides only one page is useless: show that number instead.
+        if page - last == 2 {
+            items.push(Some(page - 1));
+        } else if page - last > 2 {
+            items.push(None);
+        }
+
+        items.push(Some(page));
+        last = page;
+    }
+
+    items
+}
+
+/// «قبلی ۱ ۲ ۳ … ۱۲ بعدی». Only for projects with more than one page.
+/// Every number is a normal link, so it works without JavaScript and
+/// search engines can follow it.
 fn project_pager(p: &ProjectPage<'_>) -> Html {
     html! {
         @if p.total_pages > 1 {
-            nav class="pager" aria-label="صفحه‌بندی پروژه" {
-                @if p.page > 1 {
-                    a class="prev" href=(project_page_href(p.slug, p.page - 1)) {
-                        "→ صفحه‌ی قبل"
+            nav class="page-jump" aria-label="صفحه‌بندی پروژه" {
+                div class="jump-row" {
+                    @if p.page > 1 {
+                        a class="jump-step" rel="prev"
+                          href=(project_page_href(p.slug, p.page - 1)) {
+                            "→ قبلی"
+                        }
+                    } @else {
+                        span class="jump-step is-disabled" aria-hidden="true" { "→ قبلی" }
+                    }
+
+                    ol class="jump-list" {
+                        @for item in page_window(p.page, p.total_pages) {
+                            li {
+                                @match item {
+                                    Some(n) if n == p.page => {
+                                        span class="jump-page is-current" aria-current="page" {
+                                            (persian_digits(n as u64))
+                                        }
+                                    }
+                                    Some(n) => {
+                                        a class="jump-page"
+                                          href=(project_page_href(p.slug, n))
+                                          aria-label=(format!("صفحه‌ی {n}")) {
+                                            (persian_digits(n as u64))
+                                        }
+                                    }
+                                    None => {
+                                        span class="jump-gap" { "…" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    @if p.page < p.total_pages {
+                        a class="jump-step" rel="next"
+                          href=(project_page_href(p.slug, p.page + 1)) {
+                            "بعدی ←"
+                        }
+                    } @else {
+                        span class="jump-step is-disabled" aria-hidden="true" { "بعدی ←" }
                     }
                 }
-                @if p.page < p.total_pages {
-                    a class="next" href=(project_page_href(p.slug, p.page + 1)) {
-                        "صفحه‌ی بعد ←"
+
+                // Many pages hide some numbers, so the reader can type one.
+                @if p.total_pages > SHOW_ALL_PAGES {
+                    form class="jump-form" method="get" action=(project_page_href(p.slug, 1)) {
+                        label for="jump-input" { "برو به صفحه" }
+                        input id="jump-input" type="number" name="page" required
+                              min="1" max=(p.total_pages) inputmode="numeric";
+                        button type="submit" { "برو" }
                     }
                 }
             }

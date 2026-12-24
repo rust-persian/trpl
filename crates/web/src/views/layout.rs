@@ -1,7 +1,7 @@
 use book_core::{LICENSE_APACHE_URL, LICENSE_MIT_URL, UPSTREAM_REPO};
 use maud::{DOCTYPE, Html, html};
 
-use super::icons;
+use super::{icons, seo::Seo};
 
 /// Who is looking at the page. It decides the top bar, the scripts and the
 /// edit controls, and also which cached copy of a page is served.
@@ -57,9 +57,11 @@ pub fn layout(title: &str, admin: bool, content: Html) -> Html {
 }
 
 /// Like `layout`, for pages that also know the contributor.
+/// These pages (forms, account, admin) are never listed by search engines.
 pub fn layout_as(title: &str, viewer: Viewer, content: Html) -> Html {
     page(
         title,
+        None,
         viewer,
         html! {
             main class="container" { (content) }
@@ -67,12 +69,25 @@ pub fn layout_as(title: &str, viewer: Viewer, content: Html) -> Html {
     )
 }
 
-/// Like `layout_as`, but with a side menu next to the content.
+/// A public page: like `layout_as`, plus the tags for search engines.
+pub fn layout_public(seo: &Seo, viewer: Viewer, content: Html) -> Html {
+    page(
+        &seo.full_title(),
+        Some(seo),
+        viewer,
+        html! {
+            main class="container" { (content) }
+        },
+    )
+}
+
+/// Like `layout_public`, but with a side menu next to the content.
 /// The sidebar comes first in the HTML, so in a right-to-left page
 /// it is shown on the right.
-pub fn layout_with_sidebar(title: &str, viewer: Viewer, sidebar: Html, content: Html) -> Html {
+pub fn layout_with_sidebar(seo: &Seo, viewer: Viewer, sidebar: Html, content: Html) -> Html {
     page(
-        title,
+        &seo.full_title(),
+        Some(seo),
         viewer,
         html! {
             div class="with-sidebar" {
@@ -83,7 +98,7 @@ pub fn layout_with_sidebar(title: &str, viewer: Viewer, sidebar: Html, content: 
     )
 }
 
-fn page(title: &str, viewer: Viewer, body: Html) -> Html {
+fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
     html! {
         (DOCTYPE)
         html lang="fa" dir="rtl" {
@@ -91,6 +106,11 @@ fn page(title: &str, viewer: Viewer, body: Html) -> Html {
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
+                @if let Some(seo) = seo {
+                    (seo.head_tags())
+                } @else {
+                    meta name="robots" content="noindex";
+                }
                 link rel="stylesheet" href="/static/css/app.css";
                 link rel="stylesheet" href="/static/css/prose.css";
                 link rel="stylesheet" href="/static/css/highlight.css";
@@ -99,6 +119,7 @@ fn page(title: &str, viewer: Viewer, body: Html) -> Html {
                 link rel="stylesheet" href="/static/css/translate.css";
                 link rel="stylesheet" href="/static/css/projects.css";
                 link rel="stylesheet" href="/static/css/editor.css";
+                link rel="stylesheet" href="/static/css/pager.css";
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"

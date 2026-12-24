@@ -4,6 +4,7 @@
 //! - `reader`: the index and the chapter pages,
 //! - `projects`: the project cards, the project page and its admin form,
 //! - `contributors`: the chips of the people who helped,
+//! - `seo`: the `<head>` tags for search engines,
 //! - `translate`: the translation form,
 //! - `login_page`: the login form,
 //! - `admin`: the admin panel (with its own folder).
@@ -16,6 +17,7 @@ mod layout;
 mod login_page;
 mod projects;
 mod reader;
+mod seo;
 mod translate;
 
 pub use account::{MyProjectSuggestionRow, MySuggestionRow, my_suggestions};
@@ -32,4 +34,5 @@ pub use projects::{
     ProjectPage, admin_projects, project_form, project_page, projects_index, suggest_project_form,
 };
 pub use reader::{IndexItem, NavLink, RenderedBlock, chapter, index};
+pub use seo::{SITE_NAME, Seo, absolute_url, description_from_html, init_site_url, site_url};
 pub use translate::{DraftNote, FormMode, back_with_anchor, translate_form};

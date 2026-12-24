@@ -18,6 +18,11 @@ use state::AppState;
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
 
+    if config.site_url.is_none() {
+        tracing::warn!("PUBLIC_URL is not set: no canonical links and no sitemap");
+    }
+    views::init_site_url(config.site_url);
+
     let mut options = ConnectOptions::new(config.database_url.clone());
     options
         .max_connections(10)

@@ -4,7 +4,10 @@ use sea_orm::{
     ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
     QuerySelect, QueryTrait,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+/// The block kinds that can have a translation.
+const TRANSLATABLE: [&str; 5] = ["heading", "paragraph", "quote", "list", "table"];
 
 pub async fn latest_version(db: &DatabaseConnection) -> Result<Option<versions::Model>> {
     let version = versions::Entity::find().order_by_id_desc().one(db).await?;
@@ -72,12 +75,10 @@ pub async fn block_by_hash(db: &DatabaseConnection, hash: &str) -> Result<Option
 
 /// Returns `(translated, total)` for the translatable blocks of a version.
 pub async fn progress(db: &DatabaseConnection, version_id: i32) -> Result<(u64, u64)> {
-    let translatable = ["heading", "paragraph", "quote", "list", "table"];
-
     let base = blocks::Entity::find()
         .inner_join(chapters::Entity)
         .filter(chapters::Column::VersionId.eq(version_id))
-        .filter(blocks::Column::Kind.is_in(translatable));
+        .filter(blocks::Column::Kind.is_in(TRANSLATABLE));
 
     let total = base.clone().count(db).await?;
 
@@ -92,4 +93,43 @@ pub async fn progress(db: &DatabaseConnection, version_id: i32) -> Result<(u64, 
         .await?;
 
     Ok((done, total))
+}
+
+/// `chapter id -> (translated, total)` for a whole version, in two queries.
+pub async fn translation_counts(
+    db: &DatabaseConnection,
+    version_id: i32,
+) -> Result<HashMap<i32, (u64, u64)>> {
+    let rows: Vec<(i32, String)> = blocks::Entity::find()
+        .select_only()
+        .column(blocks::Column::ChapterId)
+        .column(blocks::Column::Hash)
+        .inner_join(chapters::Entity)
+        .filter(chapters::Column::VersionId.eq(version_id))
+        .filter(blocks::Column::Kind.is_in(TRANSLATABLE))
+        .into_tuple()
+        .all(db)
+        .await?;
+
+    let translated: HashSet<String> = translations::Entity::find()
+        .select_only()
+        .column(translations::Column::Hash)
+        .into_tuple::<String>()
+        .all(db)
+        .await?
+        .into_iter()
+        .collect();
+
+    let mut counts: HashMap<i32, (u64, u64)> = HashMap::new();
+
+    for (chapter_id, hash) in rows {
+        let (done, total) = counts.entry(chapter_id).or_default();
+        *total += 1;
+
+        if translated.contains(&hash) {
+            *done += 1;
+        }
+    }
+
+    Ok(counts)
 }

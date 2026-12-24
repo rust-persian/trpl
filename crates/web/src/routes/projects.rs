@@ -321,7 +321,7 @@ pub async fn show(
 
 /// Cuts the blocks into pages: a new page starts at a heading once the
 /// page has `SOFT_PAGE_BLOCKS` blocks, or anywhere at `MAX_PAGE_BLOCKS`.
-fn paginate(blocks: Vec<Block>) -> Vec<Vec<Block>> {
+pub(super) fn paginate(blocks: Vec<Block>) -> Vec<Vec<Block>> {
     let mut pages: Vec<Vec<Block>> = Vec::new();
     let mut current: Vec<Block> = Vec::new();
 

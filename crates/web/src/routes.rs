@@ -4,6 +4,7 @@
 //! - `login`: login and logout,
 //! - `admin`, `users`, `drafts`, `orphans`, `translate`: the admin pages,
 //! - `cache`: the page cache and its response headers,
+//! - `seo`: `robots.txt` and the sitemap,
 //! - `text`: small helpers for links, titles and Persian digits.
 
 use axum::{
@@ -36,8 +37,9 @@ mod project_review;
 mod projects;
 mod reader;
 mod review;
+mod seo;
 mod suggest;
-mod text;
+pub(crate) mod text;
 mod translate;
 mod users;
 
@@ -197,6 +199,8 @@ pub fn router(state: AppState) -> Router {
         .route("/projects", get(projects::index))
         .route("/projects/{slug}", get(projects::show))
         .route("/health", get(health))
+        .route("/robots.txt", get(seo::robots))
+        .route("/sitemap.xml", get(seo::sitemap))
         .merge(admin)
         .merge(admin_projects)
         .merge(owner)

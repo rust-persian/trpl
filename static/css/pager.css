@@ -1,0 +1,139 @@
+/* ===== شماره‌ی صفحه‌های پروژه ===== */
+
+.page-jump {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    margin-block: 2.5rem;
+}
+
+.jump-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.jump-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* دایره‌ها، مثل o های گوگل؛ اندازه‌ی ۴۴ پیکسل برای لمس با انگشت */
+.jump-page,
+.jump-gap {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.jump-page {
+    color: var(--foreground);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    transition: translate 0.15s, border-color 0.15s, color 0.15s;
+}
+
+a.jump-page:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    translate: 0 -3px;
+}
+
+.jump-page.is-current {
+    color: #ffffff;
+    font-weight: 700;
+    background: var(--accent-solid);
+    border-color: var(--accent-solid);
+}
+
+.jump-gap {
+    color: var(--muted);
+}
+
+.jump-step {
+    padding: 0.45rem 1rem;
+    color: var(--foreground);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+}
+
+a.jump-step:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* دکمه‌ی غیرفعال سر جایش می‌ماند تا شماره‌ها جابه‌جا نشوند */
+.jump-step.is-disabled {
+    opacity: 0.4;
+}
+
+.jump-page:focus-visible,
+.jump-step:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.jump-form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.jump-form input {
+    width: 5rem;
+    padding: 0.35rem 0.6rem;
+    font: inherit;
+    text-align: center;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+}
+
+.jump-form button {
+    padding: 0.35rem 1rem;
+    font: inherit;
+    color: var(--foreground);
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+}
+
+@media (max-width: 30rem) {
+    .jump-page,
+    .jump-gap {
+        width: 2.4rem;
+        height: 2.4rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jump-page {
+        transition: none;
+    }
+
+    a.jump-page:hover {
+        translate: none;
+    }
+}
+
+/* عنوان اصلی فصل حالا h1 است؛ لینک داخلش مثل خود عنوان دیده شود */
+.prose-content h1 > a[href^="#"] {
+    color: inherit;
+    text-decoration: none;
+}

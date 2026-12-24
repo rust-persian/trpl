@@ -17,6 +17,8 @@ pub struct Config {
     pub database_url: String,
     pub cookie_secure: bool,
     pub bind_addr: String,
+    /// The public address of the site (`PUBLIC_URL`), used for SEO.
+    pub site_url: Option<String>,
     pub github: Option<GithubConfig>,
     /// The emergency login of the owner (email + password). Off by default.
     pub password_login: bool,
@@ -29,6 +31,11 @@ impl Config {
         let password_login =
             std::env::var("ALLOW_PASSWORD_LOGIN").is_ok_and(|v| v == "true" || v == "1");
         let bind_addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".to_string());
+
+        let site_url = std::env::var("PUBLIC_URL")
+            .ok()
+            .map(|value| value.trim().trim_end_matches('/').to_string())
+            .filter(|value| !value.is_empty());
 
         // An empty value counts as "not set".
         let client_id = std::env::var("GITHUB_CLIENT_ID")
@@ -66,6 +73,7 @@ impl Config {
             database_url,
             cookie_secure,
             bind_addr,
+            site_url,
             github,
             password_login,
         })
