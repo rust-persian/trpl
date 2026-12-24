@@ -32,6 +32,11 @@
 <!-- block 79d9086dcefd58c5807a11921fec0b13a778443ace5b45bb261c61ed437f721f -->
 <span class="filename">نام فایل: Cargo.toml</span>
 
+<!-- block af879c23bffe701b9d208fae40e273aa7b40313e73a98e7f1977bdee1a45315c -->
+همان‌طور که فصل ۱ دیدید، `cargo new` برنامه‌ی «سلام، دنیا!» برایتان تولید می‌کند.
+
+نگاهی به فایل *src/main.rs* بیندازید:
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
 
