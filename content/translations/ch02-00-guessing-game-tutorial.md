@@ -49,5 +49,8 @@
 <!-- block 4b11ae0eb73d56d8102a84a5b320282858e1f82dbfb1004acef7dccac8679511 -->
 فایل *src/main.rs* را دوباره باز کنید. تمام کدها را در همین فایل خواهید نوشت.
 
+<!-- block 8ab64cf3e6e9e002c1b8b8bab48df936be677fcce361ec0801f49a36434dab42 -->
+## پردازش حدس
+
 <!-- block 30ac03ff33731529441be8fbe52a3bd0d4c5ec830e806d54692168ebb7f98ada -->
 ## خلاصه
