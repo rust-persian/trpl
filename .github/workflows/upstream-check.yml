@@ -27,6 +27,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       UPSTREAM: rust-lang/book
+      ASSIGNEE: ashereshteh
       BRANCH: main
     steps:
       - name: Find the latest upstream commit
@@ -59,14 +60,11 @@ jobs:
             --description "New commit in the upstream book" \
             --force
 
-          # عنوان همه‌ی issueهای قبلی (باز و بسته). اول در متغیر می‌ریزیم،
-          # چون با pipefail، لوله‌ی gh | grep -q می‌تواند اشتباهاً شکست بخورد.
-          titles=$(gh issue list \
-            --repo "$GITHUB_REPOSITORY" \
-            --state all \
-            --label upstream-update \
-            --limit 1000 \
-            --json title \
+          # عنوان همه‌ی issueهای قبلی (باز و بسته). از REST API می‌خوانیم، چون
+          # «gh issue list --label» از جست‌وجو استفاده می‌کند و ایندکس جست‌وجو
+          # ممکن است issue تازه‌ساخته‌شده را هنوز نشان ندهد.
+          titles=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/issues?labels=upstream-update&state=all&per_page=100" \
             --jq '.[].title')
 
           if grep -qF "$SHORT" <<< "$titles"; then
@@ -107,16 +105,16 @@ jobs:
           # فاصله‌ی ابتدای خطوط heredoc را برمی‌داریم تا Markdown خراب نشود
           sed -i 's/^          //' body.md
 
-          # issue به صاحب مخزن اختصاص داده می‌شود تا حتماً اعلان بگیرد.
-          # اگر مخزن مال یک organization بود و assignee قبول نشد، بدون assignee می‌سازیم.
-          gh issue create \
+          # ساخت issue فقط یکبار انجام می‌شود. اگر شکست بخورد، job شکست می‌خورد
+          # و اجرای بعدی دوباره بررسی می‌کند.
+          url=$(gh issue create \
             --repo "$GITHUB_REPOSITORY" \
             --title "$title" \
             --body-file body.md \
-            --label upstream-update \
-            --assignee "$GITHUB_REPOSITORY_OWNER" \
-          || gh issue create \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "$title" \
-            --body-file body.md \
-            --label upstream-update
+            --label upstream-update)
+
+          echo "created $url"
+
+          # اختصاص دادن جدا انجام می‌شود تا شکست آن، issue دوم نسازد.
+          gh issue edit "$url" --add-assignee "$ASSIGNEE" \
+            || echo "::warning::could not assign the issue to ${ASSIGNEE}"

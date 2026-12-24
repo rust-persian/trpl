@@ -2,6 +2,7 @@ use book_core::UPSTREAM_REPO;
 use maud::{Html, html};
 
 use super::{
+    contributors::{Contributor, contributor_list},
     icons,
     layout::{Viewer, layout_as, layout_with_sidebar},
 };
@@ -49,6 +50,7 @@ pub fn index(
     progress_label: &str,
     percent: u32,
     items: &[IndexItem],
+    contributors: &[Contributor],
     viewer: Viewer,
 ) -> Html {
     layout_as(
@@ -56,14 +58,14 @@ pub fn index(
         viewer,
         html! {
             h1 { "کتاب زبان برنامه نویسی Rust به فارسی" }
-            (book_info(commit_sha, committed_at))
+            (book_info(commit_sha, committed_at, contributors))
             (progress_bar(progress_label, percent))
             (chapter_list(items))
         },
     )
 }
 
-fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Html {
+fn book_info(commit_sha: &str, committed_at: Option<&str>, contributors: &[Contributor]) -> Html {
     // `get` never panics, even if the value is shorter than 7 bytes.
     let short_sha = commit_sha.get(..7).unwrap_or(commit_sha);
     // A commit URL works for any commit, whatever branch it is on.
@@ -114,11 +116,7 @@ fn book_info(commit_sha: &str, committed_at: Option<&str>) -> Html {
             }
 
             dt { "مشارکت کنندگان" }
-            dd {
-                a href="https://github.com/ashereshteh" target="_blank" rel="noopener noreferrer" {
-                    "امیرحسین عمادی"
-                }
-            }
+            dd { (contributor_list(contributors)) }
         }
     }
 }

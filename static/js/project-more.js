@@ -1,4 +1,4 @@
-// دکمه‌ی «+N» روی چیپ‌های پیش‌نیاز و crate:
+// دکمه‌ی «+N» روی چیپ‌های پیش‌نیاز، crate و مشارکت‌کنندگان:
 // پنجره‌ی <dialog> کنار دکمه را در وسط صفحه باز می‌کند.
 // بستن: دکمه‌ی «بستن»، کلید Escape (خود مرورگر) یا کلیک روی پس‌زمینه.
 //
@@ -6,8 +6,8 @@
 
 (() => {
     document.querySelectorAll("[data-more-open]").forEach((button) => {
-        // دکمه و پنجره‌اش داخل یک .project-prereqs هستند.
-        const group = button.closest(".project-prereqs");
+        // دکمه و پنجره‌اش داخل یک گروه هستند.
+        const group = button.closest(".project-prereqs, .contributors");
         const dialog = group ? group.querySelector("dialog.more-dialog") : null;
 
         if (!dialog) return;

@@ -1,6 +1,9 @@
 use maud::{Html, html};
 
-use super::layout::{Viewer, layout, layout_as};
+use super::{
+    contributors::{Contributor, contributor_list},
+    layout::{Viewer, layout, layout_as},
+};
 
 const LEVELS: [&str; 3] = ["easy", "medium", "hard"];
 
@@ -150,7 +153,7 @@ fn crate_chip(item: &CrateInfo) -> Html {
 
 /// The «+N» button. `project-more.js` finds the `<dialog>` that sits next
 /// to it and opens it. `hidden` is how many chips are not shown.
-fn more_button(hidden: usize, total: usize) -> Html {
+pub(super) fn more_button(hidden: usize, total: usize) -> Html {
     html! {
         button type="button"
                class="more-chip"
@@ -166,7 +169,7 @@ fn more_button(hidden: usize, total: usize) -> Html {
 
 /// The box in the middle of the screen. `<dialog>` gives us the dark
 /// backdrop, the Escape key and the focus handling for free.
-fn more_dialog(title: &str, body: Html) -> Html {
+pub(super) fn more_dialog(title: &str, body: Html) -> Html {
     html! {
         dialog class="more-dialog" aria-label=(title) {
             div class="more-dialog-inner" {
@@ -289,7 +292,7 @@ fn project_page_href(slug: &str, page: usize) -> String {
 
 // ---------- public: the card list ----------
 
-pub fn projects_index(cards: &[ProjectCard], viewer: Viewer) -> Html {
+pub fn projects_index(cards: &[ProjectCard], contributors: &[Contributor], viewer: Viewer) -> Html {
     layout_as(
         "پروژه‌ها",
         viewer,
@@ -299,13 +302,9 @@ pub fn projects_index(cards: &[ProjectCard], viewer: Viewer) -> Html {
                 "با ساختن پروژه‌ی واقعی، مطالبی که از کتاب یاد گرفته‌اید را تمرین کنید."
             }
             dl class="book-info" {
-            dt { "مشارکت کنندگان" }
-            dd {
-                a href="https://github.com/ashereshteh" target="_blank" rel="noopener noreferrer" {
-                    "امیرحسین عمادی"
-                }
+                dt { "مشارکت کنندگان" }
+                dd { (contributor_list(contributors)) }
             }
-        }
 
             @if cards.is_empty() {
                 p { "هنوز پروژه‌ای ثبت نشده است." }

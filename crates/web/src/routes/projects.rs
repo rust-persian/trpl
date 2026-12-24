@@ -24,8 +24,8 @@ use crate::{
     queries, security,
     state::AppState,
     views::{
-        self, AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,
-        ProjectPage, Viewer,
+        self, AdminProjectRow, ChapterOption, Contributor, CrateInfo, PrereqLink, ProjectCard,
+        ProjectFormData, ProjectPage, Viewer,
     },
 };
 
@@ -284,7 +284,13 @@ async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, A
         })
         .collect();
 
-    Ok(views::projects_index(&cards, viewer))
+    let contributors: Vec<Contributor> = queries::project_contributors(db)
+        .await?
+        .iter()
+        .filter_map(Contributor::from_user)
+        .collect();
+
+    Ok(views::projects_index(&cards, &contributors, viewer))
 }
 
 // ---------- public: one project ----------

@@ -18,7 +18,7 @@ use crate::{
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, IndexItem, NavLink, RenderedBlock, Viewer},
+    views::{self, Contributor, IndexItem, NavLink, RenderedBlock, Viewer},
 };
 
 // ---------- handlers ----------
@@ -127,6 +127,11 @@ async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, A
     );
 
     let items = index_items(db, &chapters).await?;
+    let contributors: Vec<Contributor> = queries::translation_contributors(db)
+        .await?
+        .iter()
+        .filter_map(Contributor::from_user)
+        .collect();
 
     let committed_at = version
         .committed_at
@@ -138,6 +143,7 @@ async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, A
         &progress_label,
         u32::try_from(percent).unwrap_or(100),
         &items,
+        &contributors,
         viewer,
     ))
 }

@@ -41,7 +41,8 @@ mod text;
 mod translate;
 mod users;
 
-const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
+const CSP: &str = "default-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; \
+                   style-src 'self' 'unsafe-inline'; \
                    connect-src 'self' https://play.rust-lang.org; \
                    object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 

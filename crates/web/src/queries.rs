@@ -1,5 +1,6 @@
 //! All database queries, grouped by topic:
 //! - `book`: versions, chapters, blocks and progress,
+//! - `contributors`: who worked on the book and on the projects,
 //! - `translations`: create, edit, review and delete translations,
 //! - `drafts`: old-version drafts and the review list,
 //! - `orphans`: translations whose block is gone,
@@ -9,6 +10,7 @@
 
 mod audit;
 mod book;
+mod contributors;
 mod drafts;
 mod orphans;
 mod project_suggestions;
@@ -23,6 +25,7 @@ pub const STATUS_REVIEWED: &str = "reviewed";
 
 pub use audit::{log_action, recent_audit};
 pub use book::{block_by_hash, blocks_of, chapters_of, first_headings, latest_version, progress};
+pub use contributors::{project_contributors, translation_contributors};
 pub use drafts::{draft_translations, find_draft};
 pub use orphans::{Orphan, orphan_translations};
 pub use project_suggestions::{

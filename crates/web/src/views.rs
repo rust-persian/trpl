@@ -3,12 +3,14 @@
 //! - `icons`: the SVG icons,
 //! - `reader`: the index and the chapter pages,
 //! - `projects`: the project cards, the project page and its admin form,
+//! - `contributors`: the chips of the people who helped,
 //! - `translate`: the translation form,
 //! - `login_page`: the login form,
 //! - `admin`: the admin panel (with its own folder).
 
 mod account;
 mod admin;
+mod contributors;
 mod icons;
 mod layout;
 mod login_page;
@@ -22,6 +24,7 @@ pub use admin::{
     UserRow, admin_dashboard, drafts, orphans, review_project_suggestions, review_suggestions,
     users,
 };
+pub use contributors::Contributor;
 pub use layout::Viewer;
 pub use login_page::{emergency_login, login};
 pub use projects::{
