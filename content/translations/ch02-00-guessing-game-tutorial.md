@@ -26,6 +26,9 @@
 
 دستور دوم ، دایرکتوری فعلی را به دایرکتوری پروژه‌ی جدید تغییر می‌دهد.
 
+<!-- block b68ce101def2dc76eeaeb2257ab560ecc73fcf0c790dea4090ede771097aa246 -->
+به فایل *Cargo.toml* تولیدشده نگاه کنید:
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
 
