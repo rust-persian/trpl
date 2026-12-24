@@ -4,6 +4,7 @@
 //! - `drafts`: old-version drafts and the review list,
 //! - `orphans`: translations whose block is gone,
 //! - `projects`: the project cards and their texts,
+//! - `removals`: deletions that must also leave the repository,
 //! - `users`: the admin users.
 
 mod audit;
@@ -12,6 +13,7 @@ mod drafts;
 mod orphans;
 mod project_suggestions;
 mod projects;
+mod removals;
 mod suggestions;
 mod translations;
 mod users;
@@ -31,8 +33,12 @@ pub use project_suggestions::{
     withdraw_project_suggestion,
 };
 pub use projects::{
-    DIFFICULTIES, ProjectInput, create_project, delete_project, difficulty_rank, list_projects,
-    project_by_id, project_by_slug, update_project,
+    DIFFICULTIES, ProjectInput, create_project, difficulty_rank, list_projects, project_by_id,
+    project_by_slug, update_project,
+};
+pub use removals::{
+    REMOVAL_PROJECT, delete_project_as_staff, delete_translation_as_staff,
+    delete_translations_as_staff, record_removal,
 };
 pub use suggestions::{
     SUGGESTION_APPROVED, SUGGESTION_PENDING, SUGGESTION_REJECTED, apply_translation, count_pending,
@@ -40,8 +46,8 @@ pub use suggestions::{
     review_suggestion, save_suggestion, set_status_as_staff, suggestions_of, withdraw_suggestion,
 };
 pub use translations::{
-    delete_translation, delete_translations, insert_translation, set_translation_status,
-    translation_by_hash, translations_for, update_translation,
+    insert_translation, set_translation_status, translation_by_hash, translations_for,
+    update_translation,
 };
 pub use users::{
     ROLE_ADMIN, ROLE_BLOCKED, ROLE_CONTRIBUTOR, ROLE_OWNER, count_users, create_user,

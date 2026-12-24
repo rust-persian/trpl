@@ -89,7 +89,8 @@ pub async fn set_translation_status<C: ConnectionTrait>(
 }
 
 /// Deletes the translation for `hash`. Returns the number of affected rows.
-pub async fn delete_translation(db: &DatabaseConnection, hash: &str) -> Result<u64> {
+/// Works with a connection and also inside a transaction.
+pub async fn delete_translation<C: ConnectionTrait>(db: &C, hash: &str) -> Result<u64> {
     let result = translations::Entity::delete_many()
         .filter(translations::Column::Hash.eq(hash))
         .exec(db)
@@ -99,7 +100,7 @@ pub async fn delete_translation(db: &DatabaseConnection, hash: &str) -> Result<u
 }
 
 /// Deletes the translations of all the given hashes. Returns the number of affected rows.
-pub async fn delete_translations(db: &DatabaseConnection, hashes: Vec<String>) -> Result<u64> {
+pub async fn delete_translations<C: ConnectionTrait>(db: &C, hashes: Vec<String>) -> Result<u64> {
     if hashes.is_empty() {
         return Ok(0);
     }

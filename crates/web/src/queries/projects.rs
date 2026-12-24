@@ -97,7 +97,8 @@ pub async fn update_project<C: ConnectionTrait>(
 }
 
 /// Returns the number of deleted rows.
-pub async fn delete_project(db: &DatabaseConnection, id: i32) -> Result<u64> {
+/// Works with a connection and also inside a transaction.
+pub async fn delete_project<C: ConnectionTrait>(db: &C, id: i32) -> Result<u64> {
     let result = projects::Entity::delete_by_id(id).exec(db).await?;
 
     Ok(result.rows_affected)

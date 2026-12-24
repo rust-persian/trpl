@@ -22,7 +22,7 @@ stop:
 
 # Tables worth backing up: hand-made content, people and their history.
 # versions, chapters and blocks are rebuilt by `just import`; sessions are temporary.
-backup_tables := "--table=translations --table=projects --table=users --table=translation_suggestions --table=project_suggestions --table=audit_log"
+backup_tables := "--table=translations --table=projects --table=users --table=translation_suggestions --table=project_suggestions --table=audit_log --table=repo_removals"
 
 # A plain dump on this computer only (git-ignored). For a safe copy use `just backup-cloud`.
 backup:
@@ -80,3 +80,9 @@ baseline *args:
 publish *args:
     docker compose up -d --wait
     cargo run -p publisher -- publish {{args}}
+
+# Removes from the repository what is no longer in the database
+# (deleted translations, deleted projects). Run by hand, dry run by default.
+prune *args:
+    docker compose up -d --wait
+    cargo run -p publisher -- prune {{args}}

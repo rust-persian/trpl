@@ -7,6 +7,7 @@ pub mod blocks;
 pub mod chapters;
 pub mod project_suggestions;
 pub mod projects;
+pub mod repo_removals;
 pub mod sessions;
 pub mod translation_suggestions;
 pub mod translations;

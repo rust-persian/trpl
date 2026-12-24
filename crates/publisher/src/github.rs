@@ -250,6 +250,34 @@ impl GitHub {
         Ok(true)
     }
 
+    /// The person for the commits that the bot writes itself.
+    pub fn bot(&self) -> Person {
+        Person {
+            name: self.bot_name.clone(),
+            email: self.bot_email.clone(),
+            date: now(),
+        }
+    }
+
+    /// All the files (not folders) under `prefix` at a tree.
+    pub async fn list_paths(&self, prefix: &str, tree: &str) -> Result<Vec<String>> {
+        let reply = self.get(&format!("git/trees/{tree}?recursive=1")).await?;
+
+        if reply["truncated"].as_bool().unwrap_or(false) {
+            bail!("the repository is too big to be listed in one answer");
+        }
+
+        Ok(reply["tree"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["type"].as_str() == Some("blob"))
+            .filter_map(|entry| entry["path"].as_str())
+            .filter(|path| path.starts_with(prefix))
+            .map(str::to_string)
+            .collect())
+    }
+
     /// The suggestions that are already in the last 100 commits:
     /// `Suggestion-Id` -> commit. It protects against a double commit when
     /// the publisher stopped before it could save the commit in the database.
@@ -286,15 +314,33 @@ impl GitHub {
         message: &str,
         author: &Person,
     ) -> Result<Head> {
-        let tree = if files.is_empty() {
+        self.commit_changes(parent, files, &[], message, author)
+            .await
+    }
+
+    /// Like `commit`, and it also deletes the files in `deletions`.
+    pub async fn commit_changes(
+        &self,
+        parent: &Head,
+        files: &[(String, String)],
+        deletions: &[String],
+        message: &str,
+        author: &Person,
+    ) -> Result<Head> {
+        let tree = if files.is_empty() && deletions.is_empty() {
             parent.tree.clone()
         } else {
-            let entries: Vec<Value> = files
+            let mut entries: Vec<Value> = files
                 .iter()
                 .map(|(path, content)| {
                     json!({ "path": path, "mode": "100644", "type": "blob", "content": content })
                 })
                 .collect();
+
+            // `"sha": null` removes the file from the new tree.
+            entries.extend(deletions.iter().map(
+                |path| json!({ "path": path, "mode": "100644", "type": "blob", "sha": null }),
+            ));
 
             let created = self
                 .post(

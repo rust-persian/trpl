@@ -19,6 +19,8 @@ pub struct Model {
     #[sea_orm(has_many)]
     pub audit_logs: HasMany<super::audit_log::Entity>,
     #[sea_orm(has_many)]
+    pub repo_removals: HasMany<super::repo_removals::Entity>,
+    #[sea_orm(has_many)]
     pub sessions: HasMany<super::sessions::Entity>,
 }
 

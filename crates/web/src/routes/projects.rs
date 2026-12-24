@@ -694,7 +694,7 @@ pub async fn edit_post(
     let data = read_form(&pairs);
     let id = data.id.ok_or(AppError::NotFound)?;
 
-    queries::project_by_id(db, id)
+    let old = queries::project_by_id(db, id)
         .await?
         .ok_or(AppError::NotFound)?;
 
@@ -717,6 +717,12 @@ pub async fn edit_post(
     match queries::update_project(&txn, id, input).await {
         Ok(Some(project)) => {
             queries::record_direct_project(&txn, me.id, &project).await?;
+
+            // A new slug is a new file: the old file must leave the repository.
+            if old.slug != project.slug {
+                queries::record_removal(&txn, me.id, queries::REMOVAL_PROJECT, &old.slug).await?;
+            }
+
             txn.commit().await?;
             state.pages.invalidate_all();
             Ok(saved(json, id))
@@ -732,9 +738,10 @@ pub async fn edit_post(
 
 pub async fn delete(
     State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
     Form(form): Form<DeleteForm>,
 ) -> Result<Response, AppError> {
-    queries::delete_project(&state.db, form.id).await?;
+    queries::delete_project_as_staff(&state.db, me.id, form.id).await?;
     state.pages.invalidate_all();
 
     Ok(redirect_to_list())

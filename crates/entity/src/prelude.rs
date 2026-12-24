@@ -5,6 +5,7 @@ pub use super::blocks::Entity as Blocks;
 pub use super::chapters::Entity as Chapters;
 pub use super::project_suggestions::Entity as ProjectSuggestions;
 pub use super::projects::Entity as Projects;
+pub use super::repo_removals::Entity as RepoRemovals;
 pub use super::sessions::Entity as Sessions;
 pub use super::translation_suggestions::Entity as TranslationSuggestions;
 pub use super::translations::Entity as Translations;

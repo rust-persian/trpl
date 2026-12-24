@@ -282,13 +282,14 @@ pub async fn edit_post(
 
 pub async fn delete(
     State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
     Form(form): Form<DeleteForm>,
 ) -> Result<Response, AppError> {
     let db = &state.db;
 
     let back = valid_back(db, &form.back).await?;
 
-    queries::delete_translation(db, &form.hash).await?;
+    queries::delete_translation_as_staff(db, me.id, &form.hash).await?;
     state.pages.invalidate_all();
 
     Ok(redirect_back(&back, &form.hash))

@@ -1,23 +1,28 @@
 //! Writes the approved contributions into the repository, one commit each.
 //!
 //!   publisher baseline [--apply]   one-time snapshot of the database
-//!   publisher publish  [--apply]   one commit per approved suggestion
+//!   publisher publish  [--apply]   one commit per approved suggestion,
+//!                                  then the deletions, then the reports
+//!   publisher prune    [--apply]   removes what is in the repository but
+//!                                  no longer in the database (run by hand)
 //!
 //! Without `--apply` nothing is written: it only shows what it would do.
 
 mod content;
 mod github;
 mod queue;
+mod removals;
+mod stats;
 
 use anyhow::{Context, Result, bail};
 use content::{Files, ProjectDoc};
-use entity::{project_suggestions, projects, users};
+use entity::{project_suggestions, projects, repo_removals, users};
 use github::{Config, GitHub, Head, Person};
 use queue::{BookIndex, Item};
 use sea_orm::{Database, DatabaseConnection, prelude::DateTimeWithTimeZone};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-const USAGE: &str = "usage: publisher <baseline|publish> [--apply]";
+const USAGE: &str = "usage: publisher <baseline|publish|prune> [--apply]";
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -29,6 +34,7 @@ async fn main() -> Result<()> {
     match args.first().map(String::as_str) {
         Some("baseline") => baseline(apply).await,
         Some("publish") => publish(apply).await,
+        Some("prune") => prune(apply).await,
         _ => {
             eprintln!("{USAGE}");
             std::process::exit(2);
@@ -67,6 +73,25 @@ fn person_of(user: &users::Model, date: String) -> Option<Person> {
     let (name, email) = identity(user)?;
 
     Some(Person { name, email, date })
+}
+
+/// The person who deleted something. If that account is gone, the owner
+/// stands in, so a deletion is never stuck.
+fn removal_author(
+    users: &HashMap<i32, users::Model>,
+    actor_id: Option<i32>,
+    date: String,
+) -> Option<Person> {
+    let by_actor = actor_id
+        .and_then(|id| users.get(&id))
+        .and_then(|user| person_of(user, date.clone()));
+
+    by_actor.or_else(|| {
+        users
+            .values()
+            .find(|user| user.role == "owner")
+            .and_then(|user| person_of(user, date))
+    })
 }
 
 // ---------- baseline ----------
@@ -288,19 +313,42 @@ async fn publish(apply: bool) -> Result<()> {
         bail!("the repository has no `content/` yet: run `just baseline --apply` first");
     }
 
-    let waiting = queue::load_queue(&db).await?;
+    let users = queue::users_by_id(&db).await?;
+
+    // The order matters: first what was approved, then what was deleted
+    // (so a deletion that came later wins), and the reports come last,
+    // because they count what is in the repository now.
+    publish_queue(&db, &github, &mut head, &users, apply).await?;
+    remove_deleted(&db, &github, &mut head, &users, apply).await?;
+    update_reports(&db, &github, &mut head, apply).await?;
+
+    if !apply {
+        println!("nothing was written. Add --apply to commit.");
+    }
+
+    Ok(())
+}
+
+/// One commit for each approved suggestion that is not in the repository.
+async fn publish_queue(
+    db: &DatabaseConnection,
+    github: &GitHub,
+    head: &mut Head,
+    users: &HashMap<i32, users::Model>,
+    apply: bool,
+) -> Result<()> {
+    let waiting = queue::load_queue(db).await?;
 
     if waiting.is_empty() {
-        println!("nothing to publish");
+        println!("no approved suggestion is waiting");
         return Ok(());
     }
 
     println!("{} approved suggestion(s) are waiting", waiting.len());
 
     let done = github.published().await?;
-    let index = queue::load_index(&db).await?;
-    let users = queue::users_by_id(&db).await?;
-    let projects = queue::projects_by_id(&db).await?;
+    let index = queue::load_index(db).await?;
+    let projects = queue::projects_by_id(db).await?;
 
     for item in waiting {
         let key = item.key();
@@ -309,7 +357,7 @@ async fn publish(apply: bool) -> Result<()> {
             println!("{key}: already in the repository ({})", short(sha));
 
             if apply {
-                queue::set_commit(&db, item, sha).await?;
+                queue::set_commit(db, item, sha).await?;
             }
 
             continue;
@@ -325,7 +373,7 @@ async fn publish(apply: bool) -> Result<()> {
             continue;
         };
 
-        let files = match plan(&github, &head, &index, &projects, &item).await? {
+        let files = match plan(github, head, &index, &projects, &item).await? {
             Plan::Files(files) => files,
             Plan::Skip(reason) => {
                 println!("{key}: SKIPPED, {reason}");
@@ -376,15 +424,311 @@ async fn publish(apply: bool) -> Result<()> {
             continue;
         }
 
-        head = github.commit(&head, &files, &message, &author).await?;
-        queue::set_commit(&db, item, &head.commit).await?;
+        *head = github.commit(head, &files, &message, &author).await?;
+        queue::set_commit(db, item, &head.commit).await?;
 
         println!("    committed {}", short(&head.commit));
     }
 
-    if !apply {
-        println!("nothing was written. Add --apply to commit.");
+    Ok(())
+}
+
+// ---------- deleted things ----------
+
+/// A translation that was written again after it was deleted is a new
+/// translation: the old deletion must not remove it.
+fn written_again(
+    times: &HashMap<String, DateTimeWithTimeZone>,
+    row: &repo_removals::Model,
+) -> bool {
+    times
+        .get(&row.target)
+        .is_some_and(|time| *time > row.created_at)
+}
+
+async fn finish(
+    db: &DatabaseConnection,
+    row: repo_removals::Model,
+    sha: Option<&str>,
+    apply: bool,
+) -> Result<()> {
+    if apply {
+        queue::finish_removal(db, row, sha).await?;
     }
+
+    Ok(())
+}
+
+/// Takes deleted translations and deleted or renamed projects out of the
+/// repository. The decision is made from the state of the database now, so
+/// something that exists again is never removed.
+async fn remove_deleted(
+    db: &DatabaseConnection,
+    github: &GitHub,
+    head: &mut Head,
+    users: &HashMap<i32, users::Model>,
+    apply: bool,
+) -> Result<()> {
+    let pending = queue::pending_removals(db).await?;
+
+    if pending.is_empty() {
+        return Ok(());
+    }
+
+    println!("{} deletion(s) are waiting", pending.len());
+
+    let times = queue::translation_times(db).await?;
+    let projects = queue::projects_by_id(db).await?;
+    let slugs: HashSet<&str> = projects
+        .values()
+        .map(|project| project.slug.as_str())
+        .collect();
+
+    let mut by_actor: BTreeMap<Option<i32>, Vec<repo_removals::Model>> = BTreeMap::new();
+    let mut project_rows: Vec<repo_removals::Model> = Vec::new();
+
+    for row in pending {
+        if row.kind == "project" {
+            project_rows.push(row);
+        } else {
+            by_actor.entry(row.actor_id).or_default().push(row);
+        }
+    }
+
+    // Translations: one commit for each person who deleted something.
+    for (actor_id, rows) in by_actor {
+        let hashes: HashSet<&str> = rows
+            .iter()
+            .filter(|row| !written_again(&times, row))
+            .map(|row| row.target.as_str())
+            .collect();
+
+        let change = if hashes.is_empty() {
+            removals::Change::default()
+        } else {
+            removals::translations(github, head, |hash| hashes.contains(hash)).await?
+        };
+
+        if change.is_empty() {
+            println!(
+                "translations: nothing to remove for {} deletion(s)",
+                rows.len()
+            );
+
+            for row in rows {
+                finish(db, row, None, apply).await?;
+            }
+
+            continue;
+        }
+
+        let date = rows
+            .last()
+            .map_or_else(github::now, |row| time_text(&row.created_at));
+        let Some(author) = removal_author(users, actor_id, date) else {
+            println!("translations: SKIPPED, nobody with a GitHub identity to credit");
+            continue;
+        };
+
+        let count = hashes.len();
+        let message = format!(
+            "translation: remove {count} deleted block(s)\n\n\
+             Deleted from the site by {}.\n",
+            author.name
+        );
+
+        println!(
+            "translations: remove {count} block(s) - author {}",
+            author.name
+        );
+
+        for (path, _) in &change.files {
+            println!("    change {path}");
+        }
+        for path in &change.deletions {
+            println!("    delete {path}");
+        }
+
+        if !apply {
+            continue;
+        }
+
+        *head = github
+            .commit_changes(head, &change.files, &change.deletions, &message, &author)
+            .await?;
+
+        println!("    committed {}", short(&head.commit));
+
+        for row in rows {
+            finish(db, row, Some(&head.commit), apply).await?;
+        }
+    }
+
+    // Projects: one commit for each removed file.
+    for row in project_rows {
+        let slug = row.target.clone();
+
+        if slugs.contains(slug.as_str()) {
+            println!("project {slug}: exists again, nothing to remove");
+            finish(db, row, None, apply).await?;
+            continue;
+        }
+
+        let change = match removals::project(github, head, &slug).await {
+            Ok(change) => change,
+            Err(error) => {
+                println!("project {slug}: SKIPPED, {error}");
+                finish(db, row, None, apply).await?;
+                continue;
+            }
+        };
+
+        if change.is_empty() {
+            println!("project {slug}: not in the repository");
+            finish(db, row, None, apply).await?;
+            continue;
+        }
+
+        let Some(author) = removal_author(users, row.actor_id, time_text(&row.created_at)) else {
+            println!("project {slug}: SKIPPED, nobody with a GitHub identity to credit");
+            continue;
+        };
+
+        let message = format!(
+            "project: remove {slug}\n\n\
+             The project was deleted or got a new slug. Done by {}.\n",
+            author.name
+        );
+
+        println!("project {slug}: remove the file - author {}", author.name);
+
+        if !apply {
+            continue;
+        }
+
+        *head = github
+            .commit_changes(head, &change.files, &change.deletions, &message, &author)
+            .await?;
+
+        println!("    committed {}", short(&head.commit));
+
+        finish(db, row, Some(&head.commit), apply).await?;
+    }
+
+    Ok(())
+}
+
+// ---------- reports ----------
+
+/// Keeps `CONTRIBUTORS.md` and `STATUS.md` up to date, in a commit of the bot.
+async fn update_reports(
+    db: &DatabaseConnection,
+    github: &GitHub,
+    head: &mut Head,
+    apply: bool,
+) -> Result<()> {
+    let mut changed: Files = Vec::new();
+
+    for (path, text) in stats::render(db).await? {
+        let current = github.read_file(&path, &head.commit).await?;
+
+        if current.as_deref() != Some(text.as_str()) {
+            changed.push((path, text));
+        }
+    }
+
+    if changed.is_empty() {
+        return Ok(());
+    }
+
+    println!("reports changed:");
+
+    for (path, _) in &changed {
+        println!("    {path}");
+    }
+
+    if !apply {
+        return Ok(());
+    }
+
+    let message = "docs: update the contributors and the status of the book\n\n\
+                   Generated by the publisher from the database.\n";
+
+    *head = github
+        .commit(head, &changed, message, &github.bot())
+        .await?;
+
+    println!("    committed {}", short(&head.commit));
+
+    Ok(())
+}
+
+// ---------- prune ----------
+
+/// Compares the repository with the database and removes what exists only
+/// in the repository: sections of translations that no longer exist, and
+/// project files whose slug is not in the database. It is for the
+/// deletions that happened before the removal queue existed.
+async fn prune(apply: bool) -> Result<()> {
+    let db = connect_db().await?;
+    let github = GitHub::connect(Config::from_env()?).await?;
+    let head = github.head().await?;
+
+    let known: HashSet<String> = queue::translation_times(&db).await?.into_keys().collect();
+
+    if known.is_empty() {
+        bail!("the database has no translations: refusing to prune, it would delete everything");
+    }
+
+    let projects = queue::projects_by_id(&db).await?;
+    let slugs: HashSet<&str> = projects
+        .values()
+        .map(|project| project.slug.as_str())
+        .collect();
+
+    let mut change = removals::translations(&github, &head, |hash| !known.contains(hash)).await?;
+
+    if slugs.is_empty() {
+        println!("the database has no projects: project files are left alone");
+    } else {
+        change
+            .deletions
+            .extend(removals::unknown_projects(&github, &head, &slugs).await?);
+    }
+
+    if change.is_empty() {
+        println!("the repository has nothing that the database does not have");
+        return Ok(());
+    }
+
+    for (path, _) in &change.files {
+        println!("change {path} (sections of deleted translations leave)");
+    }
+    for path in &change.deletions {
+        println!("delete {path}");
+    }
+
+    if !apply {
+        println!("nothing was written. Add --apply to commit it.");
+        return Ok(());
+    }
+
+    let users = queue::users_by_id(&db).await?;
+    let owner = users
+        .values()
+        .find(|user| user.role == "owner")
+        .context("there is no owner in the database")?;
+    let author = person_of(owner, github::now())
+        .context("the owner has no GitHub login yet: log in with GitHub once")?;
+
+    let message = "content: remove what is no longer in the database\n\n\
+                   Sections of deleted translations and files of deleted projects.\n";
+
+    let new_head = github
+        .commit_changes(&head, &change.files, &change.deletions, message, &author)
+        .await?;
+
+    println!("committed {}", short(&new_head.commit));
 
     Ok(())
 }

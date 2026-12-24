@@ -1,12 +1,12 @@
 use axum::{
-    Form,
+    Extension, Form,
     extract::State,
     response::{IntoResponse, Redirect, Response},
 };
 use maud::Html;
 use serde::Deserialize;
 
-use crate::{error::AppError, queries, state::AppState, views};
+use crate::{auth::CurrentUser, error::AppError, queries, state::AppState, views};
 
 #[derive(Deserialize)]
 pub struct OrphanDeleteForm {
@@ -21,19 +21,23 @@ pub async fn list(State(state): State<AppState>) -> Result<Html, AppError> {
 
 pub async fn delete(
     State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
     Form(form): Form<OrphanDeleteForm>,
 ) -> Result<Response, AppError> {
     let db = &state.db;
 
     // Safety check: never delete a translation that is still in use.
     if queries::block_by_hash(db, &form.hash).await?.is_none() {
-        queries::delete_translation(db, &form.hash).await?;
+        queries::delete_translation_as_staff(db, me.id, &form.hash).await?;
     }
 
     Ok(Redirect::to("/admin/orphans").into_response())
 }
 
-pub async fn delete_all(State(state): State<AppState>) -> Result<Response, AppError> {
+pub async fn delete_all(
+    State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
+) -> Result<Response, AppError> {
     let db = &state.db;
 
     // The orphan list is computed again here, on the server, so only
@@ -44,7 +48,7 @@ pub async fn delete_all(State(state): State<AppState>) -> Result<Response, AppEr
         .map(|orphan| orphan.hash)
         .collect();
 
-    queries::delete_translations(db, hashes).await?;
+    queries::delete_translations_as_staff(db, me.id, hashes).await?;
 
     Ok(Redirect::to("/admin/orphans").into_response())
 }

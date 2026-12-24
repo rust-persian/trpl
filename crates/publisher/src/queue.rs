@@ -2,12 +2,12 @@
 
 use anyhow::{Result, bail};
 use entity::{
-    blocks, chapters, project_suggestions, projects, translation_suggestions, translations, users,
-    versions,
+    blocks, chapters, project_suggestions, projects, repo_removals, translation_suggestions,
+    translations, users, versions,
 };
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
-    prelude::DateTimeWithTimeZone,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set, prelude::DateTimeWithTimeZone,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -212,4 +212,49 @@ pub async fn load_index(db: &DatabaseConnection) -> Result<BookIndex> {
         chapters: chapter_map,
         files_of_hash,
     })
+}
+
+// ---------- deleted things ----------
+
+/// Deletions that are not in the repository yet, oldest first.
+pub async fn pending_removals(db: &DatabaseConnection) -> Result<Vec<repo_removals::Model>> {
+    let rows = repo_removals::Entity::find()
+        .filter(repo_removals::Column::DoneAt.is_null())
+        .order_by_asc(repo_removals::Column::Id)
+        .all(db)
+        .await?;
+
+    Ok(rows)
+}
+
+/// Marks a deletion as done. `sha` is the commit that removed it, or `None`
+/// when there was nothing to remove (it was never in the repository, or the
+/// thing exists again).
+pub async fn finish_removal(
+    db: &DatabaseConnection,
+    row: repo_removals::Model,
+    sha: Option<&str>,
+) -> Result<()> {
+    let mut active: repo_removals::ActiveModel = row.into();
+    active.done_at = Set(Some(chrono::Utc::now().fixed_offset()));
+    active.commit_sha = Set(sha.map(str::to_string));
+    active.update(db).await?;
+
+    Ok(())
+}
+
+/// hash -> when this translation row was last written. A translation that
+/// was written after its deletion is a new translation, not the deleted one.
+pub async fn translation_times(
+    db: &DatabaseConnection,
+) -> Result<HashMap<String, DateTimeWithTimeZone>> {
+    let rows = translations::Entity::find()
+        .select_only()
+        .column(translations::Column::Hash)
+        .column(translations::Column::UpdatedAt)
+        .into_tuple::<(String, DateTimeWithTimeZone)>()
+        .all(db)
+        .await?;
+
+    Ok(rows.into_iter().collect())
 }
