@@ -40,5 +40,8 @@
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
 
+<!-- block e38f7c4f147f1f2eca05904a012d8fd80e49f7e9594136bbfeec0fafeab2cd68 -->
+حالا بیایید این برنامه‌ی «سلام، دنیا!» را کامپایل کنیم و در همان مرحله با دستور `cargo run` اجرایش کنیم:
+
 <!-- block 30ac03ff33731529441be8fbe52a3bd0d4c5ec830e806d54692168ebb7f98ada -->
 ## خلاصه
