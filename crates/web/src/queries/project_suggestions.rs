@@ -5,7 +5,7 @@ use sea_orm::{
     PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
-use super::{ProjectInput, SUGGESTION_PENDING};
+use super::{ProjectInput, SUGGESTION_APPROVED, SUGGESTION_PENDING};
 
 /// The pending suggestion of this author for this project, if there is one.
 /// (The database allows only one per author and project.)
@@ -180,6 +180,63 @@ pub async fn apply_project_suggestion<C: ConnectionTrait>(
     active.body = Set(suggestion.body.clone());
     active.updated_at = Set(chrono::Utc::now().fixed_offset());
     active.update(db).await?;
+
+    Ok(())
+}
+
+/// A project that a staff member created or saved directly leaves the same
+/// trail as a suggestion (author and reviewer are the same person).
+///
+/// Saving often is normal (Ctrl+Enter), so while the earlier line of the
+/// same person and project is not in the repository yet, it is updated
+/// instead of adding a new one: many saves become one commit.
+pub async fn record_direct_project<C: ConnectionTrait>(
+    db: &C,
+    user_id: i32,
+    project: &projects::Model,
+) -> Result<()> {
+    let waiting = suggestions::Entity::find()
+        .filter(suggestions::Column::ProjectId.eq(project.id))
+        .filter(suggestions::Column::AuthorId.eq(user_id))
+        .filter(suggestions::Column::ReviewerId.eq(user_id))
+        .filter(suggestions::Column::Status.eq(SUGGESTION_APPROVED))
+        .filter(suggestions::Column::CommitSha.is_null())
+        .one(db)
+        .await?;
+
+    let now = chrono::Utc::now().fixed_offset();
+
+    match waiting {
+        Some(existing) => {
+            let mut active: suggestions::ActiveModel = existing.into();
+            active.title = Set(project.title.clone());
+            active.summary = Set(project.summary.clone());
+            active.difficulty = Set(project.difficulty.clone());
+            active.prerequisites = Set(project.prerequisites.clone());
+            active.crates = Set(project.crates.clone());
+            active.body = Set(project.body.clone());
+            active.reviewed_at = Set(Some(now));
+            active.update(db).await?;
+        }
+        None => {
+            suggestions::ActiveModel {
+                project_id: Set(project.id),
+                title: Set(project.title.clone()),
+                summary: Set(project.summary.clone()),
+                difficulty: Set(project.difficulty.clone()),
+                prerequisites: Set(project.prerequisites.clone()),
+                crates: Set(project.crates.clone()),
+                body: Set(project.body.clone()),
+                author_id: Set(Some(user_id)),
+                status: Set(SUGGESTION_APPROVED.to_string()),
+                reviewer_id: Set(Some(user_id)),
+                reviewed_at: Set(Some(now)),
+                ..Default::default()
+            }
+            .insert(db)
+            .await?;
+        }
+    }
 
     Ok(())
 }

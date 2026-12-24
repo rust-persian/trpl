@@ -1,5 +1,5 @@
 use axum::{
-    Form,
+    Extension, Form,
     extract::State,
     response::{IntoResponse, Redirect, Response},
 };
@@ -8,6 +8,7 @@ use serde::Deserialize;
 
 use super::text::{index_position, page_href, translate_url};
 use crate::{
+    auth::CurrentUser,
     error::AppError,
     queries,
     state::AppState,
@@ -45,11 +46,14 @@ pub async fn list(State(state): State<AppState>) -> Result<Html, AppError> {
     Ok(views::drafts(&rows))
 }
 
+/// "Reviewed": the translation leaves the draft state, and the person who
+/// clicked is recorded, so it goes to the repository.
 pub async fn review(
     State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
     Form(form): Form<ReviewForm>,
 ) -> Result<Response, AppError> {
-    queries::set_translation_status(&state.db, &form.hash, queries::STATUS_REVIEWED).await?;
+    queries::set_status_as_staff(&state.db, me.id, &form.hash, queries::STATUS_REVIEWED).await?;
     state.pages.invalidate_all();
 
     Ok(Redirect::to(DRAFTS_PATH).into_response())

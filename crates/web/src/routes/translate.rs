@@ -1,5 +1,5 @@
 use axum::{
-    Form,
+    Extension, Form,
     extract::{Query, State},
     response::{IntoResponse, Redirect, Response},
 };
@@ -10,6 +10,7 @@ use serde::Deserialize;
 
 use super::{drafts::DRAFTS_PATH, text::persian_digits};
 use crate::{
+    auth::CurrentUser,
     error::AppError,
     queries,
     state::AppState,
@@ -295,6 +296,7 @@ pub async fn delete(
 
 pub async fn status(
     State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
     Form(form): Form<StatusForm>,
 ) -> Result<Response, AppError> {
     let db = &state.db;
@@ -305,7 +307,8 @@ pub async fn status(
         return Err(AppError::NotFound);
     }
 
-    queries::set_translation_status(db, &form.hash, &form.status).await?;
+    // "Reviewed" is recorded with the name of the person who clicked.
+    queries::set_status_as_staff(db, me.id, &form.hash, &form.status).await?;
     state.pages.invalidate_all();
 
     Ok(redirect_back(&back, &form.hash))

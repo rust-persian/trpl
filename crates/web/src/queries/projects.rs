@@ -1,7 +1,8 @@
 use anyhow::Result;
 use entity::projects;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter,
+    QueryOrder, Set,
 };
 
 /// The difficulty keys stored in the database, from easiest to hardest.
@@ -50,12 +51,12 @@ pub async fn project_by_slug(
     Ok(row)
 }
 
-pub async fn project_by_id(db: &DatabaseConnection, id: i32) -> Result<Option<projects::Model>> {
+pub async fn project_by_id<C: ConnectionTrait>(db: &C, id: i32) -> Result<Option<projects::Model>> {
     Ok(projects::Entity::find_by_id(id).one(db).await?)
 }
 
-pub async fn create_project(
-    db: &DatabaseConnection,
+pub async fn create_project<C: ConnectionTrait>(
+    db: &C,
     input: ProjectInput,
 ) -> Result<projects::Model> {
     let model = projects::ActiveModel {
@@ -73,8 +74,8 @@ pub async fn create_project(
 }
 
 /// Returns `Ok(None)` if no project with this id exists.
-pub async fn update_project(
-    db: &DatabaseConnection,
+pub async fn update_project<C: ConnectionTrait>(
+    db: &C,
     id: i32,
     input: ProjectInput,
 ) -> Result<Option<projects::Model>> {

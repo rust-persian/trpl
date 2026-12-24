@@ -1,6 +1,9 @@
 use anyhow::Result;
 use entity::translations;
-use sea_orm::{ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter,
+    Set,
+};
 use std::collections::HashMap;
 
 use super::STATUS_DRAFT;
@@ -21,8 +24,9 @@ pub async fn translations_for(
         .collect())
 }
 
-pub async fn translation_by_hash(
-    db: &DatabaseConnection,
+/// Works with a connection and also inside a transaction.
+pub async fn translation_by_hash<C: ConnectionTrait>(
+    db: &C,
     hash: &str,
 ) -> Result<Option<translations::Model>> {
     let row = translations::Entity::find()
@@ -69,8 +73,8 @@ pub async fn update_translation(
 
 /// Sets the status of a translation.
 /// Returns `Ok(None)` if no translation with this hash exists.
-pub async fn set_translation_status(
-    db: &DatabaseConnection,
+pub async fn set_translation_status<C: ConnectionTrait>(
+    db: &C,
     hash: &str,
     status: &str,
 ) -> Result<Option<translations::Model>> {

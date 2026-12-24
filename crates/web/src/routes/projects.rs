@@ -3,14 +3,14 @@
 //! - admin: list, create, edit, delete and the live preview.
 
 use axum::{
-    Form, Json,
+    Extension, Form, Json,
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Redirect, Response},
 };
 use book_core::{Block, BlockKind, link_definitions, render_html, split_blocks};
 use maud::{Html, html};
-use sea_orm::DatabaseConnection;
+use sea_orm::{DatabaseConnection, TransactionTrait};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -19,6 +19,7 @@ use super::{
     text::{heading_text, index_position, page_href, persian_digits},
 };
 use crate::{
+    auth::CurrentUser,
     error::AppError,
     queries, security,
     state::AppState,
@@ -616,6 +617,7 @@ pub async fn new_get(State(state): State<AppState>) -> Result<Html, AppError> {
 
 pub async fn new_post(
     State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
     headers: HeaderMap,
     Form(pairs): Form<Vec<(String, String)>>,
 ) -> Result<Response, AppError> {
@@ -633,8 +635,13 @@ pub async fn new_post(
         return Ok(form_error(json, &data, &chapters, SLUG_TAKEN));
     }
 
-    match queries::create_project(db, input).await {
+    // The project and its trail (who, when) are saved together or not at all.
+    let txn = db.begin().await?;
+
+    match queries::create_project(&txn, input).await {
         Ok(project) => {
+            queries::record_direct_project(&txn, me.id, &project).await?;
+            txn.commit().await?;
             state.pages.invalidate_all();
             Ok(saved(json, project.id))
         }
@@ -678,6 +685,7 @@ pub async fn edit_get(
 
 pub async fn edit_post(
     State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
     headers: HeaderMap,
     Form(pairs): Form<Vec<(String, String)>>,
 ) -> Result<Response, AppError> {
@@ -703,8 +711,13 @@ pub async fn edit_post(
         return Ok(form_error(json, &data, &chapters, SLUG_TAKEN));
     }
 
-    match queries::update_project(db, id, input).await {
-        Ok(Some(_)) => {
+    // The change and its trail (who, when) are saved together or not at all.
+    let txn = db.begin().await?;
+
+    match queries::update_project(&txn, id, input).await {
+        Ok(Some(project)) => {
+            queries::record_direct_project(&txn, me.id, &project).await?;
+            txn.commit().await?;
             state.pages.invalidate_all();
             Ok(saved(json, id))
         }

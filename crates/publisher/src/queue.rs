@@ -49,6 +49,12 @@ impl Item {
         }
     }
 
+    /// A staff member who saved or reviewed their own work: author and
+    /// reviewer are the same person.
+    pub fn is_direct(&self) -> bool {
+        self.author_id().is_some() && self.author_id() == self.reviewer_id()
+    }
+
     /// When the reviewer decided; this is the date of the commit.
     pub fn decided_at(&self) -> DateTimeWithTimeZone {
         match self {
@@ -114,9 +120,13 @@ pub async fn projects_by_id(db: &DatabaseConnection) -> Result<HashMap<i32, proj
         .collect())
 }
 
-/// hash of the English block -> Persian text
-pub async fn translations_by_hash(db: &DatabaseConnection) -> Result<HashMap<String, String>> {
-    let rows = translations::Entity::find().all(db).await?;
+/// hash of the English block -> Persian text, of the reviewed translations only.
+/// A draft is not final, so it does not go to the repository.
+pub async fn reviewed_translations(db: &DatabaseConnection) -> Result<HashMap<String, String>> {
+    let rows = translations::Entity::find()
+        .filter(translations::Column::Status.eq("reviewed"))
+        .all(db)
+        .await?;
 
     Ok(rows.into_iter().map(|row| (row.hash, row.body)).collect())
 }

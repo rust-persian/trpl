@@ -2,10 +2,10 @@ use anyhow::Result;
 use entity::{translation_suggestions as suggestions, translations};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait,
-    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
 };
 
-use super::STATUS_REVIEWED;
+use super::{STATUS_REVIEWED, set_translation_status, translation_by_hash};
 
 pub const SUGGESTION_PENDING: &str = "pending";
 pub const SUGGESTION_APPROVED: &str = "approved";
@@ -174,6 +174,56 @@ pub async fn apply_translation<C: ConnectionTrait>(db: &C, hash: &str, body: &st
             .await?;
         }
     }
+
+    Ok(())
+}
+
+/// A change that a staff member made directly leaves the same trail as a
+/// suggestion: an "approved" line (author, reviewer, time). Author and
+/// reviewer are the same person. The publisher commits it to the repository.
+async fn record_direct_translation<C: ConnectionTrait>(
+    db: &C,
+    user_id: i32,
+    hash: &str,
+    body: &str,
+) -> Result<()> {
+    suggestions::ActiveModel {
+        block_hash: Set(hash.to_string()),
+        body: Set(body.to_string()),
+        author_id: Set(Some(user_id)),
+        status: Set(SUGGESTION_APPROVED.to_string()),
+        reviewer_id: Set(Some(user_id)),
+        reviewed_at: Set(Some(chrono::Utc::now().fixed_offset())),
+        ..Default::default()
+    }
+    .insert(db)
+    .await?;
+
+    Ok(())
+}
+
+/// A staff member sets the status of a translation (draft or reviewed).
+/// The moment a draft becomes "reviewed" it is recorded, in the same
+/// transaction, so it goes to the repository. A draft never does.
+pub async fn set_status_as_staff(
+    db: &DatabaseConnection,
+    user_id: i32,
+    hash: &str,
+    status: &str,
+) -> Result<()> {
+    let txn = db.begin().await?;
+
+    let Some(current) = translation_by_hash(&txn, hash).await? else {
+        return Ok(());
+    };
+
+    set_translation_status(&txn, hash, status).await?;
+
+    if status == STATUS_REVIEWED && current.status != STATUS_REVIEWED {
+        record_direct_translation(&txn, user_id, hash, &current.body).await?;
+    }
+
+    txn.commit().await?;
 
     Ok(())
 }

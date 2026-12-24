@@ -83,7 +83,7 @@ async fn baseline(apply: bool) -> Result<()> {
     }
 
     let index = queue::load_index(&db).await?;
-    let translations = queue::translations_by_hash(&db).await?;
+    let translations = queue::reviewed_translations(&db).await?;
     let projects = queue::projects_by_id(&db).await?;
     let users = queue::users_by_id(&db).await?;
 
@@ -333,18 +333,25 @@ async fn publish(apply: bool) -> Result<()> {
             }
         };
 
-        let reviewed_by = item
-            .reviewer_id()
-            .and_then(|id| users.get(&id))
-            .and_then(identity)
-            .map(|(name, email)| format!("Reviewed-by: {name} <{email}>\n"))
-            .unwrap_or_default();
+        // Someone who saved their own work has no separate reviewer.
+        let credit = if item.is_direct() {
+            format!("Direct edit by {}.", author.name)
+        } else {
+            format!("Suggested by {}.", author.name)
+        };
+
+        let reviewed_by = if item.is_direct() {
+            String::new()
+        } else {
+            item.reviewer_id()
+                .and_then(|id| users.get(&id))
+                .and_then(identity)
+                .map(|(name, email)| format!("Reviewed-by: {name} <{email}>\n"))
+                .unwrap_or_default()
+        };
 
         let subject = subject_of(&item, &files, &projects);
-        let message = format!(
-            "{subject}\n\nSuggested by {}.\n\nSuggestion-Id: {key}\n{reviewed_by}",
-            author.name
-        );
+        let message = format!("{subject}\n\n{credit}\n\nSuggestion-Id: {key}\n{reviewed_by}");
 
         println!("{key}: {subject} - author {}", author.name);
 
