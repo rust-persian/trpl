@@ -70,3 +70,13 @@ restore-secure key file:
     docker compose up -d --wait
     age -d -i "{{key}}" "{{file}}" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 --single-transaction'
     just fix-sequences
+# The publisher writes approved contributions into the repository (content/).
+# Without --apply it only shows what it would do.
+# Example: just baseline --apply
+baseline *args:
+    docker compose up -d --wait
+    cargo run -p publisher -- baseline {{args}}
+
+publish *args:
+    docker compose up -d --wait
+    cargo run -p publisher -- publish {{args}}
