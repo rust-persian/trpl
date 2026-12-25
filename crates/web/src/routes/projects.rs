@@ -359,8 +359,8 @@ fn render_project_block(block: &Block, link_defs: &str) -> String {
         BlockKind::Code => format!(
             "<details class=\"project-code\">\
              <summary>\
-             <span class=\"code-reveal-title\">کد این مرحله</span>\
-             <span class=\"code-reveal-hint\">اول متن بالا را بخوان و فکر کن، بعد کد را ببین</span>\
+             <span class=\"code-reveal-title\">ضد copy/paste و تنبلی ؛ خودتان تایپ کنید!</span>\
+             <span class=\"code-reveal-hint\">مطالب اطراف کد را بادقت بخوانید و بعد کد را ببینید</span>\
              </summary>{html}</details>"
         ),
         _ => security::sanitize_html(&html),
