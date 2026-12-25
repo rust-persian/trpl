@@ -141,7 +141,7 @@ Rust همه‌چیز را داخل کامنت‌ها نادیده می‌گیر�
 <!-- block ba4261231b9993df5a91a81f3db18595807f913ee60d115a00645a4776589820 -->
 اگر در ابتدای برنامه ماژول `io` را با `use std::io;` وارد نکرده بودیم، باز هم می‌توانستیم با نوشتن فراخوانی این تابع به‌صورت `std::io::stdin` از آن استفاده کنیم. 
 
-تابع `stdin` نمونه‌ای از [`std::io::Stdin`](https://doc.rust-lang.org/std/io/struct.Stdin.html)<!-- ignore --> را برمی‌گرداند؛ نوعی که نشان‌دهنده‌ی هندلی (handle) به ورودی استاندارد (standard input) ترمینال شماست.
+تابع `stdin` نمونه‌ای از [`std::io::Stdin`](https://doc.rust-lang.org/std/io/struct.Stdin.html)<!-- ignore --> برمی‌گرداند؛ نوعی که نشان‌دهنده‌ی هندلی (handle) به ورودی استاندارد (standard input) ترمینال شماست.
 
 <!-- block 30ac03ff33731529441be8fbe52a3bd0d4c5ec830e806d54692168ebb7f98ada -->
 ## خلاصه
