@@ -3,7 +3,12 @@ title: "مرتب‌سازی حبابی (Bubble Sort)"
 slug: "bubble-sort-generic"
 difficulty: "easy"
 summary: "پیاده‌سازی گام‌به‌گام الگوریتم مرتب‌سازی حبابی به صورت جنریک برای انواع داده با بررسی چالش‌های قرض‌گرفتن در جابه‌جایی، تحلیل عملی پیچیدگی زمانی و تست‌های واحد و یکپارچه."
-prerequisites: []
+prerequisites:
+  - "ch01-01-installation.md"
+  - "ch01-03-hello-cargo.md"
+  - "ch04-00-understanding-ownership.md"
+  - "ch05-00-structs.md"
+  - "ch07-00-managing-growing-projects-with-packages-crates-and-modules.md"
 crates: []
 ---
 
