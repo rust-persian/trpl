@@ -180,5 +180,8 @@ Rust همه‌چیز را داخل کامنت‌ها نادیده می‌گیر�
 
 [`Result`](https://doc.rust-lang.org/std/result/enum.Result.html)<!-- ignore --> ، نوعی [*enumeration*][enums]<!-- ignore --> است که معمولا به آن *enum* می‌گویند؛ نوعی که می‌تواند در یکی از چندین حالتِ ممکن باشد. ما به هر یک از این حالت‌های ممکن ، *واریانت (variant)* می‌گوییم.
 
+<!-- block 57995ada3601227c8733e8fc3ce8eb8badbc29f3d8817056870fae27bd83b71e -->
+[فصل ۶][enums]<!-- ignore --> با جزئیات بیشتری به enumها خواهد پرداخت. هدف از این نوع‌های `Result`، کدگذاری اطلاعات مربوط به مدیریت خطا (error handling) است.
+
 <!-- block 30ac03ff33731529441be8fbe52a3bd0d4c5ec830e806d54692168ebb7f98ada -->
 ## خلاصه
