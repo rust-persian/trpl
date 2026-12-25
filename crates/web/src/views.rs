@@ -1,5 +1,6 @@
 //! The HTML pages (maud). Every group of pages has its own file:
 //! - `layout`: the frame around every page,
+//! - `assets`: versioned addresses of CSS and JavaScript,
 //! - `icons`: the SVG icons,
 //! - `reader`: the index and the chapter pages,
 //! - `projects`: the project cards, the project page and its admin form,
@@ -11,6 +12,7 @@
 
 mod account;
 mod admin;
+mod assets;
 mod contributors;
 mod icons;
 mod layout;
@@ -26,6 +28,7 @@ pub use admin::{
     UserRow, admin_dashboard, drafts, orphans, review_project_suggestions, review_suggestions,
     users,
 };
+pub use assets::is_current_asset;
 pub use contributors::Contributor;
 pub use layout::Viewer;
 pub use login_page::{emergency_login, login};

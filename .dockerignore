@@ -1,0 +1,12 @@
+# Not needed to build the image, and secrets must never enter it.
+.git
+target
+upstream
+backups
+content
+.env
+.env.*
+*.pem
+*.key
+# The image already has a Rust toolchain.
+rust-toolchain.toml

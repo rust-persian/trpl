@@ -25,7 +25,7 @@ use tower_http::{
     trace::TraceLayer,
 };
 
-use crate::{auth, error::AppError, security, state::AppState};
+use crate::{auth, error::AppError, security, state::AppState, views};
 
 mod admin;
 mod cache;
@@ -245,13 +245,15 @@ fn no_store() -> SetResponseHeaderLayer<HeaderValue> {
 ///
 /// images: 1 day
 ///
-/// CSS and JS: Last-Modified
+/// CSS and JS: 1 year when the address has the current version (`?v=…`),
+/// otherwise the browser asks every time (Last-Modified)
 async fn static_cache_control(request: Request, next: Next) -> Response {
     let path = request.uri().path().to_owned();
+    let versioned = views::is_current_asset(&path, request.uri().query());
     let mut response = next.run(request).await;
 
     if response.status().is_success() {
-        let value = if path.starts_with("/static/fonts/") {
+        let value = if path.starts_with("/static/fonts/") || versioned {
             "public, max-age=31536000, immutable"
         } else if path.starts_with("/book/img/") {
             "public, max-age=86400"

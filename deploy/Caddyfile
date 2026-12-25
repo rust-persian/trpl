@@ -1,0 +1,9 @@
+# Reverse proxy: visitors talk to Caddy, Caddy talks to the Rust server.
+# Compression and cache headers already come from the Rust server.
+# Caddy keeps the `Host` header, so the CSRF check of the server works.
+
+{$SITE_ADDRESS} {
+	reverse_proxy web:3000
+
+	header -Server
+}

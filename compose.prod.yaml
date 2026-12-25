@@ -1,0 +1,69 @@
+# The extra services of production. It is used together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    # Only what the site really reads. The rest of `.env` (database
+    # superuser settings, publisher ids) never enters this container.
+    environment:
+      # Inside Docker the database is reached by its service name.
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      BIND_ADDR: 0.0.0.0:3000
+      RUST_LOG: ${RUST_LOG:-info}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOW_PASSWORD_LOGIN: ${ALLOW_PASSWORD_LOGIN:-false}
+      # Used only while the database has no users.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      OWNER_GITHUB_ID: ${OWNER_GITHUB_ID:-}
+    # A break-in must not be able to change or extend the container.
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      # The images of the book, fetched by `just import` on the server.
+      - type: bind
+        source: ./upstream/book/src/img
+        target: /app/upstream/book/src/img
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      # `:80` = plain HTTP (testing). A domain name turns HTTPS on.
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      # Default: only this computer (testing on http://localhost:8080).
+      # On the server: HTTP_BIND=80 and HTTPS_BIND=443 in .env.
+      - "${HTTP_BIND:-127.0.0.1:8080}:80"
+      - "${HTTPS_BIND:-127.0.0.1:8443}:443"
+      - "${HTTPS_BIND:-127.0.0.1:8443}:443/udp" # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates live here. Never delete this volume.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

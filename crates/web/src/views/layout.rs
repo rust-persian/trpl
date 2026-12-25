@@ -1,7 +1,7 @@
 use book_core::{LICENSE_APACHE_URL, LICENSE_MIT_URL, UPSTREAM_REPO};
 use maud::{DOCTYPE, Html, html};
 
-use super::{icons, seo::Seo};
+use super::{assets::asset, icons, seo::Seo};
 
 /// Who is looking at the page. It decides the top bar, the scripts and the
 /// edit controls, and also which cached copy of a page is served.
@@ -111,15 +111,15 @@ fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
                 } @else {
                     meta name="robots" content="noindex";
                 }
-                link rel="stylesheet" href="/static/css/app.css";
-                link rel="stylesheet" href="/static/css/prose.css";
-                link rel="stylesheet" href="/static/css/highlight.css";
-                link rel="stylesheet" href="/static/css/admin.css";
-                link rel="stylesheet" href="/static/css/extras.css";
-                link rel="stylesheet" href="/static/css/translate.css";
-                link rel="stylesheet" href="/static/css/projects.css";
-                link rel="stylesheet" href="/static/css/editor.css";
-                link rel="stylesheet" href="/static/css/pager.css";
+                link rel="stylesheet" href=(asset("/static/css/app.css"));
+                link rel="stylesheet" href=(asset("/static/css/prose.css"));
+                link rel="stylesheet" href=(asset("/static/css/highlight.css"));
+                link rel="stylesheet" href=(asset("/static/css/admin.css"));
+                link rel="stylesheet" href=(asset("/static/css/extras.css"));
+                link rel="stylesheet" href=(asset("/static/css/translate.css"));
+                link rel="stylesheet" href=(asset("/static/css/projects.css"));
+                link rel="stylesheet" href=(asset("/static/css/editor.css"));
+                link rel="stylesheet" href=(asset("/static/css/pager.css"));
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"
@@ -132,24 +132,24 @@ fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
                     as="font"
                     type="font/woff2"
                     crossorigin="anonymous";
-                script src="/static/js/code-copy.js" defer {}
-                script src="/static/js/callouts.js" defer {}
-                script src="/static/js/confirm.js" defer {}
-                script src="/static/js/scroll-fab.js" defer {}
-                script src="/static/js/links.js" defer {}
-                script src="/static/js/toc.js" defer {}
-                script src="/static/js/project-more.js" defer {}
+                script src=(asset("/static/js/code-copy.js")) defer {}
+                script src=(asset("/static/js/callouts.js")) defer {}
+                script src=(asset("/static/js/confirm.js")) defer {}
+                script src=(asset("/static/js/scroll-fab.js")) defer {}
+                script src=(asset("/static/js/links.js")) defer {}
+                script src=(asset("/static/js/toc.js")) defer {}
+                script src=(asset("/static/js/project-more.js")) defer {}
                 // The translation form and the edit toggle are for every
                 // logged-in user (staff edit, contributors suggest).
                 @if viewer.is_member() {
-                    script src="/static/js/edit-mode.js" defer {}
-                    script src="/static/js/copy-source.js" defer {}
-                    script src="/static/js/translate-form.js" defer {}
+                    script src=(asset("/static/js/edit-mode.js")) defer {}
+                    script src=(asset("/static/js/copy-source.js")) defer {}
+                    script src=(asset("/static/js/translate-form.js")) defer {}
                 }
                 // The project form is used by staff (direct save) and by
                 // contributors (suggestion).
                 @if viewer.is_member() {
-                    script src="/static/js/project-form.js" defer {}
+                    script src=(asset("/static/js/project-form.js")) defer {}
                 }
             }
             body {

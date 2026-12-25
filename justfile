@@ -86,3 +86,16 @@ publish *args:
 prune *args:
     docker compose up -d --wait
     cargo run -p publisher -- prune {{args}}
+
+# ---------- production (Docker + Caddy) ----------
+prod_compose := "docker compose -f compose.yaml -f compose.prod.yaml"
+
+# Builds the image and starts database, site and Caddy.
+prod:
+    {{prod_compose}} up -d --build --wait --remove-orphans
+
+prod-logs:
+    {{prod_compose}} logs -f web caddy
+
+prod-stop:
+    {{prod_compose}} stop
