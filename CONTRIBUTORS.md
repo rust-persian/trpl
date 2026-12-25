@@ -13,7 +13,7 @@
 
 | | مشارکت‌کننده | نقش | ترجمه | پروژه | بازبینی |
 |---|---|---|---:|---:|---:|
-| <img src="https://github.com/ashereshteh.png?size=40" width="20" height="20" alt=""> | [ashereshteh](https://github.com/ashereshteh) | مالک | 58 | 4 | 2 |
+| <img src="https://github.com/ashereshteh.png?size=40" width="20" height="20" alt=""> | [ashereshteh](https://github.com/ashereshteh) | مالک | 58 | 5 | 2 |
 | <img src="https://github.com/mahnilufar.png?size=40" width="20" height="20" alt=""> | [mahnilufar](https://github.com/mahnilufar) | مشارکت‌کننده | 2 | 0 | 0 |
 
 </div>
