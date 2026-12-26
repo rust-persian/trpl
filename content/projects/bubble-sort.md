@@ -7,10 +7,8 @@ prerequisites:
   - "ch01-01-installation.md"
   - "ch01-03-hello-cargo.md"
   - "ch04-00-understanding-ownership.md"
-  - "ch04-03-slices.md"
   - "ch05-00-structs.md"
   - "ch07-00-managing-growing-projects-with-packages-crates-and-modules.md"
-  - "ch10-00-generics.md"
 crates: []
 ---
 
@@ -239,24 +237,24 @@ pub struct SortStats {
 
 **`bubble_sort<T: Ord>(items: &mut [T])`:**
 
-- `items: &mut [T]` یک **reference قابل تغییر به slice** است. slice نمای بدون مالکیت از بخشی از آرایه است ([فصل ۴](/book/ch04-03-slices.html)). مرتب‌سازی درجا یعنی همین نمای قابل تغییر را مستقیم عوض می‌کنیم، بدون ساختن آرایه‌ی جدید.
-- `T: Ord` یک **trait bound** است. یعنی `T` هر نوعی می‌تواند باشد، به شرطی که trait `Ord` را پیاده‌سازی کرده باشد، یعنی مقایسه‌ی کل (total order) داشته باشد. این ایده در [فصل ۱۰: Generic Types, Traits, and Lifetimes](https://doc.rust-lang.org/book/ch10-00-generics.html) آمده است. نوع‌های معمولی مثل `i64`، `String` و `char` این trait را دارند، ولی `f64` ندارد، چون `NaN` قانون مقایسه‌ی کل را نقض می‌کند.
+- `items: &mut [T]` یک **reference قابل تغییر به slice** است. slice دادهِ بدون مالکیتِ بخشی از آرایه است ([فصل ۴](/book/ch04-03-slices.html)). مرتب‌سازی درجا ، یعنی همین اسلایس قابل تغییر را مستقیم عوض می‌کنیم، بدون ساختن آرایه‌ی جدید.
+- `T: Ord` یک **trait bound** است. یعنی `T` هر نوعی می‌تواند باشد، به شرطی که trait `Ord` را پیاده‌سازی کرده باشد، یعنی مقایسه‌ی کل (total order) داشته باشد. این ایده در [فصل ۱۰](/book/ch10-00-generics.html) آمده است. نوع‌های معمولی مثل `i64`، `String` و `char` این trait را دارند، ولی `f64` ندارد، چون `NaN` ، قانون مقایسه‌ی کل را نقض می‌کند.
 - خروجی `SortStats` است، یعنی آمار اجرا.
 
 **`bubble_sort_by<T, F>(items, compare)`:**
 
 - `F: FnMut(&T, &T) -> Ordering` یعنی `compare` یک closure است که دو reference می‌گیرد و `Ordering` برمی‌گرداند. `Ordering` یکی از سه مقدار `Less`، `Equal` یا `Greater` است و در کتابخانه‌ی استاندارد قرار دارد.
-- `FnMut` (و نه `Fn`) یعنی closure می‌تواند متغیرهای بیرونی خودش را تغییر دهد، مثلاً یک شمارنده. این‌که چرا این انتخاب مهم است را در بخش ۵ توضیح می‌دهیم. closure ها و سه trait آن‌ها (`Fn`، `FnMut`، `FnOnce`) در [فصل ۱۳: Iterators and Closures](https://doc.rust-lang.org/book/ch13-00-functional-features.html) آمده‌اند.
+- `FnMut` (و نه `Fn`) یعنی closure می‌تواند متغیرهای بیرونی خودش را تغییر دهد، مثلاً یک شمارنده. این‌که چرا این انتخاب مهم است را در بخش ۵ توضیح می‌دهیم. closure ها و سه trait آن‌ها (`Fn`، `FnMut`، `FnOnce`) در [فصل ۱۳](/book/ch13-00-functional-features.html) آمده‌اند.
 
 **`bubble_sort_by_key<T, K, F>(items, key)`:**
 
-- `F: FnMut(&T) -> K` یک closure است که از هر عنصر یک کلید می‌گیرد.
+- `F: FnMut(&T) -> K` یک closure است که از هر آیتم ، یک کلید می‌گیرد.
 - `K: Ord` نوع کلید است و باید قابل مقایسه باشد.
-- این تابع پایداری را نشان می‌دهد، چون عناصری با کلید برابر ترتیب نسبی‌شان را حفظ می‌کنند.
+- این تابع پایداری را نشان می‌دهد، چون آیتم هایی با کلید یکسان ، ترتیب نسبی‌شان را حفظ می‌کنند.
 
-> نکته: در `bubble_sort_by_key` کلید را **در هر مقایسه** دوباره حساب می‌کنیم. اگر کلیدسازی سنگین باشد، این هزینه مهم است. برای داده‌ی بزرگ بهتر است کلیدها یک بار محاسبه و ذخیره شوند. این را در بخش ۵ و تمرین‌ها دوباره می‌آوریم.
+> هشدار: در `bubble_sort_by_key` کلید را **در هر مقایسه** دوباره حساب می‌کنیم. اگر فرایند کلیدسازی سنگین باشد، این هزینه مهم است. برای داده‌ی بزرگ بهتر است کلیدها یکبار محاسبه و ذخیره شوند. این موضوع را در بخش ۵ و تمرین‌ها دوباره ذکر می کنیم.
 
-```rust
+```rust,noplayground
 use std::cmp::Ordering;
 
 use crate::stats::SortStats;
