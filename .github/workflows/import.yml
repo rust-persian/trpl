@@ -85,7 +85,9 @@ jobs:
           load: true
           tags: ghcr.io/rust-persian/trpl:trial
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # A run started by a label may only read the cache (GitHub's rule for
+          # events that anyone can cause). A run by hand may also write it.
+          cache-to: ${{ github.event_name == 'workflow_dispatch' && 'type=gha,mode=max' || '' }}
 
       - name: Create a temporary database
         run: |
