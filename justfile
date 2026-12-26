@@ -110,5 +110,7 @@ release version:
     [ -z "$(git status --porcelain)" ] || { echo "commit your changes first" >&2; exit 1; }
     git fetch origin main --tags
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not the same as origin/main: pull or push first" >&2; exit 1; }
+    # Stops here when CHANGELOG.md has nothing for this version.
+    bash .github/release-notes.sh "$v" > /dev/null
     git tag -a "$v" -m "Release $v"
     git push origin "$v"

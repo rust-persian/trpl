@@ -55,6 +55,13 @@ jobs:
 
           echo "name=$VERSION" >> "$GITHUB_OUTPUT"
 
+      # Fail now, not after the site is already deployed.
+      - name: Check the changelog
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.check.outputs.name }}
+        run: bash .github/release-notes.sh "$VERSION" > /dev/null
+
   test:
     needs: version
     if: github.event_name == 'push'
