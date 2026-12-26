@@ -84,7 +84,7 @@ jobs:
           date=$(gh api "repos/${UPSTREAM}/commits/${SHA}" --jq '.commit.committer.date')
 
           fence='```'
-          title="کامیت جدید در منبع اصلی: ${SHORT}"
+          title="new commit in upstream: ${SHORT}"
 
           cat > body.md <<EOF
           **منبع اصلی کتاب ، کامیت یا کامیت های جدیدی دارد و ترجمه _ممکن است_ از آن عقب مانده باشد!**
