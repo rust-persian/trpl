@@ -106,6 +106,7 @@ fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
+                (icon_tags())
                 @if let Some(seo) = seo {
                     (seo.head_tags())
                 } @else {
@@ -159,6 +160,19 @@ fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
                 (scroll_buttons())
             }
         }
+    }
+}
+
+/// The icon of the site: the browser tab, bookmarks and the phone home screen.
+/// The SVG is sharp at every size; the `.ico` is for browsers without SVG.
+fn icon_tags() -> Html {
+    html! {
+        link rel="icon" href="/favicon.ico" sizes="32x32";
+        link rel="icon" type="image/svg+xml" href=(asset("/static/icons/favicon.svg"));
+        link rel="apple-touch-icon" href=(asset("/static/icons/apple-touch-icon.png"));
+        link rel="manifest" href=(asset("/static/icons/site.webmanifest"));
+        meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff";
+        meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117";
     }
 }
 

@@ -21,7 +21,7 @@ use tower_http::{
         CompressionLayer,
         predicate::{DefaultPredicate, NotForContentType, Predicate},
     },
-    services::ServeDir,
+    services::{ServeDir, ServeFile},
     set_header::SetResponseHeaderLayer,
     trace::TraceLayer,
 };
@@ -190,6 +190,8 @@ pub fn router(state: AppState) -> Router {
     let assets = Router::new()
         .nest_service("/book/img", ServeDir::new("upstream/book/src/img"))
         .nest_service("/static", ServeDir::new("static"))
+        // Browsers ask for this address by themselves.
+        .route_service("/favicon.ico", ServeFile::new("static/icons/favicon.ico"))
         .layer(middleware::from_fn(static_cache_control));
 
     let compression = CompressionLayer::new()
@@ -246,9 +248,9 @@ fn no_store() -> SetResponseHeaderLayer<HeaderValue> {
 
 /// fonts: 1 year
 ///
-/// images: 1 day
+/// images and `/favicon.ico`: 1 day
 ///
-/// CSS and JS: 1 year when the address has the current version (`?v=…`),
+/// CSS, JS and icons: 1 year when the address has the current version (`?v=…`),
 /// otherwise the browser asks every time (Last-Modified)
 async fn static_cache_control(request: Request, next: Next) -> Response {
     let path = request.uri().path().to_owned();
@@ -258,7 +260,7 @@ async fn static_cache_control(request: Request, next: Next) -> Response {
     if response.status().is_success() {
         let value = if path.starts_with("/static/fonts/") || versioned {
             "public, max-age=31536000, immutable"
-        } else if path.starts_with("/book/img/") {
+        } else if path.starts_with("/book/img/") || path == "/favicon.ico" {
             "public, max-age=86400"
         } else {
             "no-cache"

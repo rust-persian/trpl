@@ -1,4 +1,4 @@
-//! Versioned addresses of the CSS and JavaScript files, such as
+//! Versioned addresses of the CSS, JavaScript and icon files, such as
 //! `/static/css/app.css?v=3f9a1c0b2d4e`.
 //!
 //! The version is a hash of the file. A changed file gets a new address, so
@@ -13,7 +13,7 @@ static VERSIONS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     let mut versions = HashMap::new();
 
     // Relative to the working directory, like the `ServeDir` of the router.
-    for folder in ["static/css", "static/js"] {
+    for folder in ["static/css", "static/js", "static/icons"] {
         let Ok(entries) = fs::read_dir(folder) else {
             tracing::warn!("cannot read {folder}: its files are not versioned");
             continue;
