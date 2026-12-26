@@ -9,6 +9,8 @@ on:
       - "STATUS.md"
   pull_request:
     branches: [main]
+  # The deployment workflow runs the same checks on the tagged commit.
+  workflow_call:
 
 permissions:
   contents: read

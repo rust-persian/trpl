@@ -1,0 +1,61 @@
+name: Import upstream
+
+# Brings the new English text of the book into the database of the server.
+# It is not a release: the code and the running version do not change.
+on:
+  # Put the label `import-approved` on an issue of "Check upstream".
+  issues:
+    types: [labeled]
+  # Or run it by hand from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  import:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.DEPLOY_ENABLED == 'true' &&
+       github.event.label.name == 'import-approved' &&
+       contains(github.event.issue.labels.*.name, 'upstream-update'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Never at the same time as a deployment.
+    concurrency:
+      group: production-server
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # `current` = the version that is deployed now.
+      - name: Import
+        run: ssh "$TARGET" "bash trpl/deploy.sh current import"
+
+      # The issue stays open: a person still has to check the translations.
+      - name: Report on the issue
+        if: always() && env.ISSUE != ''
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            text="✅ import انجام شد. صفحه‌های «ترجمه‌های پیش‌نویس» و «ترجمه‌های یتیم» را در پنل ببینید و بعد این issue را ببندید."
+          else
+            text="❌ import ناموفق بود. برای تلاش دوباره، برچسب را دوباره بزنید."
+          fi
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$text [گزارش اجرا]($RUN_URL)"
+          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label import-approved

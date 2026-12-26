@@ -1,0 +1,171 @@
+name: Deploy
+
+# A release is a tag like v1.0.2. Pushing to main deploys nothing.
+on:
+  push:
+    tags: ["v*.*.*"]
+  # By hand, from the Actions tab: first installation, or going back to an
+  # older version. Nothing is built; the image of that version is used.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version that was already built, for example v1.0.2"
+        required: true
+      task:
+        description: "deploy, or prepare (first installation)"
+        type: choice
+        options: [deploy, prepare]
+        default: deploy
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/rust-persian/trpl
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.check.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all commits and tags
+
+      - name: Check the version
+        id: check
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          # This text reaches the server, so only this shape is accepted.
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::not a version like v1.0.2: $VERSION"
+            exit 1
+          fi
+
+          # Only code that is on main can be released.
+          if ! git merge-base --is-ancestor "refs/tags/$VERSION" origin/main; then
+            echo "::error::$VERSION does not exist or is not on main"
+            exit 1
+          fi
+
+          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: version
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: [version, test]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          # A pre-release (v1.1.0-rc.1) does not move `latest`.
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ !contains(env.VERSION, '-') && format('{0}:latest', env.IMAGE) || '' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  server:
+    needs: [version, image]
+    # By hand: always. After a tag: only once you set DEPLOY_ENABLED.
+    if: >-
+      !cancelled() && needs.version.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (needs.image.result == 'success' && vars.DEPLOY_ENABLED == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Shared with the import workflow: one job on the server at a time.
+    concurrency:
+      group: production-server
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+      VERSION: ${{ needs.version.outputs.name }}
+      TASK: ${{ inputs.task || 'deploy' }}
+    steps:
+      # The server files of exactly this version.
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.version.outputs.name }}
+
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy the server files
+        run: |
+          ssh "$TARGET" 'mkdir -p trpl/backups && chmod 700 trpl trpl/backups'
+          scp deploy/compose.yaml deploy/Caddyfile deploy/server/*.sh deploy/server/env.example \
+              scripts/age-recipients.txt scripts/fix-sequences.sql "$TARGET:trpl/"
+
+      - name: Run
+        run: ssh "$TARGET" "bash trpl/deploy.sh $VERSION $TASK"
+
+  # Recorded only after the site runs the new version.
+  release:
+    needs: [version, server]
+    if: >-
+      !cancelled() && needs.server.result == 'success' &&
+      (inputs.task || 'deploy') == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Publish the GitHub release
+        run: |
+          set -euo pipefail
+
+          # Going back to an older version must not create it twice.
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            echo "release $VERSION already exists"
+            exit 0
+          fi
+
+          bash .github/release-notes.sh "$VERSION" > notes.md
+
+          extra=()
+          if [[ "$VERSION" == *-* ]]; then extra+=(--prerelease); fi
+
+          gh release create "$VERSION" --verify-tag --title "$VERSION" \
+            --notes-file notes.md "${extra[@]}"

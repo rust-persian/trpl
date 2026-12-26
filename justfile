@@ -88,7 +88,7 @@ prune *args:
     cargo run -p publisher -- prune {{args}}
 
 # ---------- production (Docker + Caddy) ----------
-prod_compose := "docker compose -f compose.yaml -f compose.prod.yaml"
+prod_compose := "docker compose --project-directory . -f deploy/compose.yaml -f compose.prod.yaml"
 
 # Builds the image and starts database, site and Caddy.
 prod:
@@ -99,3 +99,16 @@ prod-logs:
 
 prod-stop:
     {{prod_compose}} stop
+
+# Releases a version: just release v1.0.2
+release version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    v="{{version}}"
+    [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "use a version like v1.0.2" >&2; exit 1; }
+    [ "$(git branch --show-current)" = main ] || { echo "switch to main first" >&2; exit 1; }
+    [ -z "$(git status --porcelain)" ] || { echo "commit your changes first" >&2; exit 1; }
+    git fetch origin main --tags
+    [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not the same as origin/main: pull or push first" >&2; exit 1; }
+    git tag -a "$v" -m "Release $v"
+    git push origin "$v"

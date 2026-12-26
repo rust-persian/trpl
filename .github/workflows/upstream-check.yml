@@ -60,6 +60,13 @@ jobs:
             --description "New commit in the upstream book" \
             --force
 
+          # زدن این برچسب روی issue، import را روی سرور اجرا می‌کند (import.yml)
+          gh label create import-approved \
+            --repo "$GITHUB_REPOSITORY" \
+            --color 1d76db \
+            --description "Run the import on the server" \
+            --force
+
           # عنوان همه‌ی issueهای قبلی (باز و بسته). از REST API می‌خوانیم، چون
           # «gh issue list --label» از جست‌وجو استفاده می‌کند و ایندکس جست‌وجو
           # ممکن است issue تازه‌ساخته‌شده را هنوز نشان ندهد.
@@ -91,7 +98,8 @@ jobs:
           ${message}
           ${fence}
 
-          برای همگام شدن روی سروری که دیتابیس دارد ، این دستور را اجرا کنید:
+          برای همگام شدن سرور، برچسب \`import-approved\` را به این issue بزنید.
+          برای همگام کردن دیتابیس محلی:
 
           ${fence}bash
           just import
