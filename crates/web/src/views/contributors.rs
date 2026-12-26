@@ -34,10 +34,8 @@ impl Contributor {
 /// One chip: the photo and the name, linked to the GitHub profile.
 fn contributor_chip(item: &Contributor) -> Html {
     // The id of an account never changes, even when the login does.
-    let avatar = format!(
-        "https://avatars.githubusercontent.com/u/{}?s=48&v=4",
-        item.github_id,
-    );
+    // Our own server keeps a copy (see `routes/avatars.rs`).
+    let avatar = format!("/avatars/{}", item.github_id);
 
     html! {
         a class="prereq-chip contributor-chip"

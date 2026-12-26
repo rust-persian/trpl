@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use entity::{project_suggestions, translation_suggestions, users};
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QuerySelect};
+use sea_orm::{
+    ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QuerySelect,
+};
 
 use super::{ROLE_BLOCKED, ROLE_OWNER, SUGGESTION_APPROVED};
 
@@ -72,4 +74,14 @@ async fn ranked_users(db: &DatabaseConnection, pairs: &[Pair]) -> Result<Vec<use
     });
 
     Ok(rows)
+}
+
+/// Is there a user with this GitHub account?
+pub async fn is_github_user(db: &DatabaseConnection, github_id: i64) -> Result<bool> {
+    let count = users::Entity::find()
+        .filter(users::Column::GithubId.eq(github_id))
+        .count(db)
+        .await?;
+
+    Ok(count > 0)
 }

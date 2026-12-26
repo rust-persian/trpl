@@ -43,7 +43,15 @@
     transition: translate 0.15s, border-color 0.15s, color 0.15s;
 }
 
-a.jump-page:hover {
+/* در پیش‌نمایش ادیتور، شماره‌ها دکمه هستند نه لینک */
+button.jump-page,
+button.jump-step {
+    font: inherit;
+    cursor: pointer;
+}
+
+a.jump-page:hover,
+button.jump-page:hover {
     color: var(--accent);
     border-color: var(--accent);
     translate: 0 -3px;
@@ -69,7 +77,8 @@ a.jump-page:hover {
     border-radius: 9999px;
 }
 
-a.jump-step:hover {
+a.jump-step:hover,
+button.jump-step:hover {
     color: var(--accent);
     border-color: var(--accent);
 }
@@ -127,7 +136,8 @@ a.jump-step:hover {
         transition: none;
     }
 
-    a.jump-page:hover {
+    a.jump-page:hover,
+    button.jump-page:hover {
         translate: none;
     }
 }

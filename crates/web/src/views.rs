@@ -34,7 +34,8 @@ pub use layout::Viewer;
 pub use login_page::{emergency_login, login};
 pub use projects::{
     AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,
-    ProjectPage, admin_projects, project_form, project_page, projects_index, suggest_project_form,
+    ProjectPage, admin_projects, page_label, preview_pager, project_form, project_page,
+    projects_index, suggest_project_form,
 };
 pub use reader::{IndexItem, NavLink, RenderedBlock, chapter, index};
 pub use seo::{SITE_NAME, Seo, absolute_url, description_from_html, init_site_url, site_url};

@@ -3,7 +3,11 @@ use moka::future::Cache;
 use sea_orm::DatabaseConnection;
 use std::time::Duration;
 
-use crate::{auth::LoginLimiter, config::GithubConfig};
+use crate::{
+    auth::LoginLimiter,
+    config::GithubConfig,
+    routes::avatars::{self, AvatarCache},
+};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -11,6 +15,8 @@ pub struct AppState {
     // keys: "public:index", "admin:index", "public:chapter:<page>", "admin:chapter:<page>".
     // The admin variant contains edit controls, so it must never be served to visitors.
     pub pages: Cache<String, Bytes>,
+    /// GitHub profile photos (see `routes/avatars.rs`).
+    pub avatars: AvatarCache,
     /// Adds the `Secure` flag to the session cookie (use it behind HTTPS).
     pub cookie_secure: bool,
     /// Counts failed logins, so passwords cannot be guessed endlessly.
@@ -46,6 +52,7 @@ impl AppState {
         Self {
             db,
             pages,
+            avatars: avatars::new_cache(),
             cookie_secure,
             login_limiter: LoginLimiter::new(),
             github,

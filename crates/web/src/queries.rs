@@ -28,7 +28,7 @@ pub use book::{
     block_by_hash, blocks_of, chapters_of, first_headings, latest_version, progress,
     translation_counts,
 };
-pub use contributors::{project_contributors, translation_contributors};
+pub use contributors::{is_github_user, project_contributors, translation_contributors};
 pub use drafts::{draft_translations, find_draft};
 pub use orphans::{Orphan, orphan_translations};
 pub use project_suggestions::{

@@ -63,7 +63,7 @@ pub struct ProjectPage<'a> {
     pub blocks: &'a [String],
     pub page: usize,
     pub total_pages: usize,
-    /// For example «صفحه‌ی ۲ از ۳». Empty when there is only one page.
+    /// See `page_label`.
     pub page_label: &'a str,
 }
 
@@ -387,7 +387,7 @@ pub fn project_page(p: &ProjectPage<'_>, viewer: Viewer) -> Html {
                 }
             }
 
-            (project_pager(p))
+            (pager(PagerTarget::Reader(p.slug), p.page, p.total_pages))
         },
     )
 }
@@ -462,39 +462,110 @@ fn page_window(current: usize, total: usize) -> Vec<Option<usize>> {
     items
 }
 
-/// «قبلی ۱ ۲ ۳ … ۱۲ بعدی». Only for projects with more than one page.
-/// Every number is a normal link, so it works without JavaScript and
-/// search engines can follow it.
-fn project_pager(p: &ProjectPage<'_>) -> Html {
+/// «صفحه‌ی ۲ از ۳». Empty when there is only one page.
+pub fn page_label(page: usize, total_pages: usize) -> String {
+    if total_pages > 1 {
+        format!(
+            "صفحه‌ی {} از {}",
+            persian_digits(page as u64),
+            persian_digits(total_pages as u64),
+        )
+    } else {
+        String::new()
+    }
+}
+
+/// Where the pager is used. It looks the same in both places.
+#[derive(Clone, Copy)]
+enum PagerTarget<'a> {
+    /// The public page of a project: normal links, so it works without
+    /// JavaScript and search engines can follow it.
+    Reader(&'a str),
+    /// The preview of the editor: buttons that `project-form.js` handles,
+    /// because a link would leave the form.
+    Preview,
+}
+
+/// One number of the pager that is not the current page.
+fn pager_number(target: PagerTarget<'_>, n: usize) -> Html {
+    let label = format!("صفحه‌ی {n}");
+
     html! {
-        @if p.total_pages > 1 {
+        @match target {
+            PagerTarget::Reader(slug) => {
+                a class="jump-page" href=(project_page_href(slug, n)) aria-label=(label) {
+                    (persian_digits(n as u64))
+                }
+            }
+            PagerTarget::Preview => {
+                button type="button" class="jump-page" data-preview-page=(n) aria-label=(label) {
+                    (persian_digits(n as u64))
+                }
+            }
+        }
+    }
+}
+
+/// «قبلی» or «بعدی». `page` is `None` on the first or the last page.
+fn pager_step(target: PagerTarget<'_>, page: Option<usize>, rel: &str, text: &str) -> Html {
+    html! {
+        @match (page, target) {
+            (Some(n), PagerTarget::Reader(slug)) => {
+                a class="jump-step" rel=(rel) href=(project_page_href(slug, n)) { (text) }
+            }
+            (Some(n), PagerTarget::Preview) => {
+                button type="button" class="jump-step" data-preview-page=(n) { (text) }
+            }
+            (None, _) => {
+                span class="jump-step is-disabled" aria-hidden="true" { (text) }
+            }
+        }
+    }
+}
+
+/// «برو به صفحه». The preview cannot use a `<form>` here, because a form
+/// inside the project form is not allowed.
+fn pager_jump(target: PagerTarget<'_>, total: usize) -> Html {
+    html! {
+        @match target {
+            PagerTarget::Reader(slug) => {
+                form class="jump-form" method="get" action=(project_page_href(slug, 1)) {
+                    label for="jump-input" { "برو به صفحه" }
+                    input id="jump-input" type="number" name="page" required
+                          min="1" max=(total) inputmode="numeric";
+                    button type="submit" { "برو" }
+                }
+            }
+            PagerTarget::Preview => {
+                div class="jump-form" {
+                    label for="preview-jump-input" { "برو به صفحه" }
+                    input id="preview-jump-input" type="number" min="1" max=(total)
+                          inputmode="numeric";
+                    button type="button" data-preview-jump="" { "برو" }
+                }
+            }
+        }
+    }
+}
+
+/// «قبلی ۱ ۲ ۳ … ۱۲ بعدی». Only for projects with more than one page.
+fn pager(target: PagerTarget<'_>, page: usize, total: usize) -> Html {
+    html! {
+        @if total > 1 {
             nav class="page-jump" aria-label="صفحه‌بندی پروژه" {
                 div class="jump-row" {
-                    @if p.page > 1 {
-                        a class="jump-step" rel="prev"
-                          href=(project_page_href(p.slug, p.page - 1)) {
-                            "→ قبلی"
-                        }
-                    } @else {
-                        span class="jump-step is-disabled" aria-hidden="true" { "→ قبلی" }
-                    }
+                    (pager_step(target, (page > 1).then(|| page - 1), "prev", "→ قبلی"))
 
                     ol class="jump-list" {
-                        @for item in page_window(p.page, p.total_pages) {
+                        @for item in page_window(page, total) {
                             li {
                                 @match item {
-                                    Some(n) if n == p.page => {
+                                    Some(n) if n == page => {
                                         span class="jump-page is-current" aria-current="page" {
                                             (persian_digits(n as u64))
                                         }
                                     }
-                                    Some(n) => {
-                                        a class="jump-page"
-                                          href=(project_page_href(p.slug, n))
-                                          aria-label=(format!("صفحه‌ی {n}")) {
-                                            (persian_digits(n as u64))
-                                        }
-                                    }
+                                    Some(n) => { (pager_number(target, n)) }
                                     None => {
                                         span class="jump-gap" { "…" }
                                     }
@@ -503,28 +574,21 @@ fn project_pager(p: &ProjectPage<'_>) -> Html {
                         }
                     }
 
-                    @if p.page < p.total_pages {
-                        a class="jump-step" rel="next"
-                          href=(project_page_href(p.slug, p.page + 1)) {
-                            "بعدی ←"
-                        }
-                    } @else {
-                        span class="jump-step is-disabled" aria-hidden="true" { "بعدی ←" }
-                    }
+                    (pager_step(target, (page < total).then(|| page + 1), "next", "بعدی ←"))
                 }
 
                 // Many pages hide some numbers, so the reader can type one.
-                @if p.total_pages > SHOW_ALL_PAGES {
-                    form class="jump-form" method="get" action=(project_page_href(p.slug, 1)) {
-                        label for="jump-input" { "برو به صفحه" }
-                        input id="jump-input" type="number" name="page" required
-                              min="1" max=(p.total_pages) inputmode="numeric";
-                        button type="submit" { "برو" }
-                    }
+                @if total > SHOW_ALL_PAGES {
+                    (pager_jump(target, total))
                 }
             }
         }
     }
+}
+
+/// The pager under the preview of the editor.
+pub fn preview_pager(page: usize, total_pages: usize) -> Html {
+    pager(PagerTarget::Preview, page, total_pages)
 }
 
 // ---------- admin: the list ----------
@@ -784,7 +848,9 @@ fn project_form_view(
                     p class="meta project-help" {
                         "عنوان اصلی (#) را ننویسید؛ عنوان پروژه خودکار بالای صفحه می‌آید. "
                         "بلوک‌های کد برای خواننده بسته می‌مانند. "
-                        "پروژه‌ی طولانی خودکار به چند صفحه تقسیم می‌شود."
+                        "پروژه‌ی طولانی خودکار به چند صفحه تقسیم می‌شود: "
+                        "بعد از ۲۵ بلوک، اولین عنوان صفحه‌ی جدید می‌سازد و هیچ صفحه‌ای بیش از ۵۰ بلوک ندارد. "
+                        "پیش‌نمایش همین صفحه‌ها را نشان می‌دهد."
                     }
 
                     div class="editor-panes" {
@@ -800,6 +866,7 @@ fn project_form_view(
                         div class="editor-pane editor-pane-preview" id="editor-preview" hidden {
                             p class="preview-status meta" id="preview-status" {}
                             article class="prose-content preview-content" id="preview-content" {}
+                            div id="preview-pager" {}
                         }
                     }
 

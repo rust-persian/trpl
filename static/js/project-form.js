@@ -1,7 +1,7 @@
 // فرم افزودن / ویرایش پروژه:
 // - ذخیره بدون ترک صفحه (fetch)؛ Ctrl + Enter و Ctrl + S هم ذخیره می‌کنند.
 // - پروژه‌ی جدید بعد از اولین ذخیره به «ویرایش» تبدیل می‌شود.
-// - پیش‌نمایش زنده‌ی متن (رندر سمت سرور، مثل صفحه‌ی واقعی).
+// - پیش‌نمایش زنده‌ی متن (رندر سمت سرور، مثل صفحه‌ی واقعی، با همان صفحه‌بندی).
 // - ادیتور تمام‌صفحه (با نوار ذخیره‌ی خودش).
 // - اگر تغییر ذخیره‌نشده باشد، مرورگر قبل از خروج هشدار می‌دهد.
 //
@@ -22,6 +22,7 @@
     const previewPane = document.getElementById("editor-preview");
     const previewContent = document.getElementById("preview-content");
     const previewStatus = document.getElementById("preview-status");
+    const previewPager = document.getElementById("preview-pager");
 
     if (
         !box ||
@@ -32,7 +33,8 @@
         !fullscreenButton ||
         !previewPane ||
         !previewContent ||
-        !previewStatus
+        !previewStatus ||
+        !previewPager
     ) {
         return;
     }
@@ -172,6 +174,8 @@
     let previewTimer = 0;
     let previewController = null;
     let previewRequestId = 0;
+    let previewPage = 1;
+    let previewLabel = "";
 
     function updatePreviewButton() {
         previewButton.setAttribute("aria-pressed", String(previewOn));
@@ -211,7 +215,10 @@
                     "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
                     "X-Requested-With": "fetch",
                 },
-                body: new URLSearchParams({ body: box.value }),
+                body: new URLSearchParams({
+                    body: box.value,
+                    page: String(previewPage),
+                }),
                 credentials: "same-origin",
                 signal: previewController.signal,
             });
@@ -220,17 +227,20 @@
                 throw new Error("bad response");
             }
 
-            const html = await response.text();
+            const reply = await response.json();
 
             // جواب قدیمی‌تر از درخواست جدیدتر نباید جایش را بگیرد.
             if (requestId !== previewRequestId) return;
 
             const top = previewPane.scrollTop;
 
-            previewContent.innerHTML = html;
+            previewContent.innerHTML = reply.content;
+            previewPager.innerHTML = reply.pager;
+            previewPage = reply.page;
+            previewLabel = reply.label;
             decoratePreview();
             previewPane.scrollTop = top;
-            previewStatus.textContent = "";
+            previewStatus.textContent = previewLabel;
         } catch (error) {
             if (error && error.name === "AbortError") return;
 
@@ -257,6 +267,44 @@
             box.focus();
         }
     }
+
+    // ---------- صفحه‌بندی پیش‌نمایش ----------
+
+    async function showPreviewPage(page) {
+        if (!Number.isInteger(page) || page < 1) return;
+
+        previewPage = page;
+        clearTimeout(previewTimer);
+        await refreshPreview();
+        previewPane.scrollTop = 0;
+    }
+
+    function jumpToTypedPage() {
+        const input = document.getElementById("preview-jump-input");
+
+        if (input) showPreviewPage(Number(input.value));
+    }
+
+    // دکمه‌ها با هر پیش‌نمایش دوباره ساخته می‌شوند؛ پس روی خود کادر گوش می‌دهیم.
+    previewPager.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+
+        if (!button) return;
+
+        if (button.dataset.previewPage) {
+            showPreviewPage(Number(button.dataset.previewPage));
+        } else if (button.hasAttribute("data-preview-jump")) {
+            jumpToTypedPage();
+        }
+    });
+
+    // Enter در کادر «برو به صفحه» نباید کل فرم را ذخیره کند.
+    previewPager.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && event.target.matches("input")) {
+            event.preventDefault();
+            jumpToTypedPage();
+        }
+    });
 
     previewButton.addEventListener("click", () => setPreview(!previewOn));
 

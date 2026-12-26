@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     cache::cached_page_for,
     reader::viewer_of,
-    text::{heading_text, index_position, page_href, persian_digits},
+    text::{heading_text, index_position, page_href},
 };
 use crate::{
     auth::CurrentUser,
@@ -69,6 +69,33 @@ pub struct DeleteForm {
 #[derive(Deserialize)]
 pub struct PreviewForm {
     pub body: String,
+    /// The page that the preview shows. Missing means the first one.
+    pub page: Option<usize>,
+}
+
+/// One page of the preview, for `project-form.js`.
+#[derive(Serialize)]
+pub struct PreviewReply {
+    /// The blocks of this page, as HTML.
+    content: String,
+    /// The page numbers, as HTML. Empty when there is only one page.
+    pager: String,
+    /// For example «صفحه‌ی ۲ از ۳».
+    label: String,
+    /// The page that was really rendered: the text may have become shorter.
+    page: usize,
+}
+
+impl PreviewReply {
+    /// A message instead of the text (empty or too long).
+    fn message(content: Html) -> Self {
+        Self {
+            content: content.into_string(),
+            pager: String::new(),
+            label: String::new(),
+            page: 1,
+        }
+    }
 }
 
 /// The answer of a save that was sent by `project-form.js`.
@@ -395,15 +422,7 @@ async fn render_project(
         .filter(|html| !html.is_empty())
         .collect();
 
-    let page_label = if total_pages > 1 {
-        format!(
-            "صفحه‌ی {} از {}",
-            persian_digits(page as u64),
-            persian_digits(total_pages as u64),
-        )
-    } else {
-        String::new()
-    };
+    let page_label = views::page_label(page, total_pages);
 
     Ok(views::project_page(
         &ProjectPage {
@@ -580,32 +599,42 @@ fn redirect_to_list() -> Response {
 
 // ---------- admin: live preview ----------
 
-/// Renders the text of the form the same way the public page does, but all
-/// blocks at once (no pages). The answer is an HTML fragment.
-pub async fn preview(Form(form): Form<PreviewForm>) -> Html {
+/// Renders one page of the text, cut into pages exactly like the public page
+/// (`paginate`), with the same page numbers under it.
+pub async fn preview(Form(form): Form<PreviewForm>) -> Json<PreviewReply> {
     let body = form.body.replace("\r\n", "\n");
     let body = body.trim();
 
     if body.is_empty() {
-        return html! { p class="meta" { "هنوز متنی نوشته نشده است." } };
+        return Json(PreviewReply::message(
+            html! { p class="meta" { "هنوز متنی نوشته نشده است." } },
+        ));
     }
 
     if body.len() > MAX_BODY_BYTES {
-        return html! { div class="alert error" { "متن پروژه بیش از حد طولانی است." } };
+        return Json(PreviewReply::message(
+            html! { div class="alert error" { "متن پروژه بیش از حد طولانی است." } },
+        ));
     }
 
     let link_defs = link_definitions(body);
-    let blocks: Vec<String> = split_blocks(body)
-        .iter()
+    let pages = paginate(split_blocks(body));
+    let total_pages = pages.len().max(1);
+    let page = form.page.unwrap_or(1).clamp(1, total_pages);
+
+    let content: String = pages
+        .get(page - 1)
+        .into_iter()
+        .flatten()
         .map(|block| render_project_block(block, &link_defs))
-        .filter(|block_html| !block_html.is_empty())
         .collect();
 
-    html! {
-        @for block in &blocks {
-            (Html::from_already_escaped(block.clone()))
-        }
-    }
+    Json(PreviewReply {
+        content,
+        pager: views::preview_pager(page, total_pages).into_string(),
+        label: views::page_label(page, total_pages),
+        page,
+    })
 }
 
 // ---------- admin: new ----------

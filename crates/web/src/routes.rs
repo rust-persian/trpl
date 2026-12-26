@@ -5,6 +5,7 @@
 //! - `admin`, `users`, `drafts`, `orphans`, `translate`: the admin pages,
 //! - `cache`: the page cache and its response headers,
 //! - `seo`: `robots.txt` and the sitemap,
+//! - `avatars`: the cached GitHub profile photos,
 //! - `text`: small helpers for links, titles and Persian digits.
 
 use axum::{
@@ -28,6 +29,7 @@ use tower_http::{
 use crate::{auth, error::AppError, security, state::AppState, views};
 
 mod admin;
+pub(crate) mod avatars;
 mod cache;
 mod drafts;
 mod github;
@@ -43,7 +45,7 @@ pub(crate) mod text;
 mod translate;
 mod users;
 
-const CSP: &str = "default-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; \
+const CSP: &str = "default-src 'self'; img-src 'self' data:; \
                    style-src 'self' 'unsafe-inline'; \
                    connect-src 'self' https://play.rust-lang.org; \
                    object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
@@ -199,6 +201,7 @@ pub fn router(state: AppState) -> Router {
         .route("/projects", get(projects::index))
         .route("/projects/{slug}", get(projects::show))
         .route("/health", get(health))
+        .route("/avatars/{id}", get(avatars::show))
         .route("/robots.txt", get(seo::robots))
         .route("/sitemap.xml", get(seo::sitemap))
         .merge(admin)
