@@ -1,7 +1,10 @@
 name: Import upstream
 
-# Brings the new English text of the book into the database of the server.
-# It is not a release: the code and the running version do not change.
+# Brings the new English text of the book in. It is not a release.
+#
+# - With a server (DEPLOY_ENABLED=true): imports into the server's database.
+# - Without one: a trial. The same programs import into a temporary database
+#   on GitHub, to see that the new text imports. Nothing is kept.
 on:
   # Put the label `import-approved` on an issue of "Check upstream".
   issues:
@@ -11,15 +14,14 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
-  import:
+  server:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (vars.DEPLOY_ENABLED == 'true' &&
-       github.event.label.name == 'import-approved' &&
-       contains(github.event.issue.labels.*.name, 'upstream-update'))
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.label.name == 'import-approved' &&
+        contains(github.event.issue.labels.*.name, 'upstream-update')))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -27,11 +29,10 @@ jobs:
     concurrency:
       group: production-server
       cancel-in-progress: false
+    outputs:
+      summary: ${{ steps.import.outputs.summary }}
     env:
       TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-      GH_TOKEN: ${{ github.token }}
-      ISSUE: ${{ github.event.issue.number }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Prepare SSH
         env:
@@ -44,18 +45,105 @@ jobs:
 
       # `current` = the version that is deployed now.
       - name: Import
-        run: ssh "$TARGET" "bash trpl/deploy.sh current import"
-
-      # The issue stays open: a person still has to check the translations.
-      - name: Report on the issue
-        if: always() && env.ISSUE != ''
-        env:
-          RESULT: ${{ job.status }}
+        id: import
+        shell: bash # stops when the import fails, not only `tee`
         run: |
-          if [ "$RESULT" = success ]; then
-            text="✅ import انجام شد. صفحه‌های «ترجمه‌های پیش‌نویس» و «ترجمه‌های یتیم» را در پنل ببینید و بعد این issue را ببندید."
-          else
-            text="❌ import ناموفق بود. برای تلاش دوباره، برچسب را دوباره بزنید."
+          ssh "$TARGET" "bash trpl/deploy.sh current import" 2>&1 | tee import.log
+          # The line of the importer that says what it did.
+          line=$(grep -E '^(imported [0-9]+ chapters at [0-9a-f]{40}|[0-9a-f]{40} is already imported)$' import.log | tail -n 1 || true)
+          echo "summary=$line" >> "$GITHUB_OUTPUT"
+
+  trial:
+    if: >-
+      vars.DEPLOY_ENABLED != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.label.name == 'import-approved' &&
+        contains(github.event.issue.labels.*.name, 'upstream-update')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: import-trial
+      cancel-in-progress: false
+    outputs:
+      summary: ${{ steps.import.outputs.summary }}
+    env:
+      IMAGE_TAG: trial
+      # Only for the temporary database, so these are not secrets.
+      POSTGRES_USER: trial
+      POSTGRES_PASSWORD: trial
+      POSTGRES_DB: trial
+      COMPOSE: docker compose --project-directory . -f deploy/compose.yaml
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Built here and not published anywhere.
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ghcr.io/rust-persian/trpl:trial
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Create a temporary database
+        run: |
+          $COMPOSE up -d --wait db
+          $COMPOSE run --rm -T migrate
+
+      - name: Import
+        id: import
+        shell: bash # stops when the importer fails, not only `tee`
+        run: |
+          $COMPOSE run --rm -T importer 2>&1 | tee import.log
+          # The line of the importer that says what it did.
+          line=$(grep -E '^(imported [0-9]+ chapters at [0-9a-f]{40}|[0-9a-f]{40} is already imported)$' import.log | tail -n 1 || true)
+          echo "summary=$line" >> "$GITHUB_OUTPUT"
+
+  # The issue stays open: a person still has to check the translations.
+  report:
+    needs: [server, trial]
+    if: >-
+      !cancelled() && github.event_name == 'issues' &&
+      (needs.server.result != 'skipped' || needs.trial.result != 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      SERVER: ${{ needs.server.result }}
+      TRIAL: ${{ needs.trial.result }}
+      SUMMARY: ${{ needs.server.outputs.summary || needs.trial.outputs.summary }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Comment on the issue
+        run: |
+          # A link to the upstream commit, with its short hash as the text.
+          commit() {
+            printf '[`%s`](https://github.com/rust-lang/book/commit/%s)' "${1:0:7}" "$1"
+          }
+
+          detail=""
+          if [[ "$SUMMARY" =~ ^imported\ ([0-9]+)\ chapters\ at\ ([0-9a-f]{40})$ ]]; then
+            detail="📖 **${BASH_REMATCH[1]} فصل** از کامیت $(commit "${BASH_REMATCH[2]}") باموفقیت import شد."
+          elif [[ "$SUMMARY" =~ ^([0-9a-f]{40})\ is\ already\ imported$ ]]; then
+            detail="📖 کامیت $(commit "${BASH_REMATCH[1]}") از قبل import شده بود و چیزی تغییر نکرد."
           fi
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$text [گزارش اجرا]($RUN_URL)"
+
+          if [ "$SERVER" = success ]; then
+            text="✅ import روی سرور انجام شد. بخش «ترجمه‌های پیش‌نویس» و «ترجمه‌های یتیم» را در پنل ببینید و بعد این issue را ببندید."
+          elif [ "$TRIAL" = success ]; then
+            text="🧪 هنوز سروری فعال نیست، پس فقط آزمایشی روی دیتابیس موقت اجرا شد و موفق بود. **هیچ دیتابیسی به‌روز نشد.** برای دیتابیس محلی \`just import\` را اجرا کنید."
+          else
+            text="❌ import ناموفق بود. برای تلاش مجدد، برچسب را دوباره بزنید."
+          fi
+          # Each part is its own paragraph. An empty one is left out.
+          body="$text"
+          if [ -n "$detail" ]; then body+=$'\n\n'"$detail"; fi
+          body+=$'\n\n'"[گزارش اجرا]($RUN_URL)"
+
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$body"
           gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label import-approved
