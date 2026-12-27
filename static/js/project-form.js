@@ -3,6 +3,7 @@
 // - پروژه‌ی جدید بعد از اولین ذخیره به «ویرایش» تبدیل می‌شود.
 // - پیش‌نمایش زنده‌ی متن (رندر سمت سرور، مثل صفحه‌ی واقعی، با همان صفحه‌بندی).
 // - دکمه‌ی کنار هر بلوک پیش‌نمایش، همان بخش را در ادیتور پیدا می‌کند.
+// - دکمه‌ی «صفحه‌ی بعد» نشانه‌ی صفحه‌بندی را در متن می‌گذارد.
 // - ادیتور تمام‌صفحه داخل پنجره‌ی مرورگر (با نوار ذخیره‌ی خودش).
 // - اگر تغییر ذخیره‌نشده باشد، مرورگر قبل از خروج هشدار می‌دهد.
 //
@@ -19,6 +20,7 @@
     const statusEl = document.getElementById("save-status");
     const alertBox = document.getElementById("form-alert");
     const previewButton = document.getElementById("editor-preview-btn");
+    const breakButton = document.getElementById("editor-break-btn");
     const fullscreenButton = document.getElementById("editor-fullscreen-btn");
     const previewPane = document.getElementById("editor-preview");
     const previewContent = document.getElementById("preview-content");
@@ -31,6 +33,7 @@
         !statusEl ||
         !alertBox ||
         !previewButton ||
+        !breakButton ||
         !fullscreenButton ||
         !previewPane ||
         !previewContent ||
@@ -504,6 +507,66 @@
         clearTimeout(previewTimer);
         previewTimer = setTimeout(refreshPreview, 500);
     });
+
+    // ---------- صفحه‌ی بعد ----------
+    // صفحه‌بندی دست ادمین است: سرور فقط جایی که این خط نوشته شده باشد
+    // صفحه‌ی جدید می‌سازد.
+
+    const PAGE_BREAK = "<!-- pagebreak -->";
+
+    // آیا position داخل یک کادر کد (``` یا ~~~) است؟
+    function insideCode(text, position) {
+        let fence = "";
+
+        for (const line of text.slice(0, position).split("\n")) {
+            const match = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+
+            if (!match) continue;
+
+            const [, marks, rest] = match;
+
+            if (!fence) {
+                fence = marks;
+            } else if (marks.startsWith(fence) && !rest.trim()) {
+                fence = "";
+            }
+        }
+
+        return fence !== "";
+    }
+
+    function insertPageBreak() {
+        // صفحه‌ی باریک: ادیتور پشت پیش‌نمایش پنهان است.
+        if (previewOn && !wide.matches) setPreview(false);
+
+        const text = box.value;
+        // اولِ خطی که مکان‌نما روی آن است.
+        const start = text.slice(0, box.selectionStart).lastIndexOf("\n") + 1;
+
+        box.focus({ preventScroll: true });
+
+        if (insideCode(text, start)) {
+            setStatus("داخل کادر کد نمی‌شود صفحه را برید.", "error");
+            return;
+        }
+
+        const before = text.slice(0, start);
+        const after = text.slice(start);
+        // بالا و پایین نشانه یک خط خالی می‌ماند.
+        const lead = !before || before.endsWith("\n\n") ? "" : "\n";
+        const tail = after.startsWith("\n") ? "\n" : "\n\n";
+        const insert = `${lead}${PAGE_BREAK}${tail}`;
+
+        box.setSelectionRange(start, start);
+
+        // execCommand قدیمی است ولی Ctrl + Z را سالم نگه می‌دارد.
+        if (!document.execCommand("insertText", false, insert)) {
+            box.setRangeText(insert, start, start, "end");
+            box.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+    }
+
+    breakButton.addEventListener("click", insertPageBreak);
 
     // ---------- ذخیره ----------
 

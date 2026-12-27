@@ -42,11 +42,9 @@ const MAX_BODY_BYTES: usize = 200_000;
 /// At most this many external crates per project.
 const MAX_CRATES: usize = 15;
 
-/// After this many blocks, the next heading starts a new page.
-const SOFT_PAGE_BLOCKS: usize = 25;
-
-/// A page never gets more blocks than this, even without a heading.
-const MAX_PAGE_BLOCKS: usize = 50;
+/// The word of the comment `<!-- pagebreak -->`: where an admin writes it,
+/// a new page starts. The editor has a button that inserts it.
+const PAGE_BREAK: &str = "pagebreak";
 
 const SLUG_TAKEN: &str = "این نشانی (slug) قبلاً برای پروژه‌ی دیگری استفاده شده است.";
 
@@ -349,27 +347,41 @@ pub async fn show(
     .await
 }
 
-/// Cuts the blocks into pages: a new page starts at a heading once the
-/// page has `SOFT_PAGE_BLOCKS` blocks, or anywhere at `MAX_PAGE_BLOCKS`.
+/// The text inside a block that is only an HTML comment (`<!-- text -->`).
+fn comment_text(block: &Block) -> Option<&str> {
+    if !matches!(block.kind(), BlockKind::Html) {
+        return None;
+    }
+
+    block
+        .source()
+        .trim()
+        .strip_prefix("<!--")?
+        .strip_suffix("-->")
+        .map(str::trim)
+}
+
+/// Cuts the blocks into pages. Only the admin decides where: a new page starts
+/// at every `<!-- pagebreak -->` line, and nowhere else.
+///
+/// The line itself is not part of any page. A page with nothing to see (two
+/// breaks in a row, a break at the very start or end) is left out.
 pub(super) fn paginate(blocks: Vec<Block>) -> Vec<Vec<Block>> {
     let mut pages: Vec<Vec<Block>> = Vec::new();
     let mut current: Vec<Block> = Vec::new();
 
     for block in blocks {
-        let is_heading = matches!(block.kind(), BlockKind::Heading);
-        let is_full = current.len() >= MAX_PAGE_BLOCKS;
-        let is_long_enough = current.len() >= SOFT_PAGE_BLOCKS && is_heading;
-
-        if !current.is_empty() && (is_full || is_long_enough) {
+        if comment_text(&block) == Some(PAGE_BREAK) {
             pages.push(std::mem::take(&mut current));
+        } else {
+            current.push(block);
         }
-
-        current.push(block);
     }
 
-    if !current.is_empty() {
-        pages.push(current);
-    }
+    pages.push(current);
+
+    // Comments are invisible, so a page of only comments would look empty.
+    pages.retain(|page| page.iter().any(|block| comment_text(block).is_none()));
 
     pages
 }
@@ -896,6 +908,42 @@ mod tests {
         let blocks = split_blocks(text.trim());
 
         assert_eq!(line_ranges(text, &blocks), vec![(2, 2), (4, 5), (7, 9)]);
+    }
+
+    /// The sources of the blocks of every page.
+    fn pages_of(text: &str) -> Vec<Vec<String>> {
+        paginate(split_blocks(text))
+            .iter()
+            .map(|page| page.iter().map(|b| b.source().to_string()).collect())
+            .collect()
+    }
+
+    #[test]
+    fn a_page_starts_only_at_a_page_break() {
+        let text = "یک\n\n<!-- pagebreak -->\n\n## دو\n\nسه";
+
+        assert_eq!(pages_of(text), vec![vec!["یک"], vec!["## دو", "سه"]]);
+    }
+
+    #[test]
+    fn a_long_text_without_a_break_is_one_page() {
+        let text = "## عنوان\n\nمتن\n\n".repeat(100);
+
+        assert_eq!(pages_of(&text).len(), 1);
+    }
+
+    #[test]
+    fn empty_pages_are_left_out() {
+        let text = "<!-- pagebreak -->\n\nیک\n\n<!--pagebreak-->\n\n<!-- pagebreak -->\n\nدو\n\n<!-- pagebreak -->";
+
+        assert_eq!(pages_of(text), vec![vec!["یک"], vec!["دو"]]);
+    }
+
+    #[test]
+    fn a_page_break_inside_code_is_only_code() {
+        let text = "```html\n<!-- pagebreak -->\n```";
+
+        assert_eq!(pages_of(text).len(), 1);
     }
 
     #[test]
