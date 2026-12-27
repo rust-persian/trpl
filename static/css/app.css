@@ -157,21 +157,7 @@ img {
     max-width: 100%;
 }
 
-/* ---------- هدر و چیدمان ---------- */
-.site-header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: var(--background);
-    border-bottom: 1px solid var(--border);
-}
-
-.site-header a {
-    font-weight: 700;
-    color: var(--foreground);
-    text-decoration: none;
-}
-
+/* ---------- چیدمان (استایل هدر در header.css است) ---------- */
 .container {
     max-width: 48rem;
     margin-inline: auto;
@@ -502,40 +488,6 @@ main summary {
 /* با hover تیره‌تر می‌شود (روشن‌تر کردن، کنتراست متن سفید را کم می‌کرد) */
 .orphan button:hover {
     filter: brightness(0.88);
-}
-
-/* ---------- دکمه‌ی حالت ویرایش در هدر ----------
-   فقط در دستگاه‌های لمسی و صفحه‌های کوچک دیده می‌شود؛
-   روی دسکتاپ با hover کار می‌کنیم. */
-.site-header .container {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.edit-toggle {
-    display: none;
-    padding: 0.35rem 1rem;
-    font: inherit;
-    font-size: 0.85rem;
-    color: var(--foreground);
-    cursor: pointer;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 9999px;
-}
-
-.edit-toggle[aria-pressed="true"] {
-    color: #fff;
-    background: var(--accent-solid);
-    border-color: var(--accent-solid);
-}
-
-@media (hover: none), (max-width: 40rem) {
-    .edit-toggle {
-        display: block;
-    }
 }
 
 /* ---------- بدون انیمیشن ----------

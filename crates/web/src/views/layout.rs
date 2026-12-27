@@ -188,44 +188,46 @@ fn icon_tags() -> Html {
     }
 }
 
-/// The top bar. Every label that is long has a short twin
-/// (`*-full` and `*-short`); `extras.css` shows the short one on narrow
-/// screens, so the bar stays on one line even for an admin.
-/// A visitor who is not logged in sees a "login" link instead of a menu.
+/// The top bar: the logo, the links with their icons and, for members, the
+/// logout button. On narrow screens `header.css` hides the labels (screen
+/// readers still hear them), so the bar stays on one line even for an admin.
+/// `toc.js` and `edit-mode.js` add their buttons to `.container`.
 fn header(account: Option<Viewer>) -> Html {
     html! {
         header class="site-header" {
             div class="container" {
-                a href="/" class="site-brand" {
-                    span class="brand-full" { "کتاب Rust به فارسی" }
-                    span class="brand-short" { "Rust فارسی" }
+                a href="/" class="site-brand" title="کتاب Rust به فارسی"
+                  aria-label="کتاب Rust به فارسی، صفحه‌ی اصلی" {
+                    img src=(asset("/static/icons/favicon.svg")) alt="" width="40" height="40";
                 }
-                a href="/projects" class="projects-link" { "پروژه‌ها" }
+                a href="/projects" class="nav-item" title="پروژه‌ها" {
+                    (icon(icons::PROJECTS))
+                    span class="nav-label" { "پروژه‌ها" }
+                }
                 @match account {
                     Some(Viewer::Staff) => {
                         nav class="admin-nav" {
-                            a href="/admin" {
-                                span class="nav-full" { "پنل مدیریت" }
-                                span class="nav-short" { "پنل" }
+                            a href="/admin" class="nav-item" title="پنل مدیریت" {
+                                (icon(icons::DASHBOARD))
+                                span class="nav-label" { "پنل مدیریت" }
                             }
-                            form method="post" action="/admin/logout" class="inline-form" {
-                                button type="submit" class="link-button" { "خروج" }
-                            }
+                            (logout_button())
                         }
                     }
                     Some(Viewer::Contributor) => {
                         nav class="admin-nav" {
-                            a href="/account/suggestions" {
-                                span class="nav-full" { "پیشنهادهای من" }
-                                span class="nav-short" { "پیشنهادها" }
+                            a href="/account/suggestions" class="nav-item" title="پیشنهادهای من" {
+                                (icon(icons::SUGGESTIONS))
+                                span class="nav-label" { "پیشنهادهای من" }
                             }
-                            form method="post" action="/admin/logout" class="inline-form" {
-                                button type="submit" class="link-button" { "خروج" }
-                            }
+                            (logout_button())
                         }
                     }
                     Some(Viewer::Guest) => {
-                        a href="/admin/login" class="login-link" { "ورود" }
+                        a href="/admin/login" class="nav-item login-link" title="ورود" {
+                            (icon(icons::LOG_IN))
+                            span class="nav-label" { "ورود" }
+                        }
                     }
                     None => {}
                 }
@@ -234,24 +236,87 @@ fn header(account: Option<Viewer>) -> Html {
     }
 }
 
-/// Credit and license of the original book (MIT or Apache-2.0).
+fn logout_button() -> Html {
+    html! {
+        form method="post" action="/admin/logout" class="inline-form" {
+            button type="submit" class="nav-item logout-button" title="خروج" {
+                (icon(icons::LOG_OUT))
+                span class="nav-label" { "خروج" }
+            }
+        }
+    }
+}
+
+/// One of the constants of `icons`, written into the page as it is.
+fn icon(svg: &'static str) -> Html {
+    Html::from_already_escaped(svg.to_string())
+}
+
+/// The GitHub organization of this translation and its repository.
+const ORG_URL: &str = "https://github.com/rust-persian";
+const REPO_URL: &str = "https://github.com/rust-persian/trpl";
+
+/// The notice that the font license (fontiran.com) asks to keep in the page.
+const FONT_NOTICE: &str = "<!--
+This font is considered a proprietary software. To gain information about the laws regarding the use of these fonts, please visit www.fontiran.com
+--------------------------------------------------------------------------------------
+This set of fonts are used in this project under the license: (6T9ZQ4)
+--------------------------------------------------------------------------------------
+-->";
+
+/// About the site and the original book, the links to GitHub with the
+/// licenses, and the badge of the font license.
 fn footer() -> Html {
     html! {
-        footer class="site-footer container" {
-            p {
-                "متن اصلی کتاب © "
-                a href=(UPSTREAM_REPO) target="_blank" rel="noopener noreferrer" {
-                    bdi dir="ltr" { "The Rust Project Developers" }
+        footer class="site-footer" {
+            div class="footer-inner" {
+                section class="footer-about" {
+                    a href="/" class="footer-brand" {
+                        img src=(asset("/static/icons/favicon.svg")) alt="" width="36" height="36";
+                        span { "کتاب Rust به فارسی" }
+                    }
+                    p {
+                        "متن اصلی کتاب © "
+                        a href=(UPSTREAM_REPO) target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "The Rust Project Developers" }
+                        }
+                        "، تحت مجوز "
+                        a href=(LICENSE_MIT_URL) target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "MIT" }
+                        }
+                        " یا "
+                        a href=(LICENSE_APACHE_URL) target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "Apache-2.0" }
+                        }
+                        ". این ترجمه غیررسمی است."
+                    }
                 }
-                "، تحت مجوز "
-                a href=(LICENSE_MIT_URL) target="_blank" rel="noopener noreferrer" {
-                    bdi dir="ltr" { "MIT" }
+                section class="footer-project" {
+                    a href=(ORG_URL) class="footer-github" target="_blank" rel="noopener noreferrer" {
+                        (icon(icons::GITHUB))
+                        span { "سازمان ما در GitHub" }
+                    }
+                    p {
+                        a href=(REPO_URL) target="_blank" rel="noopener noreferrer" { "کد منبع سایت" }
+                        " با مجوز "
+                        a href={ (REPO_URL) "/blob/main/LICENSE-MIT" } target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "MIT" }
+                        }
+                        " یا "
+                        a href={ (REPO_URL) "/blob/main/LICENSE-APACHE" } target="_blank" rel="noopener noreferrer" {
+                            bdi dir="ltr" { "Apache-2.0" }
+                        }
+                    }
                 }
-                " یا "
-                a href=(LICENSE_APACHE_URL) target="_blank" rel="noopener noreferrer" {
-                    bdi dir="ltr" { "Apache-2.0" }
+                section class="footer-font" {
+                    (Html::from_already_escaped(FONT_NOTICE.to_string()))
+                    a href="https://fontiran.com/license/6T9ZQ4" target="_blank" rel="noopener noreferrer" {
+                        // A local copy: the CSP does not allow images of other sites.
+                        img src=(asset("/static/icons/fontiran-badge.png")) alt="مجوز فونت ایران‌سنس"
+                            width="88" height="88" loading="lazy";
+                        span { "این وب‌سایت به‌صورت قانونی از فونت ایران‌سنس استفاده می‌کند." }
+                    }
                 }
-                ". این ترجمه غیررسمی است."
             }
         }
     }

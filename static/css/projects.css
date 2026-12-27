@@ -482,9 +482,3 @@ body:has(dialog.more-dialog[open]) {
     min-height: 18rem;
     resize: vertical;
 }
-
-/* ---------- لینک «پروژه‌ها» در هدر ---------- */
-.projects-link {
-    margin-inline-end: auto;
-    font-size: 0.9rem;
-}

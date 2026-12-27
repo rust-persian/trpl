@@ -1,0 +1,230 @@
+/* ===== هدر سایت =====
+   همه‌ی استایل هدر همین‌جاست. */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--background) 88%, transparent);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 10px rgb(0 0 0 / 0.07);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+/* خط رنگی بالای هدر، هم‌رنگ لوگو */
+.site-header::before {
+    content: "";
+    display: block;
+    height: 3px;
+    background: linear-gradient(to left, #0969da, #6b3fc7, #f4772e);
+}
+
+.site-header .container {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 76rem;
+    padding: 0.5rem 1rem;
+}
+
+.site-brand {
+    display: flex;
+    flex: none;
+    margin-inline-end: 0.5rem;
+    border-radius: 0.65rem;
+}
+
+.site-brand img {
+    display: block;
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+/* ---------- لینک‌ها و دکمه‌ها ---------- */
+.site-header .nav-item,
+.site-header .toc-toggle,
+.site-header .edit-toggle {
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding: 0 0.8rem;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--foreground);
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+}
+
+.site-header .nav-item {
+    display: inline-flex;
+}
+
+.nav-item svg {
+    display: block;
+    flex: none;
+    color: var(--muted);
+}
+
+.site-header .nav-item:hover {
+    color: var(--accent);
+    background: var(--surface-2);
+}
+
+.nav-item:hover svg {
+    color: inherit;
+}
+
+.site-header .logout-button:hover {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+/* آیکن‌های ورود و خروج در صفحه‌ی راست‌به‌چپ قرینه می‌شوند */
+.login-link svg,
+.logout-button svg {
+    transform: scaleX(-1);
+}
+
+/* «ورود» دکمه‌ی اصلی بازدیدکننده است */
+.site-header .login-link {
+    margin-inline-start: auto;
+    color: #fff;
+    background: var(--accent-solid);
+}
+
+.site-header .login-link:hover {
+    color: #fff;
+    background: var(--accent-solid);
+    filter: brightness(0.9);
+}
+
+.login-link svg {
+    color: inherit;
+}
+
+.site-header .admin-nav {
+    gap: 0.25rem;
+}
+
+/* ---------- دکمه‌های «فهرست» و «ویرایش» (ساخته‌ی جاوااسکریپت) ---------- */
+.site-header .toc-toggle,
+.site-header .edit-toggle {
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+/* دکمه‌ی فهرست سمت راست است، همان سمتی که کشو باز می‌شود */
+.toc-toggle {
+    order: -1;
+}
+
+.toc-toggle,
+.edit-toggle {
+    display: none;
+}
+
+.toc-toggle::before,
+.edit-toggle::before {
+    content: "";
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    background: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.toc-toggle {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h16M4%2012h16M4%2018h16%27/%3E%3C/svg%3E");
+}
+
+.toc-toggle[aria-expanded="true"] {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%206%206%2018M6%206l12%2012%27/%3E%3C/svg%3E");
+}
+
+.edit-toggle {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M17%203a2.8%202.8%200%200%201%204%204L8%2020l-5%201%201-5z%27/%3E%3C/svg%3E");
+}
+
+.edit-toggle[aria-pressed="true"] {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%206%209%2017l-5-5%27/%3E%3C/svg%3E");
+}
+
+.site-header .toc-toggle[aria-expanded="true"],
+.site-header .edit-toggle[aria-pressed="true"] {
+    color: #fff;
+    background: var(--accent-solid);
+    border-color: var(--accent-solid);
+}
+
+@media (max-width: 64rem) {
+    .site-header .toc-toggle {
+        display: inline-flex;
+    }
+}
+
+@media (hover: none), (max-width: 40rem) {
+    .site-header .edit-toggle {
+        display: inline-flex;
+    }
+}
+
+/* ---------- موبایل: فقط آیکن ----------
+   متن‌ها پنهان می‌شوند ولی صفحه‌خوان آن‌ها را می‌خواند. */
+@media (max-width: 40rem) {
+    .site-header .container {
+        gap: 0.25rem;
+        padding: 0.45rem 0.6rem;
+    }
+
+    .site-brand {
+        margin-inline-end: 0.15rem;
+    }
+
+    .site-header .admin-nav {
+        gap: 0.15rem;
+    }
+
+    .site-header .nav-item {
+        padding: 0;
+    }
+
+    .nav-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .site-header .toc-toggle,
+    .site-header .edit-toggle {
+        gap: 0;
+        padding: 0;
+        font-size: 0;
+    }
+}
+
+/* گوشی‌های خیلی باریک */
+@media (max-width: 22rem) {
+    .site-brand img {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .site-header .nav-item,
+    .site-header .toc-toggle,
+    .site-header .edit-toggle {
+        min-width: 2.2rem;
+        height: 2.2rem;
+    }
+}

@@ -180,18 +180,6 @@
     white-space: nowrap;
 }
 
-/* ===== پانویس: مجوز متن اصلی ===== */
-.site-footer {
-    margin-top: 3rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.85rem;
-    color: var(--muted);
-}
-
-.site-footer p {
-    margin: 0;
-}
-
 /* ===== پرش به بلوک بعد از ثبت/ویرایش/حذف ترجمه =====
    بعد از ذخیره، آدرس به #b-<hash> (بلوک فصل) یا #d-<hash> (کارت پیش‌نویس)
    می‌رود. هدر sticky است، پس فاصله‌ی بالا لازم است تا بلوک زیر هدر
@@ -336,38 +324,14 @@
 /* ===== منو در صفحه‌ی باریک: کشو =====
    دکمه‌ی «فهرست» و لایه‌ی تیره را toc.js می‌سازد. روی صفحه‌ی عریض
    هر دو پنهان‌اند. بدون انیمیشن: فقط display عوض می‌شود. */
-.toc-toggle,
 .toc-backdrop {
     display: none;
-}
-
-.toc-toggle {
-    padding: 0.35rem 1rem;
-    font: inherit;
-    font-size: 0.85rem;
-    color: var(--foreground);
-    cursor: pointer;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 9999px;
-}
-
-/* وقتی کشو باز است: زمینه‌ی توپر با متن سفید.
-   از --accent-solid استفاده می‌کنیم، نه --accent (در تم تیره روشن است). */
-.toc-toggle[aria-expanded="true"] {
-    color: #fff;
-    background: var(--accent-solid);
-    border-color: var(--accent-solid);
 }
 
 @media (max-width: 64rem) {
     .with-sidebar {
         display: block;
         padding-inline: 0;
-    }
-
-    .toc-toggle {
-        display: block;
     }
 
     /* بسته: منو دیده نمی‌شود */
@@ -409,58 +373,5 @@
         z-index: 30;
         display: block;
         background: rgb(0 0 0 / 0.45);
-    }
-}
-
-/* ===== هدر فشرده در موبایل =====
-   برای مدیر در یک ردیف پنج آیتم هست: عنوان، پنل، خروج، فهرست، ویرایش.
-   پس زیر ۴۰ریم (۶۴۰ پیکسل) برچسب‌ها کوتاه، فاصله‌ها کمتر و دکمه‌ها
-   کوچک‌تر می‌شوند تا همه در همان یک ردیف جا شوند.
-   این بلوک باید بعد از قاعده‌های دکمه‌ی فهرست (بالا) و app.css بماند. */
-.brand-short,
-.nav-short {
-    display: none;
-}
-
-@media (max-width: 40rem) {
-    .site-header .container {
-        gap: 0.5rem;
-        padding: 0.6rem 0.75rem;
-    }
-
-    /* عنوان همه‌ی جای خالی را می‌گیرد و اگر کم آمد، با «…» کوتاه می‌شود.
-       دکمه‌ها هرگز له نمی‌شوند. */
-    .site-brand {
-        flex: 1 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .brand-full,
-    .nav-full {
-        display: none;
-    }
-
-    .brand-short,
-    .nav-short {
-        display: inline;
-    }
-
-    .site-header .admin-nav {
-        flex: none;
-        gap: 0.6rem;
-        margin-inline-start: 0;
-        font-size: 0.85rem;
-        white-space: nowrap;
-    }
-
-    .edit-toggle,
-    .toc-toggle {
-        flex: none;
-        padding: 0.3rem 0.7rem;
-        font-size: 0.8rem;
-        white-space: nowrap;
     }
 }

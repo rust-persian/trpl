@@ -1,0 +1,113 @@
+/* ===== پانویس سایت ===== */
+.site-footer {
+    margin-top: 4rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+}
+
+/* خط رنگی بالای پانویس، مثل هدر */
+.site-footer::before {
+    content: "";
+    display: block;
+    height: 3px;
+    background: linear-gradient(to left, #0969da, #6b3fc7, #f4772e);
+}
+
+/* فاصله‌ی کناری زیاد است تا دکمه‌های شناور روی متن نیفتند */
+.footer-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 2.5rem;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding: 2rem 4.5rem;
+}
+
+.footer-inner p {
+    margin: 0.75rem 0 0;
+}
+
+.footer-inner a {
+    text-decoration: none;
+}
+
+.footer-inner p a:hover {
+    text-decoration: underline;
+}
+
+.footer-brand,
+.footer-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    color: var(--foreground);
+}
+
+.footer-brand {
+    font-size: 1rem;
+}
+
+.footer-github {
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+}
+
+.footer-github:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.footer-github svg {
+    flex: none;
+}
+
+/* ---------- نشان مجوز فونت ---------- */
+.footer-font a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 9rem;
+    padding: 0.75rem;
+    font-size: 0.7rem;
+    line-height: 1.8;
+    text-align: center;
+    color: var(--muted);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+}
+
+.footer-font a:hover {
+    border-color: var(--accent);
+}
+
+/* تبلت: دو ستون، نشان فونت زیر آن‌ها */
+@media (max-width: 56rem) {
+    .footer-inner {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem;
+        padding: 2rem 1.5rem 4.5rem;
+    }
+
+    .footer-font {
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
+}
+
+/* موبایل: یک ستون و وسط‌چین */
+@media (max-width: 36rem) {
+    .footer-inner {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        text-align: center;
+    }
+}
