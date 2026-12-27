@@ -394,6 +394,54 @@ fn render_project_block(block: &Block, link_defs: &str) -> String {
     }
 }
 
+/// The first and the last line (counted from 0) of every block in `text`.
+/// The blocks must be in the order of the text, as `split_blocks` returns them.
+///
+/// Lines are used instead of byte positions, because the browser counts a
+/// Persian letter differently from Rust, but both count lines the same way.
+fn line_ranges(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
+    let mut ranges = Vec::with_capacity(blocks.len());
+    // How far the text is already searched, and the line number at that point.
+    let mut offset = 0;
+    let mut line = 0;
+
+    for block in blocks {
+        let source = block.source();
+
+        let Some(found) = text[offset..].find(source) else {
+            ranges.push((line, line));
+            continue;
+        };
+
+        let start = offset + found;
+        let end = start + source.len();
+        let first = line + text[offset..start].matches('\n').count();
+        let last = first + source.matches('\n').count();
+
+        ranges.push((first, last));
+        offset = end;
+        line = last;
+    }
+
+    ranges
+}
+
+/// A block of the preview: the same HTML as the public page, inside a wrapper
+/// that remembers where its Markdown is. `project-form.js` uses that to jump
+/// from the preview to the editor.
+fn render_preview_block(block: &Block, link_defs: &str, (first, last): (usize, usize)) -> String {
+    let html = render_project_block(block, link_defs);
+
+    // Nothing to see (for example a comment), so no button either.
+    if html.trim().is_empty() {
+        return String::new();
+    }
+
+    format!(
+        "<div class=\"preview-block\" data-line=\"{first}\" data-last-line=\"{last}\">{html}</div>"
+    )
+}
+
 async fn render_project(
     db: &DatabaseConnection,
     slug: &str,
@@ -602,8 +650,9 @@ fn redirect_to_list() -> Response {
 /// Renders one page of the text, cut into pages exactly like the public page
 /// (`paginate`), with the same page numbers under it.
 pub async fn preview(Form(form): Form<PreviewForm>) -> Json<PreviewReply> {
-    let body = form.body.replace("\r\n", "\n");
-    let body = body.trim();
+    // `text` is exactly what the editor shows; line numbers are counted in it.
+    let text = form.body.replace("\r\n", "\n");
+    let body = text.trim();
 
     if body.is_empty() {
         return Json(PreviewReply::message(
@@ -618,7 +667,9 @@ pub async fn preview(Form(form): Form<PreviewForm>) -> Json<PreviewReply> {
     }
 
     let link_defs = link_definitions(body);
-    let pages = paginate(split_blocks(body));
+    let blocks = split_blocks(body);
+    let lines = line_ranges(&text, &blocks);
+    let pages = paginate(blocks);
     let total_pages = pages.len().max(1);
     let page = form.page.unwrap_or(1).clamp(1, total_pages);
 
@@ -626,7 +677,7 @@ pub async fn preview(Form(form): Form<PreviewForm>) -> Json<PreviewReply> {
         .get(page - 1)
         .into_iter()
         .flatten()
-        .map(|block| render_project_block(block, &link_defs))
+        .map(|block| render_preview_block(block, &link_defs, lines[block.position()]))
         .collect();
 
     Json(PreviewReply {
@@ -780,4 +831,26 @@ pub async fn delete(
     state.pages.invalidate_all();
 
     Ok(redirect_to_list())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn line_ranges_point_into_the_editor_text() {
+        // The empty lines at the start are part of the editor text too.
+        let text = "\n\n## عنوان\n\nخط یک\nخط دو\n\n```rust\nfn main() {}\n```\n";
+        let blocks = split_blocks(text.trim());
+
+        assert_eq!(line_ranges(text, &blocks), vec![(2, 2), (4, 5), (7, 9)]);
+    }
+
+    #[test]
+    fn repeated_blocks_get_their_own_lines() {
+        let text = "سلام\n\nسلام";
+        let blocks = split_blocks(text);
+
+        assert_eq!(line_ranges(text, &blocks), vec![(0, 0), (2, 2)]);
+    }
 }

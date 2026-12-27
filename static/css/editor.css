@@ -192,3 +192,80 @@ body.editor-fullscreen {
 .editor-shell:fullscreen {
     background: var(--background);
 }
+
+/* ---------- دکمه‌ی «پیدا کردن در ادیتور» کنار هر بلوک ---------- */
+
+/* یک ستون خالی برای دکمه‌ها، تا روی متن نیفتند */
+.preview-content {
+    padding-inline-end: 2.5rem;
+}
+
+.preview-block {
+    position: relative;
+}
+
+/* فاصله‌ها مثل صفحه‌ی واقعی بماند، که بلوک‌هایش wrapper ندارند */
+.prose-content.preview-content > .preview-block:not(:first-child) {
+    margin-top: 1.5rem;
+}
+
+.prose-content.preview-content > .preview-block:has(.filename, .caption) + .preview-block {
+    margin-top: 0.5rem;
+}
+
+.preview-block > * + *:not(.preview-jump) {
+    margin-top: 1.5rem;
+}
+
+.preview-jump {
+    position: absolute;
+    top: 0;
+    inset-inline-end: -2.5rem;
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    place-items: center;
+    color: var(--muted);
+    cursor: pointer;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    opacity: 0.55;
+}
+
+.preview-block:hover > .preview-jump,
+.preview-jump:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+    opacity: 1;
+}
+
+/* معلوم باشد دکمه مال کدام بلوک است */
+.preview-block:has(> .preview-jump:hover) {
+    outline: 1px dashed var(--accent);
+    outline-offset: 4px;
+}
+
+/* ---------- کادر رنگی روی بخش پیداشده در ادیتور ---------- */
+.editor-pane-write {
+    position: relative;
+}
+
+.editor-highlight {
+    position: absolute;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border-inline-start: 3px solid var(--accent);
+    animation: editor-highlight-fade 2s ease-in forwards;
+}
+
+@keyframes editor-highlight-fade {
+    60% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}

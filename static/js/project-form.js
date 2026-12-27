@@ -2,6 +2,7 @@
 // - ذخیره بدون ترک صفحه (fetch)؛ Ctrl + Enter و Ctrl + S هم ذخیره می‌کنند.
 // - پروژه‌ی جدید بعد از اولین ذخیره به «ویرایش» تبدیل می‌شود.
 // - پیش‌نمایش زنده‌ی متن (رندر سمت سرور، مثل صفحه‌ی واقعی، با همان صفحه‌بندی).
+// - دکمه‌ی کنار هر بلوک پیش‌نمایش، همان بخش را در ادیتور پیدا می‌کند.
 // - ادیتور تمام‌صفحه (با نوار ذخیره‌ی خودش).
 // - اگر تغییر ذخیره‌نشده باشد، مرورگر قبل از خروج هشدار می‌دهد.
 //
@@ -176,6 +177,8 @@
     let previewRequestId = 0;
     let previewPage = 1;
     let previewLabel = "";
+    // متنی که پیش‌نمایشِ روی صفحه از آن ساخته شده است.
+    let previewSource = "";
 
     function updatePreviewButton() {
         previewButton.setAttribute("aria-pressed", String(previewOn));
@@ -198,6 +201,8 @@
         if (typeof window.applyCallouts === "function") {
             window.applyCallouts(previewContent);
         }
+
+        addJumpButtons();
     }
 
     async function refreshPreview() {
@@ -208,6 +213,8 @@
 
         previewStatus.textContent = "در حال به‌روزرسانی…";
 
+        const source = box.value;
+
         try {
             const response = await fetch("/admin/projects/preview", {
                 method: "POST",
@@ -216,7 +223,7 @@
                     "X-Requested-With": "fetch",
                 },
                 body: new URLSearchParams({
-                    body: box.value,
+                    body: source,
                     page: String(previewPage),
                 }),
                 credentials: "same-origin",
@@ -234,6 +241,7 @@
 
             const top = previewPane.scrollTop;
 
+            previewSource = source;
             previewContent.innerHTML = reply.content;
             previewPager.innerHTML = reply.pager;
             previewPage = reply.page;
@@ -266,6 +274,199 @@
 
             box.focus();
         }
+    }
+
+    // ---------- رفتن از پیش‌نمایش به ادیتور ----------
+
+    const JUMP_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`;
+
+    let highlight = null;
+    let highlightTimer = 0;
+
+    function addJumpButtons() {
+        previewContent.querySelectorAll(".preview-block").forEach((block) => {
+            const button = document.createElement("button");
+
+            // type="button" لازم است، وگرنه کلیک کل فرم را ذخیره می‌کند.
+            button.type = "button";
+            button.className = "preview-jump";
+            button.title = "پیدا کردن در ادیتور";
+            button.setAttribute("aria-label", "پیدا کردن این بخش در ادیتور");
+            button.innerHTML = JUMP_ICON;
+
+            block.append(button);
+        });
+    }
+
+    // جای شروع خط شماره‌ی line (از صفر) در متن.
+    function lineStart(text, line) {
+        let index = 0;
+
+        for (let i = 0; i < line; i++) {
+            const next = text.indexOf("\n", index);
+
+            if (next === -1) return text.length;
+
+            index = next + 1;
+        }
+
+        return index;
+    }
+
+    function lineEnd(text, line) {
+        const next = text.indexOf("\n", lineStart(text, line));
+
+        return next === -1 ? text.length : next;
+    }
+
+    // پیش‌نمایش کمی دیرتر از تایپ به‌روز می‌شود. پس اول خودِ متن بلوک را
+    // در ادیتور می‌گردیم (نزدیک‌ترین به جای قبلی) و اگر خودش عوض شده بود،
+    // به همان شماره‌ی خط می‌رویم.
+    function findBlock(firstLine, lastLine) {
+        const oldStart = lineStart(previewSource, firstLine);
+        const source = previewSource.slice(
+            oldStart,
+            lineEnd(previewSource, lastLine),
+        );
+        const text = box.value;
+
+        let best = -1;
+        let found = source ? text.indexOf(source) : -1;
+
+        while (found !== -1) {
+            if (best === -1 || Math.abs(found - oldStart) < Math.abs(best - oldStart)) {
+                best = found;
+            }
+
+            found = text.indexOf(source, found + 1);
+        }
+
+        if (best !== -1) {
+            return { start: best, end: best + source.length };
+        }
+
+        return {
+            start: lineStart(text, firstLine),
+            end: lineEnd(text, lastLine),
+        };
+    }
+
+    // textarea نمی‌گوید یک حرف در چه ارتفاعی است (خط‌های بلند می‌شکنند).
+    // پس یک کپی نامرئی با همان قلم و عرض می‌سازیم و روی آن اندازه می‌گیریم.
+    function measure(start, end) {
+        const style = getComputedStyle(box);
+        const mirror = document.createElement("div");
+        const marked = document.createElement("span");
+
+        for (const property of [
+            "direction",
+            "unicodeBidi",
+            "fontFamily",
+            "fontSize",
+            "fontWeight",
+            "fontStyle",
+            "letterSpacing",
+            "wordSpacing",
+            "lineHeight",
+            "tabSize",
+            "textAlign",
+            "textIndent",
+            "paddingTop",
+            "paddingRight",
+            "paddingBottom",
+            "paddingLeft",
+        ]) {
+            mirror.style[property] = style[property];
+        }
+
+        Object.assign(mirror.style, {
+            position: "absolute",
+            top: "0",
+            left: "0",
+            width: `${box.clientWidth}px`,
+            boxSizing: "border-box",
+            visibility: "hidden",
+            whiteSpace: "pre-wrap",
+            overflowWrap: "break-word",
+        });
+
+        marked.textContent = box.value.slice(start, end) || " ";
+        mirror.append(box.value.slice(0, start), marked, box.value.slice(end));
+        box.parentElement.append(mirror);
+
+        const top =
+            marked.getBoundingClientRect().top - mirror.getBoundingClientRect().top;
+        const height = marked.getBoundingClientRect().height;
+
+        mirror.remove();
+
+        return { top, height };
+    }
+
+    function removeHighlight() {
+        clearTimeout(highlightTimer);
+
+        if (highlight) highlight.remove();
+
+        highlight = null;
+    }
+
+    // یک کادر رنگی چند لحظه روی بخش پیداشده می‌ماند. متن «انتخاب» نمی‌شود،
+    // تا با تایپ کردن، ناخواسته کل بلوک پاک نشود.
+    function showHighlight(top, height) {
+        removeHighlight();
+
+        // فقط قسمتی که داخل کادر متن دیده می‌شود.
+        const visibleTop = Math.max(top - box.scrollTop, 0);
+        const visibleBottom = Math.min(
+            top - box.scrollTop + height,
+            box.clientHeight,
+        );
+
+        highlight = document.createElement("div");
+        highlight.className = "editor-highlight";
+        highlight.style.top = `${box.offsetTop + box.clientTop + visibleTop}px`;
+        highlight.style.left = `${box.offsetLeft + box.clientLeft}px`;
+        highlight.style.width = `${box.clientWidth}px`;
+        highlight.style.height = `${Math.max(visibleBottom - visibleTop, 0)}px`;
+
+        box.parentElement.append(highlight);
+        highlightTimer = setTimeout(removeHighlight, 2000);
+    }
+
+    function jumpToEditor(firstLine, lastLine) {
+        const { start, end } = findBlock(firstLine, lastLine);
+
+        // صفحه‌ی باریک: ادیتور پشت پیش‌نمایش پنهان است.
+        if (!wide.matches) setPreview(false);
+
+        box.focus({ preventScroll: true });
+        box.setSelectionRange(start, start);
+
+        if (!fullscreen) box.scrollIntoView({ block: "center" });
+
+        // یک فریم صبر می‌کنیم تا مرورگر کار اسکرول خودش را تمام کند.
+        requestAnimationFrame(() => {
+            const { top, height } = measure(start, end);
+
+            box.scrollTop = Math.max(top - box.clientHeight / 4, 0);
+            showHighlight(top, height);
+        });
+    }
+
+    previewContent.addEventListener("click", (event) => {
+        const button = event.target.closest(".preview-jump");
+
+        if (!button) return;
+
+        const block = button.closest(".preview-block");
+
+        jumpToEditor(Number(block.dataset.line), Number(block.dataset.lastLine));
+    });
+
+    // با تایپ یا اسکرول، کادر رنگی دیگر سر جایش نیست.
+    for (const type of ["input", "wheel", "touchstart"]) {
+        box.addEventListener(type, removeHighlight, { passive: true });
     }
 
     // ---------- صفحه‌بندی پیش‌نمایش ----------
