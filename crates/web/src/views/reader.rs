@@ -5,7 +5,8 @@ use serde_json::json;
 use super::{
     contributors::{Contributor, contributor_list},
     icons,
-    layout::{Viewer, layout_public, layout_with_sidebar},
+    layout::{Viewer, layout_public, layout_with_panels},
+    outline::{OutlineItem, outline_panel},
     seo::{SITE_NAME, Seo},
 };
 
@@ -189,23 +190,25 @@ fn chapter_list(items: &[IndexItem]) -> Html {
 pub fn chapter(
     seo: &Seo,
     blocks: &[RenderedBlock],
-    previous: Option<NavLink>,
-    next: Option<NavLink>,
+    // (previous, next)
+    neighbours: (Option<NavLink>, Option<NavLink>),
     toc: &[IndexItem],
+    outline: &[OutlineItem],
     back: &str,
     viewer: Viewer,
 ) -> Html {
-    layout_with_sidebar(
+    layout_with_panels(
         seo,
         viewer,
-        sidebar(toc, back),
+        Some(sidebar(toc, back)),
+        outline_panel(outline),
         html! {
             article class="prose-content" {
                 @for block in blocks {
                     (block_view(block, back, viewer))
                 }
             }
-            (pager(previous, next))
+            (pager(neighbours.0, neighbours.1))
         },
     )
 }

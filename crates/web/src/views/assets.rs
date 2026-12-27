@@ -10,7 +10,7 @@ use axum::body::Bytes;
 use sha2::{Digest, Sha256};
 
 /// The CSS files of every page. The order matters: a later rule wins.
-const STYLES: [&str; 12] = [
+const STYLES: [&str; 13] = [
     "static/css/app.css",
     "static/css/prose.css",
     "static/css/highlight.css",
@@ -21,6 +21,7 @@ const STYLES: [&str; 12] = [
     "static/css/editor.css",
     "static/css/pager.css",
     "static/css/errors.css",
+    "static/css/outline.css",
     "static/css/header.css",
     "static/css/footer.css",
 ];

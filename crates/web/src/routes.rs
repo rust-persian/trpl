@@ -42,6 +42,7 @@ mod error_pages;
 mod github;
 mod login;
 mod orphans;
+mod outline;
 mod project_review;
 mod projects;
 pub(crate) mod rate_limit;

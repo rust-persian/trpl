@@ -43,6 +43,7 @@
 /* ---------- لینک‌ها و دکمه‌ها ---------- */
 .site-header .nav-item,
 .site-header .toc-toggle,
+.site-header .outline-toggle,
 .site-header .edit-toggle {
     flex: none;
     align-items: center;
@@ -116,6 +117,7 @@
 
 /* ---------- دکمه‌های «فهرست» و «ویرایش» (ساخته‌ی جاوااسکریپت) ---------- */
 .site-header .toc-toggle,
+.site-header .outline-toggle,
 .site-header .edit-toggle {
     background: var(--surface);
     border-color: var(--border);
@@ -127,11 +129,13 @@
 }
 
 .toc-toggle,
+.outline-toggle,
 .edit-toggle {
     display: none;
 }
 
 .toc-toggle::before,
+.outline-toggle::before,
 .edit-toggle::before {
     content: "";
     flex: none;
@@ -146,7 +150,12 @@
     --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h16M4%2012h16M4%2018h16%27/%3E%3C/svg%3E");
 }
 
-.toc-toggle[aria-expanded="true"] {
+.outline-toggle {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M21%206H3M17%2012H7M19%2018H5%27/%3E%3C/svg%3E");
+}
+
+.toc-toggle[aria-expanded="true"],
+.outline-toggle[aria-expanded="true"] {
     --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%206%206%2018M6%206l12%2012%27/%3E%3C/svg%3E");
 }
 
@@ -159,6 +168,7 @@
 }
 
 .site-header .toc-toggle[aria-expanded="true"],
+.site-header .outline-toggle[aria-expanded="true"],
 .site-header .edit-toggle[aria-pressed="true"] {
     color: #fff;
     background: var(--accent-solid);
@@ -167,6 +177,13 @@
 
 @media (max-width: 64rem) {
     .site-header .toc-toggle {
+        display: inline-flex;
+    }
+}
+
+/* دکمه‌ی «عناوین» تا وقتی پنل چپ جا ندارد (outline.css) */
+@media (max-width: 79.999rem) {
+    .site-header .outline-toggle {
         display: inline-flex;
     }
 }
@@ -207,6 +224,7 @@
     }
 
     .site-header .toc-toggle,
+    .site-header .outline-toggle,
     .site-header .edit-toggle {
         gap: 0;
         padding: 0;
@@ -223,6 +241,7 @@
 
     .site-header .nav-item,
     .site-header .toc-toggle,
+    .site-header .outline-toggle,
     .site-header .edit-toggle {
         min-width: 2.2rem;
         height: 2.2rem;

@@ -2,6 +2,8 @@
 //! - public: the card list (`/projects`) and one project (`/projects/{slug}`),
 //! - admin: list, create, edit, delete and the live preview.
 
+use std::collections::HashSet;
+
 use axum::{
     Extension, Form, Json,
     extract::{Path, Query, State},
@@ -15,8 +17,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     cache::cached_page_for,
+    outline::register_heading,
     reader::viewer_of,
-    text::{heading_text, index_position, page_href},
+    text::{heading_text, index_position, page_href, persian_digits},
 };
 use crate::{
     auth::CurrentUser,
@@ -24,8 +27,8 @@ use crate::{
     queries, security,
     state::AppState,
     views::{
-        self, AdminProjectRow, ChapterOption, Contributor, CrateInfo, PrereqLink, ProjectCard,
-        ProjectFormData, ProjectPage, Viewer,
+        self, AdminProjectRow, ChapterOption, Contributor, CrateInfo, OutlineItem, PrereqLink,
+        ProjectCard, ProjectFormData, ProjectPage, Viewer,
     },
 };
 
@@ -463,12 +466,7 @@ async fn render_project(
         return Err(AppError::NotFound);
     }
 
-    let current = pages.into_iter().nth(page - 1).unwrap_or_default();
-    let blocks: Vec<String> = current
-        .iter()
-        .map(|block| render_project_block(block, &link_defs))
-        .filter(|html| !html.is_empty())
-        .collect();
+    let (blocks, outline) = render_pages(&pages, page, &project.slug, &link_defs);
 
     let page_label = views::page_label(page, total_pages);
 
@@ -482,12 +480,66 @@ async fn render_project(
             prerequisites: &prerequisites,
             crates: &crates,
             blocks: &blocks,
+            outline: &outline,
             page,
             total_pages,
             page_label: &page_label,
         },
         viewer,
     ))
+}
+
+/// The HTML of the blocks of page `current`, and the headings of all pages.
+///
+/// From the other pages only the headings are rendered. All pages share one
+/// set of used ids, so an `id` is the same whichever page is open.
+fn render_pages(
+    pages: &[Vec<Block>],
+    current: usize,
+    slug: &str,
+    link_defs: &str,
+) -> (Vec<String>, Vec<OutlineItem>) {
+    let mut used = HashSet::new();
+    let mut blocks = Vec::new();
+    let mut outline = Vec::new();
+
+    for (number, page_blocks) in (1..).zip(pages) {
+        let is_current = number == current;
+
+        for block in page_blocks {
+            let is_heading = matches!(block.kind(), BlockKind::Heading);
+
+            if !is_current && !is_heading {
+                continue;
+            }
+
+            let mut html = render_project_block(block, link_defs);
+
+            if is_heading && let Some(heading) = register_heading(&mut html, &mut used) {
+                let (href, other_page) = if is_current {
+                    (format!("#{}", heading.id), None)
+                } else {
+                    (
+                        format!("{}#{}", views::project_page_href(slug, number), heading.id),
+                        Some(persian_digits(number as u64)),
+                    )
+                };
+
+                outline.push(OutlineItem {
+                    level: heading.level,
+                    text: heading.text,
+                    href,
+                    other_page,
+                });
+            }
+
+            if is_current && !html.is_empty() {
+                blocks.push(html);
+            }
+        }
+    }
+
+    (blocks, outline)
 }
 
 // ---------- admin: the list ----------

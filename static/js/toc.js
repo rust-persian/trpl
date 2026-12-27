@@ -1,71 +1,94 @@
-// ساید منوی فصل‌ها.
-// - روی صفحه‌ی عریض: فصل فعلی را در منو به وسط می‌آورد.
-// - روی صفحه‌ی باریک: یک دکمه‌ی «فهرست» در هدر می‌سازد که منو را
-//   به‌شکل کشو باز و بسته می‌کند (نمایشش با CSS است، نه اینجا).
-// فقط خود منو اسکرول می‌شود، نه کل صفحه (scrollIntoView این‌کار را نمی‌کند).
+// دو پنل کناری:
+// - .toc      فهرست فصل‌ها (سمت راست)
+// - .outline  عنوان‌های همین صفحه (سمت چپ)
+// روی صفحه‌ی عریض هر دو ثابت‌اند. روی صفحه‌ی باریک برای هر کدام یک دکمه
+// در هدر ساخته می‌شود که آن را به‌شکل کشو باز و بسته می‌کند
+// (اینکه کشو از کدام سمت و در چه عرضی باشد، کار CSS است).
 //
 // همه‌چیز داخل یک تابع است تا متغیرها (مثل header) با اسکریپت‌های دیگر
 // تداخل نکنند؛ اسکریپت‌های معمولی یک scope سراسری مشترک دارند.
 
 (() => {
-    const toc = document.querySelector(".toc");
     const header = document.querySelector(".site-header .container");
+    // تابع «ببند» همه‌ی کشوها؛ دو کشو هم‌زمان باز نمی‌مانند.
+    const closers = [];
 
-    function centerCurrent() {
-        const current = toc ? toc.querySelector(".current") : null;
+    // خط فعلی را وسط پنل می‌آورد. فقط خود پنل اسکرول می‌شود، نه کل صفحه
+    // (scrollIntoView این‌کار را نمی‌کند).
+    function centerCurrent(panel) {
+        const current = panel.querySelector(".current");
 
-        if (!toc || !current) return;
+        if (!current) return;
 
-        toc.scrollTop =
-            current.offsetTop - toc.clientHeight / 2 + current.offsetHeight / 2;
+        panel.scrollTop =
+            current.offsetTop - panel.clientHeight / 2 + current.offsetHeight / 2;
     }
 
-    if (!toc) return;
+    // name هم id پنل است و هم اول نام کلاس‌ها: toc-toggle، toc-open، …
+    function createDrawer(name, label) {
+        const panel = document.querySelector(`.${name}`);
 
-    centerCurrent();
+        if (!panel) return;
 
-    if (!header) return;
+        centerCurrent(panel);
 
-    toc.id = "toc";
+        if (!header) return;
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "toc-toggle";
-    button.setAttribute("aria-controls", "toc");
+        panel.id = name;
 
-    // لایه‌ی تیره‌ی پشت کشو؛ لمسش کشو را می‌بندد.
-    const backdrop = document.createElement("div");
-    backdrop.className = "toc-backdrop";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `${name}-toggle`;
+        button.setAttribute("aria-controls", name);
 
-    const setOpen = (open) => {
-        document.body.classList.toggle("toc-open", open);
-        button.textContent = open ? "بستن" : "فهرست";
-        button.setAttribute("aria-expanded", String(open));
+        // لایه‌ی تیره‌ی پشت کشو؛ لمسش کشو را می‌بندد.
+        const backdrop = document.createElement("div");
+        backdrop.className = `${name}-backdrop`;
 
-        if (open) {
-            // کشو زیر هدر شروع می‌شود؛ ارتفاع هدر را همین‌جا می‌خوانیم.
-            const top = header.parentElement.offsetHeight;
+        const setOpen = (open) => {
+            document.body.classList.toggle(`${name}-open`, open);
+            button.textContent = open ? "بستن" : label;
+            button.setAttribute("aria-expanded", String(open));
 
-            document.documentElement.style.setProperty("--header-h", `${top}px`);
-            centerCurrent();
-        }
-    };
+            if (open) {
+                // کشو زیر هدر شروع می‌شود؛ ارتفاع هدر را همین‌جا می‌خوانیم.
+                const top = header.parentElement.offsetHeight;
 
-    setOpen(false);
+                document.documentElement.style.setProperty("--header-h", `${top}px`);
+                centerCurrent(panel);
+            }
+        };
 
-    button.addEventListener("click", () => {
-        setOpen(!document.body.classList.contains("toc-open"));
-    });
+        setOpen(false);
+        closers.push(() => setOpen(false));
 
-    backdrop.addEventListener("click", () => setOpen(false));
+        button.addEventListener("click", () => {
+            const open = !document.body.classList.contains(`${name}-open`);
+
+            closers.forEach((close) => close());
+            setOpen(open);
+        });
+
+        backdrop.addEventListener("click", () => setOpen(false));
+
+        // بعد از انتخاب یک خط، کشو بسته می‌شود و مرورگر به مقصد می‌رود.
+        panel.addEventListener("click", (event) => {
+            if (event.target.closest("a")) setOpen(false);
+        });
+
+        header.appendChild(button);
+        document.body.appendChild(backdrop);
+    }
+
+    createDrawer("toc", "فهرست");
+    createDrawer("outline", "عناوین");
+
+    const closeAll = () => closers.forEach((close) => close());
 
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") setOpen(false);
+        if (event.key === "Escape") closeAll();
     });
 
     // برگشتن با دکمه‌ی Back ممکن است صفحه را با کشوی باز برگرداند.
-    window.addEventListener("pageshow", () => setOpen(false));
-
-    header.appendChild(button);
-    document.body.appendChild(backdrop);
+    window.addEventListener("pageshow", closeAll);
 })();

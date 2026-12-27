@@ -98,18 +98,40 @@ pub fn layout_public(seo: &Seo, viewer: Viewer, content: Html) -> Html {
     )
 }
 
-/// Like `layout_public`, but with a side menu next to the content.
-/// The sidebar comes first in the HTML, so in a right-to-left page
-/// it is shown on the right.
-pub fn layout_with_sidebar(seo: &Seo, viewer: Viewer, sidebar: Html, content: Html) -> Html {
+/// Like `layout_public`, but with side panels next to the content:
+/// the chapter list (`chapters`) and the headings of the page (`outline`).
+///
+/// The order in the HTML matters: in a right-to-left page the first child of
+/// the grid is on the right and the last one on the left.
+pub fn layout_with_panels(
+    seo: &Seo,
+    viewer: Viewer,
+    chapters: Option<Html>,
+    outline: Option<Html>,
+    content: Html,
+) -> Html {
+    // `with-sidebar` is the grid of the chapter pages (extras.css);
+    // `with-outline` is for pages that only have headings (outline.css).
+    let class = match (&chapters, &outline) {
+        (Some(_), Some(_)) => Some("with-sidebar has-outline"),
+        (Some(_), None) => Some("with-sidebar"),
+        (None, Some(_)) => Some("with-outline"),
+        (None, None) => None,
+    };
+
     page(
         &seo.full_title(),
         Some(seo),
         Some(viewer),
         html! {
-            div class="with-sidebar" {
-                (sidebar)
+            div class=[class] {
+                @if let Some(panel) = chapters {
+                    (panel)
+                }
                 main class="container" { (content) }
+                @if let Some(panel) = outline {
+                    (panel)
+                }
             }
         },
     )
@@ -151,6 +173,7 @@ fn page(title: &str, seo: Option<&Seo>, account: Option<Viewer>, body: Html) -> 
                 script src=(asset("/static/js/scroll-fab.js")) defer {}
                 script src=(asset("/static/js/links.js")) defer {}
                 script src=(asset("/static/js/toc.js")) defer {}
+                script src=(asset("/static/js/outline.js")) defer {}
                 script src=(asset("/static/js/project-more.js")) defer {}
                 // The translation form and the edit toggle are for every
                 // logged-in user (staff edit, contributors suggest).

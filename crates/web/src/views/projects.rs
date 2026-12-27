@@ -3,7 +3,8 @@ use serde_json::json;
 
 use super::{
     contributors::{Contributor, contributor_list},
-    layout::{Viewer, layout, layout_as, layout_public},
+    layout::{Viewer, layout, layout_as, layout_public, layout_with_panels},
+    outline::{OutlineItem, outline_panel},
     seo::{SITE_NAME, Seo},
 };
 use crate::routes::text::persian_digits;
@@ -61,6 +62,8 @@ pub struct ProjectPage<'a> {
     pub prerequisites: &'a [PrereqLink],
     pub crates: &'a [CrateInfo],
     pub blocks: &'a [String],
+    /// The headings of all pages, for the panel on the left.
+    pub outline: &'a [OutlineItem],
     pub page: usize,
     pub total_pages: usize,
     /// See `page_label`.
@@ -285,7 +288,7 @@ fn crate_reasons(items: &[CrateInfo]) -> Html {
     }
 }
 
-fn project_page_href(slug: &str, page: usize) -> String {
+pub fn project_page_href(slug: &str, page: usize) -> String {
     if page <= 1 {
         format!("/projects/{slug}")
     } else {
@@ -359,9 +362,11 @@ pub fn project_page(p: &ProjectPage<'_>, viewer: Viewer) -> Html {
         (format!("/suggest/project?id={}", p.id), "پیشنهاد ویرایش")
     };
 
-    layout_public(
+    layout_with_panels(
         &project_seo(p),
         viewer,
+        None,
+        outline_panel(p.outline),
         html! {
             div class="project-top" {
                 a class="project-back" href="/projects" { "→ همه‌ی پروژه‌ها" }

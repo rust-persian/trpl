@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use axum::{
     extract::{Path, State},
@@ -12,6 +12,7 @@ use serde_json::json;
 
 use super::{
     cache::cached_page_for,
+    outline::register_heading,
     text::{heading_text, index_position, page_href, persian_digits, translate_url},
 };
 use crate::{
@@ -19,7 +20,7 @@ use crate::{
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, Contributor, IndexItem, NavLink, RenderedBlock, Seo, Viewer},
+    views::{self, Contributor, IndexItem, NavLink, OutlineItem, RenderedBlock, Seo, Viewer},
 };
 
 /// A chapter with less translation than this is mostly the English original,
@@ -232,14 +233,38 @@ async fn render_chapter(
 
     promote_first_heading(&mut rendered, &blocks);
     let seo = chapter_seo(&title, &rendered, &blocks, &page_path);
+    // After `promote_first_heading`, so the panel sees the final levels.
+    let outline = chapter_outline(&mut rendered, &blocks);
 
     // The same list feeds the side menu and the "previous / next" buttons.
     let toc = index_items(db, &chapters).await?;
-    let (previous, next) = neighbour_links(&toc, index);
+    let neighbours = neighbour_links(&toc, index);
 
     Ok(views::chapter(
-        &seo, &rendered, previous, next, &toc, &page_path, viewer,
+        &seo, &rendered, neighbours, &toc, &outline, &page_path, viewer,
     ))
+}
+
+/// The headings of the chapter, for the panel on the left.
+/// It may change the `id` of a repeated heading (see `register_heading`).
+fn chapter_outline(
+    rendered: &mut [RenderedBlock],
+    blocks: &[entity::blocks::Model],
+) -> Vec<OutlineItem> {
+    let mut used = HashSet::new();
+
+    rendered
+        .iter_mut()
+        .zip(blocks)
+        .filter(|(_, block)| block.kind == "heading")
+        .filter_map(|(item, _)| register_heading(&mut item.html, &mut used))
+        .map(|heading| OutlineItem {
+            level: heading.level,
+            href: format!("#{}", heading.id),
+            text: heading.text,
+            other_page: None,
+        })
+        .collect()
 }
 
 /// Most pages of the book start with `##`, so they have no `<h1>`.

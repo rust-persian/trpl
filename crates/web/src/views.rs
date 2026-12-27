@@ -19,6 +19,7 @@ mod error_page;
 mod icons;
 mod layout;
 mod login_page;
+mod outline;
 mod projects;
 mod reader;
 mod seo;
@@ -35,10 +36,11 @@ pub use contributors::Contributor;
 pub use error_page::error_page;
 pub use layout::Viewer;
 pub use login_page::{emergency_login, login};
+pub use outline::OutlineItem;
 pub use projects::{
     AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,
     ProjectPage, admin_projects, page_label, preview_pager, project_form, project_page,
-    projects_index, suggest_project_form,
+    project_page_href, projects_index, suggest_project_form,
 };
 pub use reader::{IndexItem, NavLink, RenderedBlock, chapter, index};
 pub use seo::{SITE_NAME, Seo, absolute_url, description_from_html, init_site_url, site_url};
