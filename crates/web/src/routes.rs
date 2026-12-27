@@ -8,15 +8,18 @@
 //! - `avatars`: the cached GitHub profile photos,
 //! - `text`: small helpers for links, titles and Persian digits.
 
+use std::any::Any;
+
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request, State},
-    http::{HeaderValue, header},
+    http::{HeaderValue, StatusCode, header},
     middleware::{self, Next},
-    response::Response,
+    response::{IntoResponse, Response},
     routing::{get, post},
 };
 use tower_http::{
+    catch_panic::CatchPanicLayer,
     compression::{
         CompressionLayer,
         predicate::{DefaultPredicate, NotForContentType, Predicate},
@@ -214,6 +217,9 @@ pub fn router(state: AppState) -> Router {
         .merge(login)
         .merge(github_auth)
         .merge(assets)
+        // A panic becomes a normal 500 answer. It must be the innermost layer,
+        // so the answer also gets the security headers.
+        .layer(CatchPanicLayer::custom(panic_response))
         .layer(security_header("content-security-policy", CSP))
         .layer(security_header("x-content-type-options", "nosniff"))
         .layer(security_header("x-frame-options", "DENY"))
@@ -230,8 +236,23 @@ pub fn router(state: AppState) -> Router {
     };
 
     app.layer(compression)
-        .layer(TraceLayer::new_for_http())
+        // The span adds the method and the path to every log line of a request.
+        // Only the path: a query can hold one-time codes.
+        .layer(
+            TraceLayer::new_for_http().make_span_with(|request: &Request| {
+                tracing::info_span!(
+                    "request",
+                    method = %request.method(),
+                    path = %request.uri().path(),
+                )
+            }),
+        )
         .with_state(state)
+}
+
+/// The panic itself is already printed by Rust's panic hook.
+fn panic_response(_panic: Box<dyn Any + Send + 'static>) -> Response {
+    (StatusCode::INTERNAL_SERVER_ERROR, "خطای داخلی سرور!").into_response()
 }
 
 fn security_header(name: &'static str, value: &'static str) -> SetResponseHeaderLayer<HeaderValue> {

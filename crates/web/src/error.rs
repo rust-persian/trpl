@@ -17,11 +17,15 @@ impl IntoResponse for AppError {
         match self {
             AppError::NotFound => (StatusCode::NOT_FOUND, "صفحه موردنظر پیدا نشد!").into_response(),
             AppError::Database(e) => {
-                tracing::error!("database error: {e:#}");
+                // The message stays the same and the details are a field, so
+                // equal errors are easy to find in the logs.
+                let cause: &(dyn std::error::Error + 'static) = &e;
+                tracing::error!(error = cause, "database error");
                 (StatusCode::INTERNAL_SERVER_ERROR, "خطای داخلی سرور!").into_response()
             }
             AppError::Internal(e) => {
-                tracing::error!("internal error: {e:#}");
+                let cause: &(dyn std::error::Error + 'static) = e.as_ref();
+                tracing::error!(error = cause, "internal error");
                 (StatusCode::INTERNAL_SERVER_ERROR, "خطای داخلی سرور!").into_response()
             }
         }
