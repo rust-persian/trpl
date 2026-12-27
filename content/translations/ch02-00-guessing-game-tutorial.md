@@ -211,5 +211,8 @@ Rust هشدار می‌دهد که شما از مقدار `Result` بازگرد�
 <!-- block d39cedcec9539ec132e79233d9a832b9e81bdad82d4869c0989d955ac76a047e -->
 ### چاپ مقادیر با placeholderهای `println!`
 
+<!-- block faabf7e4a3e1dfd10ae2531ad973e7bb88d418cd5d7acc486e62b681bdcb192b -->
+به‌جز آکولادِ بسته `}` ، تا اینجای کد فقط یک خط دیگر برای بررسی باقی مانده است:
+
 <!-- block 30ac03ff33731529441be8fbe52a3bd0d4c5ec830e806d54692168ebb7f98ada -->
 ## خلاصه
