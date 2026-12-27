@@ -431,3 +431,421 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
+
+## بخش ۳: الگوریتم پایه با TDD
+
+### ۳.1 هدف این بخش
+
+این اولین بخشی است که **رفتار واقعی** اضافه می‌کند. در این بخش فقط یک چیز را درست می‌کنیم: `bubble_sort` باید slice را به ترتیب صعودی و در جای خودش مرتب کند. شمارش مقایسه‌ها و جابه‌جایی‌ها و early exit به بخش ۴ می‌رود.
+
+یک تصمیم هم در این بخش قطعی می‌شود. در نقشه‌ی اولیه، الگوریتم پایه بدون آمار تعریف شده بود. بخش ۱.۱ اما می‌گوید همه‌ی توابع الگوریتم `SortStats` برمی‌گردانند. تصمیم نهایی همین است: **همه‌ی توابع `SortStats` را برمی‌گردانند.** دلیلش این است که CLI، بنچمارک و الگوریتم‌های آینده باید یک شکل مشترک داشته باشند. فعلاً `bubble_sort` مقدار صفر `SortStats::default()` را برمی‌گرداند و این مقدار در تست‌های این بخش بررسی نمی‌شود. اگر با این تصمیم مخالفی، بگو تا قبل از بخش ۴ تغییرش دهیم.
+
+> **نکته:** در این بخش هیچ تستی روی آمار نداریم. اگر در خروجی آمار دیدی و برابر صفر بود، این طبیعی است و مربوط به مرحله‌ی موقت است.
+
+### ۳.۳ مفاهیم نظری و ردیابی دستی
+
+**ایده‌ی اصلی:** الگوریتم حبابی چند گذر (pass) روی آرایه انجام می‌دهد. در هر گذر، عناصر همسایه را دو به دو مقایسه می‌کند و اگر ترتیب درست نبود، جابه‌جایشان می‌کند. بعد از هر گذر، بزرگ‌ترین عنصرِ باقی‌مانده به انتهای ناحیه‌ی مرتب‌نشده می‌رسد، مثل حبابی که به سطح آب بالا می‌آید.
+
+این ایده را به دو قاعده‌ی کد تبدیل می‌کنیم:
+
+- بازه‌ی گذر را با یک متغیر `end` مشخص می‌کنیم. `end` اندیس آخرین عنصر ناحیه‌ی مرتب‌نشده است.
+- در هر گذر، `i` را از `0` تا `end` پیش می‌بریم و `items[i]` را با `items[i + 1]` مقایسه می‌کنیم.
+
+**بازه‌ها در Rust:** عبارت `a..b` از `a` شروع می‌کند و قبل از `b` تمام می‌شود، یعنی `b` در بازه نیست. `(a..b).rev()` همان مقادیر را از بزرگ به کوچک می‌دهد. پس `(1..n).rev()` مقادیر `n - 1` تا `1` را تولید می‌کند. اگر `n = 0` یا `n = 1` باشد، بازه خالی است و حلقه اجرا نمی‌شود. این دقیقاً همان رفتاری است که برای حالت‌های مرزی لازم داریم.
+
+**چرا `(1..n).rev()` و نه `0..n - 1`؟** `n` از نوع `usize` است و `usize` عدد منفی ندارد. اگر `n = 0` باشد، `n - 1` به جای `-1` سرریز (underflow) می‌کند. در حالت debug برنامه panic می‌کند با پیام `attempt to subtract with overflow`. در حالت release این سرریز بی‌صدا رخ می‌دهد و نتیجه‌اش رفتار اشتباه است. تست حالت خالی دقیقاً برای گرفتن همین خطا نوشته می‌شود.
+
+**مقایسه با `>`:** trait `Ord` شامل مقایسه‌ی کامل است و از trait `PartialOrd` ارث می‌برد. به همین دلیل عملگر `>` روی هر `T` که `Ord` دارد کار می‌کند. کامپایلر برای مقایسه خودش از ارجاع استفاده می‌کند، پس لازم نیست `items[i]` را کپی یا منتقل کنیم.
+
+**درجا بودن (in-place):** پارامتر `items: &mut [T]` یک ارجاع قابل تغییر به slice است ([فصل ۴: The Slice Type](https://doc.rust-lang.org/book/ch04-03-slices.html)). تابع روی همان داده‌ای کار می‌کند که صاحبش در بیرون تابع است. هیچ آرایه‌ی جدیدی ساخته نمی‌شود، و تغییرات بعد از بازگشت از تابع قابل دیدن‌اند. با `swap` دو عنصر را جابه‌جا می‌کنیم. این متد روی slice تعریف شده و دو اندیس می‌گیرد.
+
+**ردیابی دستی با حلقه‌ی `(1..n).rev()` روی `[5, 3, 8, 1, 3]`:** `n = 5` است، پس `end` از `4` تا `1` پیش می‌رود.
+
+| گذر | `end` | مقایسه‌های این گذر | آرایه بعد از گذر |
+|---|---|---|---|
+| ۱ | 4 | `i = 0..4` (۴ مقایسه) | `[3, 5, 1, 3, 8]` |
+| ۲ | 3 | `i = 0..3` (۳ مقایسه) | `[3, 1, 3, 5, 8]` |
+| ۳ | 2 | `i = 0..2` (۲ مقایسه) | `[1, 3, 3, 5, 8]` |
+| ۴ | 1 | `i = 0..1` (۱ مقایسه) | `[1, 3, 3, 5, 8]` |
+
+جمع مقایسه‌ها `4 + 3 + 2 + 1 = 10` است، که همان عدد جدول بخش ۱ است. این نسخه همیشه `n - 1` گذر انجام می‌دهد، حتی اگر آرایه زودتر مرتب شده باشد. توقف زودهنگام در بخش ۴ اضافه می‌شود.
+
+**ورودی نامعتبر:** در این تابع ورودی نامعتبر به معنای سنتی وجود ندارد، چون سیستم نوع جلوی آن را می‌گیرد. مثلاً `f64` پیاده‌سازی `Ord` ندارد، پس کد `bubble_sort(&mut vec![1.0_f64])` در زمان کامپایل رد می‌شود. این خطا قبل از اجرای برنامه گرفته می‌شود. ورودی نامعتبر واقعی در بخش ۶ و در تجزیه‌ی CLI ظاهر می‌شود.
+
+### ۳.۴ طراحی تست‌ها
+
+تست‌ها داخل همان فایل `src/bubble.rs` و در یک ماژول جداگانه نوشته می‌شوند. یک تابع با attribute `#[test]` تست می‌شود، و `cargo test` همه‌ی توابع با این attribute را اجرا می‌کند ([فصل ۱۱: Writing Tests](https://doc.rust-lang.org/book/ch11-01-writing-tests.html)). ماژول تست با `#[cfg(test)]` علامت‌گذاری می‌شود. یعنی این کد فقط هنگام `cargo test` کامپایل می‌شود و در باینری نهایی نیست.
+
+داخل ماژول تست `use super::*;` را می‌نویسیم تا تابع `bubble_sort` و `SortStats` از فایل بالایی در دسترس باشند.
+
+برای مقایسه‌ی نتیجه از `assert_eq!` استفاده می‌کنیم. طبق [فصل ۱۱](https://doc.rust-lang.org/book/ch11-01-writing-tests.html)، این ماکرو از `==` استفاده می‌کند و برای نمایش خطا از `Debug` کمک می‌گیرد. پس نوع‌هایی که با آن مقایسه می‌شوند باید `PartialEq` و `Debug` داشته باشند. `Vec<i32>`، `[i32]` و `&str` همه این شرط‌ها را دارند.
+
+هفت حالت زیر را تست می‌کنیم:
+
+| نام تست | ورودی | خروجی مورد انتظار | دلیل وجود این تست |
+|---|---|---|---|
+| `empty_slice_stays_empty` | `[]` | `[]` | برای `n = 0` تفریق `n - 1` سرریز می‌کند |
+| `single_element_stays_the_same` | `[7]` | `[7]` | بازه‌ی مقایسه‌ها خالی است |
+| `sorts_mixed_values` | `[5, 3, 8, 1, 3]` | `[1, 3, 3, 5, 8]` | نمونه‌ی اصلی بخش ۱ |
+| `handles_duplicates` | `[2, 1, 2, 1]` | `[1, 1, 2, 2]` | مقادیر تکراری نباید گم یا کپی شوند |
+| `keeps_sorted_input_unchanged` | `[1, 2, 3, 4]` | `[1, 2, 3, 4]` | بهترین حالت برای ورودی مرتب |
+| `sorts_reversed_input` | `[4, 3, 2, 1]` | `[1, 2, 3, 4]` | بدترین حالت برای ترتیب |
+| `sorts_strings_too` | `["pear", "apple", "fig"]` | `["apple", "fig", "pear"]` | نشان می‌دهد تابع واقعاً generic است |
+
+فایل `src/bubble.rs` در این مرحله فقط تست‌ها را دارد و بدنه‌ی `bubble_sort` هنوز `todo!()` است. دو تابع `bubble_sort_by` و `bubble_sort_by_key` هم بدون تغییر می‌مانند.
+
+```rust
+use std::cmp::Ordering;
+
+use crate::stats::SortStats;
+
+/// مرتب‌سازی حبابی درجا روی یک slice با ترتیب طبیعی `Ord`.
+///
+/// نتیجه‌ی مرتب‌شده در خود `items` نوشته می‌شود. آمار اجرا برمی‌گردد؛
+/// در این بخش هنوز مقدار صفر است و شمارش واقعی در بخش ۴ اضافه می‌شود.
+pub fn bubble_sort<T: Ord>(items: &mut [T]) -> SortStats {
+    todo!()
+}
+
+/// مرتب‌سازی حبابی با یک تابع مقایسه‌ی دلخواه.
+///
+/// `compare` دو عنصر را می‌گیرد و مشخص می‌کند کدام باید جلوتر باشد.
+///
+/// هنوز پیاده‌سازی نشده است. در بخش ۵ کامل می‌شود.
+pub fn bubble_sort_by<T, F>(items: &mut [T], compare: F) -> SortStats
+where
+    F: FnMut(&T, &T) -> Ordering,
+{
+    todo!()
+}
+
+/// مرتب‌سازی حبابی بر اساس کلیدی که `key` از هر عنصر می‌سازد.
+///
+/// این تابع پایدار است: عناصر با کلید برابر ترتیب اولیه‌ی خود را حفظ می‌کنند.
+///
+/// هنوز پیاده‌سازی نشده است. در بخش ۵ کامل می‌شود.
+pub fn bubble_sort_by_key<T, K, F>(items: &mut [T], key: F) -> SortStats
+where
+    K: Ord,
+    F: FnMut(&T) -> K,
+{
+    todo!()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_slice_stays_empty() {
+        let mut items: Vec<i32> = Vec::new();
+        bubble_sort(&mut items);
+        assert!(items.is_empty());
+    }
+
+    #[test]
+    fn single_element_stays_the_same() {
+        let mut items = vec![7];
+        bubble_sort(&mut items);
+        assert_eq!(items, [7]);
+    }
+
+    #[test]
+    fn sorts_mixed_values() {
+        let mut items = vec![5, 3, 8, 1, 3];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 3, 3, 5, 8]);
+    }
+
+    #[test]
+    fn handles_duplicates() {
+        let mut items = vec![2, 1, 2, 1];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 1, 2, 2]);
+    }
+
+    #[test]
+    fn keeps_sorted_input_unchanged() {
+        let mut items = vec![1, 2, 3, 4];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn sorts_reversed_input() {
+        let mut items = vec![4, 3, 2, 1];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn sorts_strings_too() {
+        let mut items = vec!["pear", "apple", "fig"];
+        bubble_sort(&mut items);
+        assert_eq!(items, ["apple", "fig", "pear"]);
+    }
+}
+```
+
+> **نکته:** در تست‌ها `Vec` را به `bubble_sort` می‌دهیم، اما تابع `&mut [T]` می‌خواهد. کامپایلر این تبدیل را خودکار انجام می‌دهد و به آن deref coercion می‌گویند. یعنی `&mut Vec<T>` به `&mut [T]` تبدیل می‌شود، بدون این‌که کد ما چیزی بنویسد.
+
+### ۳.۵ مرحله‌ی قرمز: اجرای تست‌ها قبل از پیاده‌سازی
+
+حالا تست‌ها را اجرا می‌کنیم. فیلتر `bubble::tests` فقط تست‌های همین ماژول را اجرا می‌کند:
+
+```sh
+cargo test bubble::tests
+```
+
+خروجی باید قرمز باشد، چون `bubble_sort` هنوز `todo!()` است:
+
+```console
+$ cargo test bubble::tests
+   Compiling bubble-sort v0.1.0 (/path/to/bubble-sort)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.xx s
+     Running unittests src/lib.rs (target/debug/deps/bubble_sort-<hash>)
+
+running 7 tests
+test bubble::tests::empty_slice_stays_empty ... FAILED
+test bubble::tests::single_element_stays_the_same ... FAILED
+test bubble::tests::sorts_mixed_values ... FAILED
+test bubble::tests::handles_duplicates ... FAILED
+test bubble::tests::keeps_sorted_input_unchanged ... FAILED
+test bubble::tests::sorts_reversed_input ... FAILED
+test bubble::tests::sorts_strings_too ... FAILED
+
+failures:
+
+---- bubble::tests::empty_slice_stays_empty stdout ----
+thread 'bubble::tests::empty_slice_stays_empty' panicked at src/bubble.rs:LINE:COL:
+not yet implemented
+
+failures:
+    bubble::tests::empty_slice_stays_empty
+    bubble::tests::single_element_stays_the_same
+    bubble::tests::sorts_mixed_values
+    bubble::tests::handles_duplicates
+    bubble::tests::keeps_sorted_input_unchanged
+    bubble::tests::sorts_reversed_input
+    bubble::tests::sorts_strings_too
+
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
+```
+
+برای بقیه‌ی تست‌ها هم همان پیام `not yet implemented` تکرار می‌شود. شماره‌ی خط ممکن است روی سیستم تو فرق کند. هشدارهای مربوط به `unused variable` در دو تابع `bubble_sort_by` و `bubble_sort_by_key` هم در خروجی کامپایل دیده می‌شوند. این هشدارها عمدی‌اند و تا بخش ۵ باقی می‌مانند. خروجی کامپایل را برای خوانایی حذف کرده‌ام.
+
+این قرمز **درست** است. تست‌ها رفتار مورد انتظار را تعریف کرده‌اند و کد هنوز آن را ندارد.
+
+### ۳.۶ مرحله‌ی سبز اول: پیاده‌سازی ساده و خطادار
+
+اولین پیاده‌سازی را عمداً به شکل ساده‌ی `0..n - 1` می‌نویسیم. این نسخه برای بیشتر ورودی‌ها درست است، ولی حالت خالی را خراب می‌کند. هدف این است که ببینیم تست حالت مرزی واقعاً این خطا را می‌گیرد.
+
+فقط تابع `bubble_sort` تغییر می‌کند. بقیه‌ی فایل مثل مرحله‌ی قبل است.
+
+```rust
+pub fn bubble_sort<T: Ord>(items: &mut [T]) -> SortStats {
+    let n = items.len();
+
+    for pass in 0..n - 1 {
+        for i in 0..n - 1 - pass {
+            if items[i] > items[i + 1] {
+                items.swap(i, i + 1);
+            }
+        }
+    }
+
+    SortStats::default()
+}
+```
+
+دوباره تست‌ها را اجرا کن:
+
+```sh
+cargo test bubble::tests
+```
+
+```console
+$ cargo test bubble::tests
+running 7 tests
+test bubble::tests::empty_slice_stays_empty ... FAILED
+test bubble::tests::single_element_stays_the_same ... ok
+test bubble::tests::sorts_mixed_values ... ok
+test bubble::tests::handles_duplicates ... ok
+test bubble::tests::keeps_sorted_input_unchanged ... ok
+test bubble::tests::sorts_reversed_input ... ok
+test bubble::tests::sorts_strings_too ... ok
+
+failures:
+
+---- bubble::tests::empty_slice_stays_empty stdout ----
+thread 'bubble::tests::empty_slice_stays_empty' panicked at src/bubble.rs:LINE:COL:
+attempt to subtract with overflow
+
+failures:
+    bubble::tests::empty_slice_stays_empty
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
+```
+
+شش تست سبز شدند و تست حالت خالی قرمز ماند. علت این است که برای `n = 0` عبارت `n - 1` در `0..n - 1` به `usize` منفی می‌رسد، و در حالت debug این سرریز panic می‌کند. اگر همین کد را در حالت release اجرا می‌کردیم، سرریز بی‌صدا رخ می‌داد و برنامه به خطای دیگری می‌رسید یا رفتار اشتباه نشان می‌داد.
+
+> **هشدار:** اگر تست حالت خالی را نداشتیم، این باگ تا زمانی که کسی یک slice خالی را به تابع بدهد پنهان می‌ماند. این یکی از دلایلی است که حالت‌های مرزی را در خود تست‌ها نگه می‌داریم.
+
+### ۳.۷ مرحله‌ی سبز نهایی: بازه‌ی `(1..n).rev()`
+
+حالا نسخه‌ی درست را می‌نویسیم. حلقه‌ی بیرونی را روی `end` می‌گذاریم و بازه‌ی آن را `(1..n).rev()` می‌کنیم. حلقه‌ی داخلی از `0` تا `end` پیش می‌رود.
+
+این نسخه برای `n = 0` و `n = 1` هیچ حلقه‌ای اجرا نمی‌کند، بدون این‌که لازم باشد شرط خاص بنویسیم. همچنین `end` همیشه بین `1` و `n - 1` است، پس `i + 1` هرگز از اندیس آخر بیشتر نمی‌شود.
+
+فایل کامل `src/bubble.rs` را با نسخه‌ی نهایی این بخش جایگزین کن:
+
+```rust
+use std::cmp::Ordering;
+
+use crate::stats::SortStats;
+
+/// مرتب‌سازی حبابی درجا روی یک slice با ترتیب طبیعی `Ord`.
+///
+/// نتیجه‌ی مرتب‌شده در خود `items` نوشته می‌شود. آمار اجرا برمی‌گردد؛
+/// در این بخش هنوز مقدار صفر است و شمارش واقعی در بخش ۴ اضافه می‌شود.
+pub fn bubble_sort<T: Ord>(items: &mut [T]) -> SortStats {
+    let n = items.len();
+
+    for end in (1..n).rev() {
+        for i in 0..end {
+            if items[i] > items[i + 1] {
+                items.swap(i, i + 1);
+            }
+        }
+    }
+
+    SortStats::default()
+}
+
+/// مرتب‌سازی حبابی با یک تابع مقایسه‌ی دلخواه.
+///
+/// `compare` دو عنصر را می‌گیرد و مشخص می‌کند کدام باید جلوتر باشد.
+///
+/// هنوز پیاده‌سازی نشده است. در بخش ۵ کامل می‌شود.
+pub fn bubble_sort_by<T, F>(items: &mut [T], compare: F) -> SortStats
+where
+    F: FnMut(&T, &T) -> Ordering,
+{
+    todo!()
+}
+
+/// مرتب‌سازی حبابی بر اساس کلیدی که `key` از هر عنصر می‌سازد.
+///
+/// این تابع پایدار است: عناصر با کلید برابر ترتیب اولیه‌ی خود را حفظ می‌کنند.
+///
+/// هنوز پیاده‌سازی نشده است. در بخش ۵ کامل می‌شود.
+pub fn bubble_sort_by_key<T, K, F>(items: &mut [T], key: F) -> SortStats
+where
+    K: Ord,
+    F: FnMut(&T) -> K,
+{
+    todo!()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_slice_stays_empty() {
+        let mut items: Vec<i32> = Vec::new();
+        bubble_sort(&mut items);
+        assert!(items.is_empty());
+    }
+
+    #[test]
+    fn single_element_stays_the_same() {
+        let mut items = vec![7];
+        bubble_sort(&mut items);
+        assert_eq!(items, [7]);
+    }
+
+    #[test]
+    fn sorts_mixed_values() {
+        let mut items = vec![5, 3, 8, 1, 3];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 3, 3, 5, 8]);
+    }
+
+    #[test]
+    fn handles_duplicates() {
+        let mut items = vec![2, 1, 2, 1];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 1, 2, 2]);
+    }
+
+    #[test]
+    fn keeps_sorted_input_unchanged() {
+        let mut items = vec![1, 2, 3, 4];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn sorts_reversed_input() {
+        let mut items = vec![4, 3, 2, 1];
+        bubble_sort(&mut items);
+        assert_eq!(items, [1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn sorts_strings_too() {
+        let mut items = vec!["pear", "apple", "fig"];
+        bubble_sort(&mut items);
+        assert_eq!(items, ["apple", "fig", "pear"]);
+    }
+}
+```
+
+دوباره تست‌ها را اجرا کن:
+
+```sh
+cargo test bubble::tests
+```
+
+```console
+$ cargo test bubble::tests
+running 7 tests
+test bubble::tests::empty_slice_stays_empty ... ok
+test bubble::tests::single_element_stays_the_same ... ok
+test bubble::tests::sorts_mixed_values ... ok
+test bubble::tests::handles_duplicates ... ok
+test bubble::tests::keeps_sorted_input_unchanged ... ok
+test bubble::tests::sorts_reversed_input ... ok
+test bubble::tests::sorts_strings_too ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+همه‌ی هفت تست سبز شدند. هشدارهای مربوط به `bubble_sort` هم دیگر نیستند، چون پارامتر `items` حالا استفاده می‌شود.
+
+### ۳.۸ بازبینی و refactor کوچک
+
+**چرا `swap` و نه جابه‌جایی دستی؟** نوشتن `let tmp = items[i]; items[i] = items[i + 1]; items[i + 1] = tmp;` ممکن است، ولی برای نوع‌هایی مثل `String` باعث انتقال یا کپی‌های اضافی می‌شود. متد `swap` دو عنصر را بدون کپی و بدون اشتباه روی اندیس‌ها عوض می‌کند. نام آن هم خواناتر است.
+
+**چرا `end` و نه `pass`؟** نام `end` می‌گوید حلقه‌ی بیرونی تا کجای آرایه را در نظر دارد. وقتی `end` از `n - 1` به `1` می‌رود، هر گذر یک خانه کوتاه‌تر می‌شود، چون عنصر بزرگ‌تر به انتهای ناحیه‌ی مرتب رسیده است. این نام با توضیح الگوریتم هم‌خوان است.
+
+**مرز بازه‌ها:** `(1..n).rev()` برای `n = 2` فقط `end = 1` می‌دهد. پس یک گذر و یک مقایسه انجام می‌شود. این درست است، چون دو عنصر فقط یک مقایسه لازم دارند.
+
+**این نسخه چند گذر انجام می‌دهد؟** همیشه `n - 1` گذر. برای ورودی مرتب هم همین تعداد گذر انجام می‌شود، و این بهینه نیست. در بخش ۴ با early exit این را بهبود می‌دهیم و گذر بدون جابه‌جایی را هم می‌شماریم.
+
+**آیا این تابع هنوز آمار واقعی دارد؟** نه. `SortStats::default()` یعنی هر سه فیلد صفرند. بخش ۴ اولین تست آمار را می‌نویسد و آن تست قرمز می‌شود. بعد شمارنده‌ها را اضافه می‌کنیم.
+
+**بررسی قالب‌بندی:** قبل از ادامه `cargo fmt` را اجرا کن تا کد با سبک استاندارد Rust یکسان بماند:
+
+```sh
+cargo fmt
+```
+
+این دستور خروجی‌ای چاپ نمی‌کند اگر فایل‌ها از قبل درست باشند. بعد از آن `cargo test bubble::tests` باید همچنان سبز بماند.
+
+> **نکته:** در حلقه‌ی داخلی از `0..end` استفاده کردیم و نه `0..=end`. اگر `=` اضافه کنیم، برای `end = n - 1` به `items[n]` می‌رسیم و برنامه با index out of bounds متوقف می‌شود. برای این‌که این اشتباه را نبینی، تست‌ها هم بررسی می‌کنند که اندیس‌ها درست باشند.
