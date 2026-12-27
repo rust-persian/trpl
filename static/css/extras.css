@@ -278,12 +278,26 @@
     overflow-wrap: anywhere;
 }
 
-.toc-label {
+/* ===== بج شماره =====
+   شماره‌ی فصل (منوی راست) و «ص ۲» پروژه‌ها (پنل چپ) یک شکل دارند.
+   برای عوض کردن رنگ یک بج فقط --badge-color را تغییر دهید؛
+   متن، پس‌زمینه و کادر هر سه از همان ساخته می‌شوند. */
+.toc-label,
+.outline-page {
+    --badge-color: var(--accent);
+
     flex: none;
-    min-width: 1.6rem;
-    font-size: 0.75rem;
+    min-width: 2.6rem;
+    padding-inline: 0.45rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    color: var(--accent);
+    line-height: 1.35rem;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--badge-color);
+    background: color-mix(in srgb, var(--badge-color) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--badge-color) 35%, transparent);
+    border-radius: 9999px;
 }
 
 .toc-list .top > a {
@@ -299,7 +313,7 @@
 }
 
 .toc-list .sub .toc-label {
-    color: var(--accent-2);
+    --badge-color: var(--accent-2);
 }
 
 /* فصل‌های ترجمه‌نشده کم‌رنگ‌ترند */
@@ -308,7 +322,7 @@
 }
 
 .toc-list .todo .toc-label {
-    color: var(--muted);
+    --badge-color: var(--muted);
 }
 
 /* فصلی که الان در حال خواندنش هستیم (باید بعد از قاعده‌های بالا باشد) */
@@ -317,8 +331,11 @@
     background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
+/* بج فصلِ فعلی توپر است */
 .toc-list .current .toc-label {
-    color: var(--accent);
+    color: #fff;
+    background: var(--accent-solid);
+    border-color: var(--accent-solid);
 }
 
 /* ===== منو در صفحه‌ی باریک: کشو =====

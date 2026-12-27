@@ -64,11 +64,7 @@
     overflow-wrap: anywhere;
 }
 
-.outline-page {
-    flex: none;
-    font-size: 0.75rem;
-    color: var(--muted);
-}
+/* شکل بجِ «ص ۲» در extras.css است (مشترک با شماره‌ی فصل‌ها). */
 
 /* تورفتگی بر اساس سطح عنوان */
 .outline-list .depth-1 { margin-inline-start: 0.75rem; }
