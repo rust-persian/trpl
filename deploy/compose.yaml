@@ -75,6 +75,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # A bought certificate, if there is one (see the Caddyfile).
       - ./tls:/etc/caddy/tls:ro
+      # The page shown while the site is down (see the Caddyfile).
+      - ./errors:/etc/caddy/errors:ro
       # The certificates live here. Never delete this volume.
       - caddy_data:/data
       - caddy_config:/config

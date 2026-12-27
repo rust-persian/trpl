@@ -2,6 +2,7 @@
 //! - `layout`: the frame around every page,
 //! - `assets`: versioned addresses of CSS and JavaScript,
 //! - `icons`: the SVG icons,
+//! - `error_page`: the pages for 404 and the other errors,
 //! - `reader`: the index and the chapter pages,
 //! - `projects`: the project cards, the project page and its admin form,
 //! - `contributors`: the chips of the people who helped,
@@ -14,6 +15,7 @@ mod account;
 mod admin;
 mod assets;
 mod contributors;
+mod error_page;
 mod icons;
 mod layout;
 mod login_page;
@@ -30,6 +32,7 @@ pub use admin::{
 };
 pub use assets::{is_current_asset, is_current_stylesheet, stylesheet_body};
 pub use contributors::Contributor;
+pub use error_page::error_page;
 pub use layout::Viewer;
 pub use login_page::{emergency_login, login};
 pub use projects::{

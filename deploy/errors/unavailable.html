@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- Caddy shows this page while the Rust server is down. Everything is inside
+     this one file, because no CSS, font or image can be loaded then. -->
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>سایت موقتاً دردسترس نیست</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --background: #ffffff;
+            --foreground: #1f2328;
+            --muted: #59636e;
+            --tone: #8a5a00;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #0d1117;
+                --foreground: #e6edf3;
+                --muted: #8b949e;
+                --tone: #d29922;
+            }
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem;
+            box-sizing: border-box;
+            text-align: center;
+            line-height: 1.9;
+            font-family: Vazirmatn, Tahoma, system-ui, sans-serif;
+            color: var(--foreground);
+            background: var(--background);
+        }
+
+        .icon {
+            display: inline-grid;
+            place-items: center;
+            width: 8rem;
+            height: 8rem;
+            color: var(--tone);
+            border: 1px solid var(--tone);
+            border-radius: 50%;
+        }
+
+        h1 {
+            margin: 1.25rem 0 0;
+            font-size: 1.5rem;
+        }
+
+        p {
+            max-width: 28rem;
+            color: var(--muted);
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 0.5rem;
+            padding: 0.5rem 1.5rem;
+            font-weight: bold;
+            text-decoration: none;
+            color: #fff;
+            background: #0969da;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <!-- an unplugged cable -->
+    <div class="icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64"
+             fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+            <path d="m19 5 3-3"/>
+            <path d="m2 22 3-3"/>
+            <path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/>
+            <path d="M7.5 13.5 10 11"/>
+            <path d="M10.5 16.5 13 14"/>
+            <path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>
+        </svg>
+    </div>
+    <h1>سایت موقتاً دردسترس نیست</h1>
+    <p>درحال به‌روزرسانی یا تعمیر هستیم! چند لحظه‌ی دیگر دوباره تلاش کنید.</p>
+    <a href="">تلاش دوباره</a>
+</main>
+</body>
+</html>

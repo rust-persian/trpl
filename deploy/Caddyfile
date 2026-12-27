@@ -27,4 +27,15 @@
 	reverse_proxy web:3000
 
 	header -Server
+
+	# These answers come from Caddy itself: the Rust server is stopped, is
+	# being updated or does not respond. The page needs nothing from it.
+	handle_errors 502 503 504 {
+		root * /etc/caddy/errors
+		rewrite * /unavailable.html
+		header Cache-Control no-store
+		header Retry-After 30
+		header -Server
+		file_server
+	}
 }

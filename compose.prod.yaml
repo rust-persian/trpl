@@ -19,3 +19,4 @@ services:
   caddy:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/errors:/etc/caddy/errors:ro

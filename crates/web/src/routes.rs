@@ -7,6 +7,7 @@
 //! - `seo`: `robots.txt` and the sitemap,
 //! - `avatars`: the cached GitHub profile photos,
 //! - `rate_limit`: the limit on requests per address,
+//! - `error_pages`: the designed pages for 404, 429, 500 and the others,
 //! - `text`: small helpers for links, titles and Persian digits.
 
 use std::{any::Any, time::Duration};
@@ -37,6 +38,7 @@ mod admin;
 pub(crate) mod avatars;
 pub(crate) mod cache;
 mod drafts;
+mod error_pages;
 mod github;
 mod login;
 mod orphans;
@@ -235,6 +237,12 @@ pub fn router(state: AppState) -> Router {
         .layer(TimeoutLayer::with_status_code(
             StatusCode::SERVICE_UNAVAILABLE,
             REQUEST_TIMEOUT,
+        ))
+        // Outside the layers above, so their errors (404, 429, 500, 503)
+        // become designed pages too.
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            error_pages::render,
         ))
         .layer(security_header("content-security-policy", CSP))
         .layer(security_header("x-content-type-options", "nosniff"))

@@ -135,7 +135,7 @@ jobs:
       - name: Copy the server files
         run: |
           ssh "$TARGET" 'mkdir -p trpl/backups && chmod 700 trpl trpl/backups'
-          scp deploy/compose.yaml deploy/Caddyfile deploy/server/*.sh deploy/server/env.example \
+          scp -r deploy/compose.yaml deploy/Caddyfile deploy/errors deploy/server/*.sh deploy/server/env.example \
               scripts/age-recipients.txt scripts/fix-sequences.sql "$TARGET:trpl/"
 
       - name: Run

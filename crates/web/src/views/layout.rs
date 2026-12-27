@@ -66,7 +66,20 @@ pub fn layout_as(title: &str, viewer: Viewer, content: Html) -> Html {
     page(
         title,
         None,
-        viewer,
+        Some(viewer),
+        html! {
+            main class="container" { (content) }
+        },
+    )
+}
+
+/// The frame of an error page. `account` is `None` when we do not know who is
+/// looking; then the top bar shows neither "login" nor a member menu.
+pub fn layout_error(title: &str, account: Option<Viewer>, content: Html) -> Html {
+    page(
+        title,
+        None,
+        account,
         html! {
             main class="container" { (content) }
         },
@@ -78,7 +91,7 @@ pub fn layout_public(seo: &Seo, viewer: Viewer, content: Html) -> Html {
     page(
         &seo.full_title(),
         Some(seo),
-        viewer,
+        Some(viewer),
         html! {
             main class="container" { (content) }
         },
@@ -92,7 +105,7 @@ pub fn layout_with_sidebar(seo: &Seo, viewer: Viewer, sidebar: Html, content: Ht
     page(
         &seo.full_title(),
         Some(seo),
-        viewer,
+        Some(viewer),
         html! {
             div class="with-sidebar" {
                 (sidebar)
@@ -102,7 +115,10 @@ pub fn layout_with_sidebar(seo: &Seo, viewer: Viewer, sidebar: Html, content: Ht
     )
 }
 
-fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
+fn page(title: &str, seo: Option<&Seo>, account: Option<Viewer>, body: Html) -> Html {
+    // Unknown visitors get the scripts of a guest.
+    let viewer = account.unwrap_or(Viewer::Guest);
+
     html! {
         (DOCTYPE)
         html lang="fa" dir="rtl" {
@@ -150,7 +166,7 @@ fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
                 }
             }
             body {
-                (header(viewer))
+                (header(account))
                 (body)
                 (footer())
                 (scroll_buttons())
@@ -176,7 +192,7 @@ fn icon_tags() -> Html {
 /// (`*-full` and `*-short`); `extras.css` shows the short one on narrow
 /// screens, so the bar stays on one line even for an admin.
 /// A visitor who is not logged in sees a "login" link instead of a menu.
-fn header(viewer: Viewer) -> Html {
+fn header(account: Option<Viewer>) -> Html {
     html! {
         header class="site-header" {
             div class="container" {
@@ -185,8 +201,8 @@ fn header(viewer: Viewer) -> Html {
                     span class="brand-short" { "Rust فارسی" }
                 }
                 a href="/projects" class="projects-link" { "پروژه‌ها" }
-                @match viewer {
-                    Viewer::Staff => {
+                @match account {
+                    Some(Viewer::Staff) => {
                         nav class="admin-nav" {
                             a href="/admin" {
                                 span class="nav-full" { "پنل مدیریت" }
@@ -197,7 +213,7 @@ fn header(viewer: Viewer) -> Html {
                             }
                         }
                     }
-                    Viewer::Contributor => {
+                    Some(Viewer::Contributor) => {
                         nav class="admin-nav" {
                             a href="/account/suggestions" {
                                 span class="nav-full" { "پیشنهادهای من" }
@@ -208,9 +224,10 @@ fn header(viewer: Viewer) -> Html {
                             }
                         }
                     }
-                    Viewer::Guest => {
+                    Some(Viewer::Guest) => {
                         a href="/admin/login" class="login-link" { "ورود" }
                     }
+                    None => {}
                 }
             }
         }
