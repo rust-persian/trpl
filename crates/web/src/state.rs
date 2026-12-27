@@ -1,4 +1,3 @@
-use axum::body::Bytes;
 use moka::future::Cache;
 use sea_orm::DatabaseConnection;
 use std::time::Duration;
@@ -6,7 +5,11 @@ use std::time::Duration;
 use crate::{
     auth::LoginLimiter,
     config::GithubConfig,
-    routes::avatars::{self, AvatarCache},
+    routes::{
+        avatars::{self, AvatarCache},
+        cache::CachedPage,
+        rate_limit::RateLimiter,
+    },
 };
 
 #[derive(Clone)]
@@ -14,13 +17,15 @@ pub struct AppState {
     pub db: DatabaseConnection,
     // keys: "public:index", "admin:index", "public:chapter:<page>", "admin:chapter:<page>".
     // The admin variant contains edit controls, so it must never be served to visitors.
-    pub pages: Cache<String, Bytes>,
+    pub pages: Cache<String, CachedPage>,
     /// GitHub profile photos (see `routes/avatars.rs`).
     pub avatars: AvatarCache,
     /// Adds the `Secure` flag to the session cookie (use it behind HTTPS).
     pub cookie_secure: bool,
     /// Counts failed logins, so passwords cannot be guessed endlessly.
     pub login_limiter: LoginLimiter,
+    /// Requests per address, per minute (see `routes/rate_limit.rs`).
+    pub rate_limiter: RateLimiter,
     /// `None` when GitHub login is not configured.
     pub github: Option<GithubConfig>,
     /// One shared HTTP client (with a connection pool) for the calls to GitHub.
@@ -38,7 +43,12 @@ impl AppState {
         password_login: bool,
     ) -> Self {
         let pages = Cache::builder()
-            .max_capacity(400)
+            // The limit is in bytes (64 MiB), so memory use stays bounded
+            // whatever the size of the pages.
+            .weigher(|key: &String, page: &CachedPage| {
+                u32::try_from(key.len() + page.body.len()).unwrap_or(u32::MAX)
+            })
+            .max_capacity(64 * 1024 * 1024)
             .time_to_live(Duration::from_secs(120))
             .build();
 
@@ -55,6 +65,7 @@ impl AppState {
             avatars: avatars::new_cache(),
             cookie_secure,
             login_limiter: LoginLimiter::new(),
+            rate_limiter: RateLimiter::new(),
             github,
             http,
             password_login,

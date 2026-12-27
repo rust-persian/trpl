@@ -2,7 +2,23 @@
 # Compression and cache headers already come from the Rust server.
 # Caddy keeps the `Host` header, so the CSRF check of the server works.
 
+{
+	servers {
+		timeouts {
+			# A client that sends its request very slowly is disconnected.
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
 {$SITE_ADDRESS} {
+	# The biggest form of the site is 1 MiB.
+	request_body {
+		max_size 2MB
+	}
+
 	reverse_proxy web:3000
 
 	header -Server

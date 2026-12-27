@@ -8,7 +8,7 @@ use axum::{
 };
 use book_core::split_blocks;
 
-use super::{projects::paginate, reader::is_indexable, text::page_href};
+use super::{cache::CachedPage, projects::paginate, reader::is_indexable, text::page_href};
 use crate::{error::AppError, queries, state::AppState, views};
 
 const SITEMAP_CACHE_KEY: &str = "seo:sitemap";
@@ -40,12 +40,12 @@ pub async fn sitemap(State(state): State<AppState>) -> Result<Response, AppError
 
     // It reads many rows, so it shares the short-lived page cache.
     let xml = match state.pages.get(SITEMAP_CACHE_KEY).await {
-        Some(xml) => xml,
+        Some(page) => page.body,
         None => {
             let xml = Bytes::from(render_sitemap(&state).await?);
             state
                 .pages
-                .insert(SITEMAP_CACHE_KEY.to_string(), xml.clone())
+                .insert(SITEMAP_CACHE_KEY.to_string(), CachedPage::new(xml.clone()))
                 .await;
             xml
         }

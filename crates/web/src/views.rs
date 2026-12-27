@@ -28,7 +28,7 @@ pub use admin::{
     UserRow, admin_dashboard, drafts, orphans, review_project_suggestions, review_suggestions,
     users,
 };
-pub use assets::is_current_asset;
+pub use assets::{is_current_asset, is_current_stylesheet, stylesheet_body};
 pub use contributors::Contributor;
 pub use layout::Viewer;
 pub use login_page::{emergency_login, login};

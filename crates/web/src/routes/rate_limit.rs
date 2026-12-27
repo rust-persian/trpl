@@ -1,0 +1,134 @@
+//! A limit on how many requests one address may send per minute, so a single
+//! script cannot keep the server and the database busy.
+//!
+//! The address comes from `X-Forwarded-For`, which Caddy writes. Without a
+//! proxy (in development) the header is missing and nothing is limited.
+//!
+//! If a CDN is ever put in front of Caddy, Caddy must be told to trust it
+//! (`trusted_proxies`), otherwise all visitors look like the CDN.
+
+use std::{
+    net::IpAddr,
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
+    time::Duration,
+};
+
+use axum::{
+    extract::{Request, State},
+    http::{HeaderMap, StatusCode, header},
+    middleware::Next,
+    response::{IntoResponse, Response},
+};
+use moka::future::Cache;
+
+use crate::state::AppState;
+
+/// The counters start again after this time.
+const WINDOW: Duration = Duration::from_secs(60);
+
+/// Pages and forms. Generous, because many people can share one address
+/// (mobile operators, universities).
+const PAGE_LIMIT: u32 = 600;
+
+/// Login pages: a person needs only a few of these.
+const AUTH_LIMIT: u32 = 30;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Group {
+    Pages,
+    Auth,
+}
+
+impl Group {
+    /// `None` for files: one-page loads many of them and they are cheap.
+    fn of(path: &str) -> Option<Self> {
+        let is_file = ["/static/", "/assets/", "/book/img/", "/avatars/"]
+            .iter()
+            .any(|prefix| path.starts_with(prefix));
+
+        if is_file || path == "/favicon.ico" || path == "/health" {
+            None
+        } else if path.starts_with("/auth/") || path == "/admin/login" || path == "/admin/emergency"
+        {
+            Some(Self::Auth)
+        } else {
+            Some(Self::Pages)
+        }
+    }
+
+    fn limit(self) -> u32 {
+        match self {
+            Self::Pages => PAGE_LIMIT,
+            Self::Auth => AUTH_LIMIT,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct RateLimiter {
+    hits: Cache<(IpAddr, Group), Arc<AtomicU32>>,
+}
+
+impl RateLimiter {
+    pub fn new() -> Self {
+        let hits = Cache::builder()
+            .max_capacity(50_000)
+            // Counted from the first request, so this is a fixed window.
+            .time_to_live(WINDOW)
+            .build();
+
+        Self { hits }
+    }
+
+    /// Counts one request. `false` means the address sent too many.
+    async fn allow(&self, ip: IpAddr, group: Group) -> bool {
+        let counter = self
+            .hits
+            .get_with((ip, group), async { Arc::new(AtomicU32::new(0)) })
+            .await;
+
+        counter.fetch_add(1, Ordering::Relaxed) < group.limit()
+    }
+}
+
+impl Default for RateLimiter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// The last address of the list is the one our own proxy added. The earlier
+/// ones come from the visitor and cannot be trusted.
+fn client_ip(headers: &HeaderMap) -> Option<IpAddr> {
+    headers
+        .get_all("x-forwarded-for")
+        .iter()
+        .next_back()?
+        .to_str()
+        .ok()?
+        .rsplit(',')
+        .next()?
+        .trim()
+        .parse()
+        .ok()
+}
+
+pub async fn limit(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    let group = Group::of(request.uri().path());
+
+    if let (Some(group), Some(ip)) = (group, client_ip(request.headers()))
+        && !state.rate_limiter.allow(ip, group).await
+    {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            [(header::RETRY_AFTER, "60")],
+            "درخواست‌ها بیش از حد است. یک دقیقه بعد دوباره تلاش کنید.",
+        )
+            .into_response();
+    }
+
+    next.run(request).await
+}

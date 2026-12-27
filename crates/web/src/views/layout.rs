@@ -1,7 +1,11 @@
 use book_core::{LICENSE_APACHE_URL, LICENSE_MIT_URL, UPSTREAM_REPO};
 use maud::{DOCTYPE, Html, html};
 
-use super::{assets::asset, icons, seo::Seo};
+use super::{
+    assets::{asset, stylesheet_url},
+    icons,
+    seo::Seo,
+};
 
 /// Who is looking at the page. It decides the top bar, the scripts and the
 /// edit controls, and also which cached copy of a page is served.
@@ -112,15 +116,7 @@ fn page(title: &str, seo: Option<&Seo>, viewer: Viewer, body: Html) -> Html {
                 } @else {
                     meta name="robots" content="noindex";
                 }
-                link rel="stylesheet" href=(asset("/static/css/app.css"));
-                link rel="stylesheet" href=(asset("/static/css/prose.css"));
-                link rel="stylesheet" href=(asset("/static/css/highlight.css"));
-                link rel="stylesheet" href=(asset("/static/css/admin.css"));
-                link rel="stylesheet" href=(asset("/static/css/extras.css"));
-                link rel="stylesheet" href=(asset("/static/css/translate.css"));
-                link rel="stylesheet" href=(asset("/static/css/projects.css"));
-                link rel="stylesheet" href=(asset("/static/css/editor.css"));
-                link rel="stylesheet" href=(asset("/static/css/pager.css"));
+                link rel="stylesheet" href=(stylesheet_url());
                 link
                     rel="preload"
                     href="/static/fonts/IRANSansX-Regular.woff2"

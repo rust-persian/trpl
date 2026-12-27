@@ -6,14 +6,15 @@
 //! - `cache`: the page cache and its response headers,
 //! - `seo`: `robots.txt` and the sitemap,
 //! - `avatars`: the cached GitHub profile photos,
+//! - `rate_limit`: the limit on requests per address,
 //! - `text`: small helpers for links, titles and Persian digits.
 
-use std::any::Any;
+use std::{any::Any, time::Duration};
 
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request, State},
-    http::{HeaderValue, StatusCode, header},
+    http::{HeaderValue, StatusCode, Uri, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -26,6 +27,7 @@ use tower_http::{
     },
     services::{ServeDir, ServeFile},
     set_header::SetResponseHeaderLayer,
+    timeout::TimeoutLayer,
     trace::TraceLayer,
 };
 
@@ -33,13 +35,14 @@ use crate::{auth, error::AppError, security, state::AppState, views};
 
 mod admin;
 pub(crate) mod avatars;
-mod cache;
+pub(crate) mod cache;
 mod drafts;
 mod github;
 mod login;
 mod orphans;
 mod project_review;
 mod projects;
+pub(crate) mod rate_limit;
 mod reader;
 mod review;
 mod seo;
@@ -52,6 +55,9 @@ const CSP: &str = "default-src 'self'; img-src 'self' data:; \
                    style-src 'self' 'unsafe-inline'; \
                    connect-src 'self' https://play.rust-lang.org; \
                    object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
+/// A request that takes longer than this is cancelled.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub fn router(state: AppState) -> Router {
     // Everything here needs a logged-in admin.
@@ -206,6 +212,7 @@ pub fn router(state: AppState) -> Router {
         .route("/projects", get(projects::index))
         .route("/projects/{slug}", get(projects::show))
         .route("/health", get(health))
+        .route("/assets/site.css", get(stylesheet))
         .route("/avatars/{id}", get(avatars::show))
         .route("/robots.txt", get(seo::robots))
         .route("/sitemap.xml", get(seo::sitemap))
@@ -220,10 +227,24 @@ pub fn router(state: AppState) -> Router {
         // A panic becomes a normal 500 answer. It must be the innermost layer,
         // so the answer also gets the security headers.
         .layer(CatchPanicLayer::custom(panic_response))
+        .layer(middleware::from_fn(cache::conditional_get))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            rate_limit::limit,
+        ))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::SERVICE_UNAVAILABLE,
+            REQUEST_TIMEOUT,
+        ))
         .layer(security_header("content-security-policy", CSP))
         .layer(security_header("x-content-type-options", "nosniff"))
         .layer(security_header("x-frame-options", "DENY"))
-        .layer(security_header("referrer-policy", "same-origin"));
+        .layer(security_header("referrer-policy", "same-origin"))
+        .layer(security_header("cross-origin-opener-policy", "same-origin"))
+        .layer(security_header(
+            "permissions-policy",
+            "camera=(), microphone=(), geolocation=(), payment=()",
+        ));
 
     // HSTS only makes sense behind HTTPS (the same switch as the Secure cookie).
     let app = if state.cookie_secure {
@@ -248,6 +269,24 @@ pub fn router(state: AppState) -> Router {
             }),
         )
         .with_state(state)
+}
+
+/// All CSS files in one answer (see `views/assets.rs`).
+async fn stylesheet(uri: Uri) -> Response {
+    let cache_control = if views::is_current_stylesheet(uri.query()) {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-cache"
+    };
+
+    (
+        [
+            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+            (header::CACHE_CONTROL, cache_control),
+        ],
+        views::stylesheet_body(),
+    )
+        .into_response()
 }
 
 /// The panic itself is already printed by Rust's panic hook.

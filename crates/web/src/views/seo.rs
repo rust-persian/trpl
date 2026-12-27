@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use maud::{Html, html};
 use serde_json::{Value, json};
 
-pub const SITE_NAME: &str = "کتاب Rust به فارسی";
+pub const SITE_NAME: &str = "کتاب زبان برنامه نویسی Rust به فارسی";
 
 /// Search results show about this many characters of a description.
 const MAX_DESCRIPTION_CHARS: usize = 155;

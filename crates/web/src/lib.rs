@@ -1,6 +1,7 @@
 use anyhow::Context;
 use sea_orm::{ConnectOptions, Database};
 use std::time::Duration;
+use tokio::signal::unix::{SignalKind, signal};
 
 mod auth;
 mod config;
@@ -50,7 +51,41 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         config.password_login,
     );
 
-    axum::serve(listener, routes::router(state)).await?;
+    // Without this, a deploy would cut the requests that are still running.
+    axum::serve(listener, routes::router(state))
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
 
     Ok(())
+}
+
+/// Finishes when the process is asked to stop: Ctrl+C in a terminal, or
+/// `SIGTERM` from Docker. The server then takes no new requests, answers the
+/// ones it already has and exits.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        if let Err(e) = tokio::signal::ctrl_c().await {
+            tracing::warn!("cannot listen for Ctrl+C: {e}");
+            std::future::pending::<()>().await;
+        }
+    };
+
+    let terminate = async {
+        match signal(SignalKind::terminate()) {
+            Ok(mut stream) => {
+                stream.recv().await;
+            }
+            Err(e) => {
+                tracing::warn!("cannot listen for SIGTERM: {e}");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+
+    tokio::select! {
+        () = ctrl_c => {}
+        () = terminate => {}
+    }
+
+    tracing::info!("shutting down");
 }
