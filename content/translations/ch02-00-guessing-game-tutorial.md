@@ -208,5 +208,8 @@ Rust هشدار می‌دهد که شما از مقدار `Result` بازگرد�
 
 شما در [فصل ۹][recover]<!-- ignore --> درباره‌ی بازیابی از خطاها (recovering from errors) خواهید آموخت.
 
+<!-- block d39cedcec9539ec132e79233d9a832b9e81bdad82d4869c0989d955ac76a047e -->
+### چاپ مقادیر با placeholderهای `println!`
+
 <!-- block 30ac03ff33731529441be8fbe52a3bd0d4c5ec830e806d54692168ebb7f98ada -->
 ## خلاصه
