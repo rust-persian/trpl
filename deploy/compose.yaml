@@ -73,6 +73,8 @@ services:
       - "${HTTPS_BIND:-127.0.0.1:8443}:443/udp" # HTTP/3
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # A bought certificate, if there is one (see the Caddyfile).
+      - ./tls:/etc/caddy/tls:ro
       # The certificates live here. Never delete this volume.
       - caddy_data:/data
       - caddy_config:/config

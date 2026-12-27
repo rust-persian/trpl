@@ -14,6 +14,11 @@
 }
 
 {$SITE_ADDRESS} {
+	# Normally Caddy gets the certificate by itself and this folder is empty.
+	# To use a bought certificate, put `tls.conf` and the two files in
+	# `~/trpl/tls/` on the server.
+	import /etc/caddy/tls/*.conf
+
 	# The biggest form of the site is 1 MiB.
 	request_body {
 		max_size 2MB

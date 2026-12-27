@@ -17,3 +17,6 @@
 
 *.pem
 *.private-key.pem
+
+# A bought HTTPS certificate and its private key: never commit them.
+/tls/
