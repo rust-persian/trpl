@@ -16,7 +16,7 @@
     content: "";
     display: block;
     height: 3px;
-    background: linear-gradient(to left, #0969da, #6b3fc7, #f4772e);
+    background: var(--stripe);
 }
 
 .site-header .container {
@@ -88,6 +88,49 @@
     background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
+/* ---------- دکمه‌ی تم روشن/تاریک ----------
+   اولین عضو گروهِ انتهای هدر است (کنار «ورود» یا پنل کاربر)؛ پس خودش
+   کل گروه را به انتها هل می‌دهد. */
+.site-header .theme-toggle {
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline-start: auto;
+    padding: 0;
+    color: var(--muted);
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+}
+
+/* بدون جاوااسکریپت دکمه کار نمی‌کند، پس نشانش نمی‌دهیم */
+:root[data-theme] .site-header .theme-toggle {
+    display: inline-flex;
+}
+
+.site-header .theme-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.theme-toggle svg {
+    display: block;
+}
+
+/* آیکن «مقصد» دیده می‌شود: در تم روشن ماه، در تم تیره خورشید */
+.theme-toggle .icon-sun,
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+    display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+    display: block;
+}
+
 /* آیکن‌های ورود و خروج در صفحه‌ی راست‌به‌چپ قرینه می‌شوند */
 .login-link svg,
 .logout-button svg {
@@ -96,7 +139,6 @@
 
 /* «ورود» دکمه‌ی اصلی بازدیدکننده است */
 .site-header .login-link {
-    margin-inline-start: auto;
     color: #fff;
     background: var(--accent-solid);
 }
@@ -113,6 +155,8 @@
 
 .site-header .admin-nav {
     gap: 0.25rem;
+    /* فاصله‌ی خودکار را دکمه‌ی تم می‌دهد (در admin.css مقدار auto دارد) */
+    margin-inline-start: 0;
 }
 
 /* ---------- دکمه‌های «فهرست» و «ویرایش» (ساخته‌ی جاوااسکریپت) ---------- */
@@ -245,5 +289,29 @@
     .site-header .edit-toggle {
         min-width: 2.2rem;
         height: 2.2rem;
+    }
+}
+
+/* گوشی: مدیر تا هشت دکمه دارد؛ کمی جمع‌وجورتر تا در یک خط بمانند.
+   باید آخر فایل بماند. */
+@media (max-width: 26rem) {
+    .site-header .container {
+        gap: 0.15rem;
+        padding-inline: 0.4rem;
+    }
+
+    .site-brand img {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .site-header .nav-item,
+    .site-header .toc-toggle,
+    .site-header .outline-toggle,
+    .site-header .edit-toggle,
+    .site-header .theme-toggle {
+        min-width: 2.15rem;
+        width: 2.15rem;
+        height: 2.15rem;
     }
 }

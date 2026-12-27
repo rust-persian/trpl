@@ -149,6 +149,10 @@ fn page(title: &str, seo: Option<&Seo>, account: Option<Viewer>, body: Html) -> 
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
                 (icon_tags())
+                // No `defer`: the theme must be set before the first paint,
+                // otherwise a dark page flashes white. It stays a file (not
+                // inline) because the CSP does not allow inline scripts.
+                script src=(asset("/static/js/theme.js")) {}
                 @if let Some(seo) = seo {
                     (seo.head_tags())
                 } @else {
@@ -206,8 +210,8 @@ fn icon_tags() -> Html {
         link rel="icon" type="image/svg+xml" href=(asset("/static/icons/favicon.svg"));
         link rel="apple-touch-icon" href=(asset("/static/icons/apple-touch-icon.png"));
         link rel="manifest" href=(asset("/static/icons/site.webmanifest"));
-        meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff";
-        meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117";
+        meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f4";
+        meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17191e";
     }
 }
 
@@ -227,6 +231,7 @@ fn header(account: Option<Viewer>) -> Html {
                     (icon(icons::PROJECTS))
                     span class="nav-label" { "پروژه‌ها" }
                 }
+                (theme_button())
                 @match account {
                     Some(Viewer::Staff) => {
                         nav class="admin-nav" {
@@ -255,6 +260,18 @@ fn header(account: Option<Viewer>) -> Html {
                     None => {}
                 }
             }
+        }
+    }
+}
+
+/// Switches between the light and the dark theme. `theme.js` handles the
+/// click and writes the label; CSS shows the matching icon.
+fn theme_button() -> Html {
+    html! {
+        button type="button" class="theme-toggle" title="تغییر تم روشن و تاریک"
+               aria-label="تغییر تم روشن و تاریک" {
+            (icon(icons::MOON))
+            (icon(icons::SUN))
         }
     }
 }

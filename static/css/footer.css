@@ -12,7 +12,7 @@
     content: "";
     display: block;
     height: 3px;
-    background: linear-gradient(to left, #0969da, #6b3fc7, #f4772e);
+    background: var(--stripe);
 }
 
 /* فاصله‌ی کناری زیاد است تا دکمه‌های شناور روی متن نیفتند */

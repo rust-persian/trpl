@@ -46,42 +46,57 @@
     font-display: swap;
 }
 
-/* ---------- توکن‌های رنگ: پیش‌فرض روشن ---------- */
+/* ---------- توکن‌های رنگ ----------
+   همه‌ی رنگ‌های سایت از همین‌جا می‌آیند. برای عوض کردن ظاهر، فقط این
+   متغیرها را تغییر بده.
+
+   اصل‌های انتخاب رنگ (برای مطالعه‌ی طولانی):
+   - نه سفید خالص و نه سیاه خالص: زمینه‌ی روشن «کاغذی» و گرم است و
+     زمینه‌ی تیره خاکستریِ مایل به آبی.
+   - متن تیره‌ی روشن و متن روشنِ تیره کمی ملایم‌اند تا خیره‌کننده نباشند.
+   - هماهنگی: آبی آرام (لینک و دکمه)، بنفش ملایم (رنگ دوم) و
+     نارنجیِ Rust (تأکید)؛ همان سه رنگ لوگو، با اشباع کمتر.
+   - عمق: سه لایه‌ی background ← surface ← surface-2.
+   - همه‌ی رنگ‌های متن روی زمینه‌ی خودشان حداقل کنتراست ۴.۵ به ۱ دارند. */
+
+/* تم روشن (پیش‌فرض) */
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
 
-    --background: #ffffff;
-    --surface: #f6f8fa;
-    --surface-2: #eef1f5;
-    --border: #d0d7de;
-    --border-strong: #afb8c1;
+    --background: #faf8f4;
+    --surface: #f3f0e9;
+    --surface-2: #eae6dc;
+    --border: #ddd8cc;
+    --border-strong: #bfb8a8;
 
-    --foreground: #1f2328;
-    --muted: #59636e;
+    --foreground: #2c2a26;
+    --muted: #5e5a51;
 
-    /* رنگ‌های «متن» در تم روشن: کمی تیره‌تر شدند تا روی زمینه‌های
-       رنگی کم‌رنگ (کارت، نشان، هشدار) هم کنتراست حداقل ۴.۵ به ۱ داشته باشند. */
-    --accent: #0860ca;
-    --accent-2: #7440d4;
-    --accent-3: #4A2491FF;
-    --success: #17722f;
-    --warning: #8a5a00;
-    --danger: #c4202b;
+    /* رنگ‌های «متن روی زمینه» */
+    --accent: #1c5a99;
+    --accent-2: #684796;
+    --accent-3: #573a86;
+    --success: #27683d;
+    --warning: #7f5200;
+    --danger: #ad322d;
 
-    /* رنگ زمینه‌ی دکمه‌های توپر (با متن سفید).
-       رنگ‌های بالا برای «متن روی زمینه» هستند و در تم تیره روشن‌اند؛
-       سفید روی آن‌ها خوانا نیست. پس برای دکمه‌ها توکن جدا داریم.
-       همه‌ی ترکیب‌ها با متن سفید حداقل کنتراست ۴.۵ به ۱ دارند. */
-    --accent-solid: #0969da;
-    --success-solid: #1a7f37;
-    --danger-solid: #c4202b;
+    /* رنگ زمینه‌ی دکمه‌های توپر (با متن سفید) */
+    --accent-solid: #1f62a6;
+    --success-solid: #2a7043;
+    --danger-solid: #b0352f;
 
-    /* بلوک کد در هر دو تم تیره می‌ماند (مثل ادیتور) */
+    /* خط رنگی بالای هدر و پانویس */
+    --stripe: linear-gradient(to left, #2f6fad, #7656a6, #cf7140);
+
+    /* زمینه‌ی تصویرهای کتاب (دیاگرام‌ها خط سیاه دارند) */
+    --figure-bg: #ffffff;
+    --figure-filter: none;
+
+    /* بلوک کد در هر دو تم تیره می‌ماند (تم RustRover) */
     --code-bg: #1e1f22;
     --code-head: #2b2d30;
     --code-fg: #bcbec4;
     --code-border: #393b40;
-    /* روی سربرگ کد (#2b2d30) کنتراست حدود ۵.۳ دارد؛ قبلاً #7a7e85 بود و کم بود */
     --code-muted: #9da0a8;
 
     --font-sans: "IRANSansX", ui-sans-serif, system-ui, sans-serif;
@@ -89,30 +104,66 @@
     "IRANSansX", monospace;
 }
 
+/* تم تیره: theme.js ویژگی data-theme را روی <html> می‌گذارد */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --background: #17191e;
+    --surface: #1e2128;
+    --surface-2: #272b34;
+    --border: #343945;
+    --border-strong: #4d5464;
+
+    --foreground: #d8d5ce;
+    --muted: #a09d95;
+
+    --accent: #85b4e3;
+    --accent-2: #b9a3de;
+    --accent-3: #66509c;
+    --success: #83c293;
+    --warning: #d8ae62;
+    --danger: #e98f87;
+
+    --accent-solid: #2f69a6;
+    --success-solid: #2f7246;
+    --danger-solid: #ac423d;
+
+    --stripe: linear-gradient(to left, #4d87bf, #8b70b8, #c97c52);
+
+    --figure-bg: #e4e1da;
+    --figure-filter: brightness(0.92);
+}
+
+/* اگر جاوااسکریپت خاموش باشد data-theme وجود ندارد؛ آن‌وقت از تنظیم
+   سیستم پیروی می‌کنیم. مقدارها باید با بلوک تیره‌ی بالا یکی بمانند. */
 @media (prefers-color-scheme: dark) {
-    :root {
-        --background: #0d1117;
-        --surface: #161b22;
-        --surface-2: #1c2128;
-        --border: #3d444d;
-        --border-strong: #4b535d;
+    :root:not([data-theme]) {
+        color-scheme: dark;
 
-        --foreground: #e6edf3;
-        --muted: #8b949e;
+        --background: #17191e;
+        --surface: #1e2128;
+        --surface-2: #272b34;
+        --border: #343945;
+        --border-strong: #4d5464;
 
-        --accent: #58a6ff;
-        --accent-2: #a371f7;
-        --success: #3fb950;
-        --warning: #d29922;
-        --danger: #f85149;
+        --foreground: #d8d5ce;
+        --muted: #a09d95;
 
-        /* بنفش تیره‌ی دکمه‌ی ذخیره روی زمینه‌ی تیره گم می‌شد؛ کمی روشن‌تر
-           (متن سفید روی آن هنوز کنتراست حدود ۶.۶ به ۱ دارد) */
-        --accent-3: #6b3fc7;
+        --accent: #85b4e3;
+        --accent-2: #b9a3de;
+        --accent-3: #66509c;
+        --success: #83c293;
+        --warning: #d8ae62;
+        --danger: #e98f87;
 
-        --accent-solid: #1a5fd0;
-        --success-solid: #1f7a32;
-        --danger-solid: #b62324;
+        --accent-solid: #2f69a6;
+        --success-solid: #2f7246;
+        --danger-solid: #ac423d;
+
+        --stripe: linear-gradient(to left, #4d87bf, #8b70b8, #c97c52);
+
+        --figure-bg: #e4e1da;
+        --figure-filter: brightness(0.92);
     }
 }
 
@@ -324,6 +375,11 @@ pre {
     background: var(--code-bg);
     border: 1px solid var(--code-border);
     border-radius: 1rem;
+}
+
+/* بلوک کد همیشه تیره است؛ پس نوار اسکرول آن هم در تم روشن تیره باشد */
+pre {
+    color-scheme: dark;
 }
 
 pre code {
