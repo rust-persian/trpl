@@ -318,13 +318,13 @@ pub use stats::SortStats;
 
 در این فایل سه چیز تعریف می‌کنیم:
 
-**`InputError`:** یک `enum` است که همه‌ی خطاهای ممکن را به‌صورت یک نوع بیان می‌کند. [فصل ۶: Enums and Pattern Matching](https://doc.rust-lang.org/book/ch06-00-enums.html) enum و `match` را توضیح می‌دهد. variant `InvalidNumber(String)` مقدار خطاساز را هم نگه می‌دارد تا پیام خطا بتواند آن را نشان دهد. در بخش ۶ این enum را با `Display` و `std::error::Error` کامل می‌کنیم.
+**`InputError`:** یک `enum` است که همه‌ی خطاهای ممکن را به‌صورت type واحد بیان می‌کند. [فصل ۶](/book/ch06-00-enums.html) enum و `match` را توضیح می‌دهد. variant `InvalidNumber(String)` مقدار خطاساز را هم نگه می‌دارد تا پیام خطا بتواند آن را نشان دهد. در بخش ۶ این enum را با `Display` و `std::error::Error` کامل می‌کنیم.
 
-**`Config`:** یک struct است که نتیجه‌ی تجزیه را نگه می‌دارد: یک پرچم برای نزولی بودن و لیست عددها. نوع `Vec<i64>` را به‌خاطر این انتخاب کرده‌ایم که عدد منفی هم قبول شود. `Vec` را در [فصل ۸: Common Collections](https://doc.rust-lang.org/book/ch08-00-common-collections.html) می‌بینیم.
+**`Config`:** یک struct است که نتیجه‌ی تجزیه را نگه می‌دارد: فلگی (flag) برای نزولی بودن و لیست عددها. نوع `Vec<i64>` را به‌خاطر این انتخاب کرده‌ایم که عدد منفی هم قبول شود. `Vec` را در [فصل ۸](/book/ch08-00-common-collections.html) می‌بینیم.
 
-**`parse_args`:** تابعی است که هر چیزی را که بتوان به iterator از `String` تبدیل کرد، می‌گیرد. `IntoIterator<Item = String>` یعنی ورودی می‌تواند `std::env::args().skip(1)` باشد، یا یک `Vec<String>` در تست. این کار باعث می‌شود تجزیه بدون متغیر محیطی واقعی قابل تست باشد. iterator ها در [فصل ۱۳](https://doc.rust-lang.org/book/ch13-02-iterators.html) آمده‌اند.
+**`parse_args`:** تابعی است که هر چیزی را که بتوان به iterator  از نوع `String` تبدیل کرد، می‌گیرد. `IntoIterator<Item = String>` یعنی ورودی می‌تواند `std::env::args().skip(1)` باشد، یا یک `Vec<String>` در تست. این کار باعث می‌شود تجزیه بدون متغیر محیطی واقعی قابل تست باشد. iterator ها در [فصل ۱۳](/book/ch13-02-iterators.html) آمده‌اند.
 
-خروجی `Result<Config, InputError>` است. `Result` مفهوم «موفقیت یا خطا» را بیان می‌کند و در [فصل ۹: Error Handling](https://doc.rust-lang.org/book/ch09-00-error-handling.html) توضیح داده شده است.
+خروجی `Result<Config, InputError>` است. `Result` مفهوم «موفقیت یا خطا» را بیان می‌کند و در [فصل ۹](/book/ch09-00-error-handling.html) توضیح داده شده است.
 
 ```rust
 //! تبدیل آرگومان‌های خط فرمان به تنظیمات برنامه.
