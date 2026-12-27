@@ -3,7 +3,7 @@
 // - پروژه‌ی جدید بعد از اولین ذخیره به «ویرایش» تبدیل می‌شود.
 // - پیش‌نمایش زنده‌ی متن (رندر سمت سرور، مثل صفحه‌ی واقعی، با همان صفحه‌بندی).
 // - دکمه‌ی کنار هر بلوک پیش‌نمایش، همان بخش را در ادیتور پیدا می‌کند.
-// - ادیتور تمام‌صفحه (با نوار ذخیره‌ی خودش).
+// - ادیتور تمام‌صفحه داخل پنجره‌ی مرورگر (با نوار ذخیره‌ی خودش).
 // - اگر تغییر ذخیره‌نشده باشد، مرورگر قبل از خروج هشدار می‌دهد.
 //
 // همه‌چیز داخل یک تابع است تا متغیرها با اسکریپت‌های دیگر تداخل نکنند.
@@ -111,63 +111,48 @@
     });
 
     // ---------- تمام‌صفحه ----------
+    // عمداً از Fullscreen API مرورگر استفاده نمی‌کنیم: آن حالت نوار وظیفه و
+    // تب‌ها را پنهان می‌کند و رفت‌وآمد به ادیتور سیستم سخت می‌شود. ادیتور فقط
+    // داخل پنجره‌ی مرورگر بزرگ می‌شود، پس Alt + Tab و عوض کردن تب آزاد است.
 
     let fullscreen = false;
 
-    function setFullscreenUi(on) {
+    function setFullscreen(on) {
         fullscreen = on;
         shell.classList.toggle("is-fullscreen", on);
         document.body.classList.toggle("editor-fullscreen", on);
         fullscreenButton.setAttribute("aria-pressed", String(on));
         fullscreenButton.textContent = on ? "خروج از تمام‌صفحه" : "تمام‌صفحه";
-    }
-
-    async function enterFullscreen() {
-        // اول لایه‌ی CSS (روی همه‌ی مرورگرها کار می‌کند)، بعد تمام‌صفحه‌ی خود مرورگر.
-        setFullscreenUi(true);
-
-        if (shell.requestFullscreen) {
-            try {
-                await shell.requestFullscreen();
-            } catch {
-                // مرورگر قبول نکرد؛ همان لایه‌ی CSS کافی است.
-            }
-        }
-
-        box.focus();
+        fullscreenButton.title = on ? "خروج (Esc)" : "بزرگ کردن ادیتور در همین پنجره";
     }
 
     function leaveFullscreen() {
         if (!fullscreen) return;
 
-        setFullscreenUi(false);
+        setFullscreen(false);
 
-        if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
-        }
+        // بعد از خروج، صفحه روی ادیتور بماند نه بالای فرم.
+        shell.scrollIntoView({ block: "start" });
     }
 
     fullscreenButton.addEventListener("click", () => {
         if (fullscreen) {
             leaveFullscreen();
         } else {
-            enterFullscreen();
+            setFullscreen(true);
         }
+
+        box.focus({ preventScroll: true });
     });
 
-    // کاربر با Esc از تمام‌صفحه‌ی مرورگر بیرون آمد.
-    document.addEventListener("fullscreenchange", () => {
-        if (!document.fullscreenElement && fullscreen) {
-            setFullscreenUi(false);
-        }
-    });
-
-    // اگر فقط لایه‌ی CSS باشد، مرورگر Esc را نمی‌گیرد؛ خودمان می‌بندیم.
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && fullscreen && !document.fullscreenElement) {
+        if (event.key === "Escape" && fullscreen) {
             leaveFullscreen();
+            box.focus({ preventScroll: true });
         }
     });
+
+    setFullscreen(false);
 
     // ---------- پیش‌نمایش ----------
 

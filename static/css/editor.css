@@ -189,8 +189,19 @@ body.editor-fullscreen {
     box-shadow: none;
 }
 
-.editor-shell:fullscreen {
-    background: var(--background);
+/* وقتی مرورگر کنار ادیتور سیستم و باریک است، جا را برای متن نگه دار */
+@media (max-width: 64rem) {
+    .editor-shell.is-fullscreen {
+        padding: 0.5rem 0.5rem 0;
+    }
+
+    .editor-shell.is-fullscreen .translate-hint {
+        display: none;
+    }
+
+    .editor-shell.is-fullscreen .translate-bar {
+        margin: 0.5rem -0.5rem 0;
+    }
 }
 
 /* ---------- دکمه‌ی «پیدا کردن در ادیتور» کنار هر بلوک ---------- */
