@@ -19,6 +19,7 @@ mod error_page;
 mod icons;
 mod layout;
 mod login_page;
+mod markers;
 mod outline;
 mod projects;
 mod reader;
@@ -36,6 +37,7 @@ pub use contributors::Contributor;
 pub use error_page::error_page;
 pub use layout::Viewer;
 pub use login_page::{emergency_login, login};
+pub use markers::{has_label, marker_classes};
 pub use outline::OutlineItem;
 pub use projects::{
     AdminProjectRow, ChapterOption, CrateInfo, PrereqLink, ProjectCard, ProjectFormData,

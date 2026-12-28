@@ -13,11 +13,20 @@
         if (!dialog) return;
 
         button.addEventListener("click", () => {
-            if (!dialog.open) dialog.showModal();
+            if (!dialog.open) {
+                dialog.showModal();
+                // صفحه‌ی پشت پنجره اسکرول نشود (projects.css).
+                document.body.classList.add("dialog-open");
+            }
         });
     });
 
     document.querySelectorAll("dialog.more-dialog").forEach((dialog) => {
+        // با هر راهی که بسته شود (دکمه، Escape یا پس‌زمینه).
+        dialog.addEventListener("close", () => {
+            document.body.classList.remove("dialog-open");
+        });
+
         // کلیک روی پس‌زمینه‌ی تیره: target خود dialog است
         // (محتوا داخل .more-dialog-inner است و padding خود dialog صفر است).
         dialog.addEventListener("click", (event) => {

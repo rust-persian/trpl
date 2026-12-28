@@ -405,7 +405,15 @@ fn render_project_block(block: &Block, link_defs: &str) -> String {
              <span class=\"code-reveal-hint\">مطالب اطراف کد را بادقت بخوانید و بعد کد را ببینید</span>\
              </summary>{html}</details>"
         ),
-        _ => security::sanitize_html(&html),
+        _ => {
+            let html = security::sanitize_html(&html);
+
+            if views::has_label(&html) {
+                format!("<div class=\"has-label\">{html}</div>")
+            } else {
+                html
+            }
+        }
     }
 }
 
@@ -452,8 +460,10 @@ fn render_preview_block(block: &Block, link_defs: &str, (first, last): (usize, u
         return String::new();
     }
 
+    let markers = views::marker_classes(&html);
+
     format!(
-        "<div class=\"preview-block\" data-line=\"{first}\" data-last-line=\"{last}\">{html}</div>"
+        "<div class=\"preview-block {markers}\" data-line=\"{first}\" data-last-line=\"{last}\">{html}</div>"
     )
 }
 

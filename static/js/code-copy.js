@@ -320,6 +320,9 @@ function decorateCodeBlocks(root = document) {
 
         const { lang, flags } = readInfo(code);
 
+        // CSS نام زبان بالای کادر را از همین‌جا می‌خواند.
+        pre.dataset.lang = lang;
+
         // کد داخل <details class="project-code"> یعنی بخش پروژه‌ها.
         const inProject = pre.closest(".project-code") !== null;
 

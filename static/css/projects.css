@@ -159,7 +159,7 @@
 }
 
 /* وقتی پنجره باز است، صفحه‌ی پشتش اسکرول نشود */
-body:has(dialog.more-dialog[open]) {
+body.dialog-open {
     overflow: hidden;
 }
 
@@ -212,7 +212,7 @@ body:has(dialog.more-dialog[open]) {
 }
 
 /* در پنجره‌ی crate ها، دلیل استفاده زیر هر chip می‌آید (هر مورد یک ردیف) */
-.more-list li:has(.more-reason) {
+.more-list li.with-reason {
     display: flex;
     flex-direction: column;
     align-items: flex-start;

@@ -67,6 +67,21 @@ pub fn layout_as(title: &str, viewer: Viewer, content: Html) -> Html {
         title,
         None,
         Some(viewer),
+        None,
+        html! {
+            main class="container" { (content) }
+        },
+    )
+}
+
+/// Like `layout_as`, with a class on `<body>` for pages that need their own
+/// layout, such as the translation and project forms.
+pub fn layout_form(title: &str, viewer: Viewer, body_class: &str, content: Html) -> Html {
+    page(
+        title,
+        None,
+        Some(viewer),
+        Some(body_class),
         html! {
             main class="container" { (content) }
         },
@@ -80,6 +95,7 @@ pub fn layout_error(title: &str, account: Option<Viewer>, content: Html) -> Html
         title,
         None,
         account,
+        None,
         html! {
             main class="container" { (content) }
         },
@@ -92,6 +108,7 @@ pub fn layout_public(seo: &Seo, viewer: Viewer, content: Html) -> Html {
         &seo.full_title(),
         Some(seo),
         Some(viewer),
+        None,
         html! {
             main class="container" { (content) }
         },
@@ -123,6 +140,7 @@ pub fn layout_with_panels(
         &seo.full_title(),
         Some(seo),
         Some(viewer),
+        None,
         html! {
             div class=[class] {
                 @if let Some(panel) = chapters {
@@ -137,7 +155,13 @@ pub fn layout_with_panels(
     )
 }
 
-fn page(title: &str, seo: Option<&Seo>, account: Option<Viewer>, body: Html) -> Html {
+fn page(
+    title: &str,
+    seo: Option<&Seo>,
+    account: Option<Viewer>,
+    body_class: Option<&str>,
+    body: Html,
+) -> Html {
     // Unknown visitors get the scripts of a guest.
     let viewer = account.unwrap_or(Viewer::Guest);
 
@@ -192,7 +216,7 @@ fn page(title: &str, seo: Option<&Seo>, account: Option<Viewer>, body: Html) -> 
                     script src=(asset("/static/js/project-form.js")) defer {}
                 }
             }
-            body {
+            body class=[body_class] {
                 (header(account))
                 (body)
                 (footer())

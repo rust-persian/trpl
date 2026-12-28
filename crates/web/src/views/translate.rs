@@ -2,7 +2,7 @@ use maud::{Html, html};
 
 use super::{
     icons,
-    layout::{Viewer, layout_as},
+    layout::{Viewer, layout_form},
 };
 
 pub struct DraftNote {
@@ -58,9 +58,10 @@ pub fn translate_form(
 
     let back_link = back_with_anchor(back, hash);
 
-    layout_as(
+    layout_form(
         page_title,
         viewer,
+        "wide-page translate-page",
         html! {
             @if let Some(err) = error {
                 div class="alert error" { (err) }

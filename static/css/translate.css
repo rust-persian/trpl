@@ -1,8 +1,8 @@
 /* ===== صفحه‌ی افزودن / ویرایش ترجمه ===== */
 
 /* این صفحه برای دو ستون به عرض بیشتری نیاز دارد.
-   :has فقط همین صفحه را عریض می‌کند و بقیه‌ی صفحه‌ها دست نمی‌خورند. */
-main.container:has(> .translate-form) {
+   کلاس wide-page روی body فقط همین صفحه را عریض می‌کند و بقیه‌ی صفحه‌ها دست نمی‌خورند. */
+body.wide-page main.container {
     max-width: 80rem;
 }
 
@@ -151,7 +151,7 @@ main.container:has(> .translate-form) {
 }
 
 /* متن‌ها داخل کادر خودشان اسکرول می‌شوند؛ دکمه‌ی بالا/پایین لازم نیست */
-body:has(.translate-form:not(.project-form)) .fab-group {
+body.translate-page .fab-group {
     display: none;
 }
 
@@ -159,7 +159,7 @@ body:has(.translate-form:not(.project-form)) .fab-group {
    هدر و نوار ذخیره اندازه‌ی خودشان را می‌گیرند و
    دو کادر «هر چه باقی ماند» را پر می‌کنند. */
 @media (min-width: 64rem) {
-    body:has(.translate-form:not(.project-form)) {
+    body.translate-page {
         display: flex;
         flex-direction: column;
         height: 100vh; /* برای مرورگرهای قدیمی */
@@ -167,11 +167,11 @@ body:has(.translate-form:not(.project-form)) .fab-group {
     }
 
     /* پانویس در این صفحه جای کادرها را تنگ می‌کرد */
-    body:has(.translate-form:not(.project-form)) .site-footer {
+    body.translate-page .site-footer {
         display: none;
     }
 
-    main.container:has(> .translate-form:not(.project-form)) {
+    body.translate-page main.container {
         display: flex;
         flex: 1;
         flex-direction: column;
@@ -181,11 +181,11 @@ body:has(.translate-form:not(.project-form)) .fab-group {
     }
 
     /* هشدار و متن قدیمی (در حالت پیش‌نویس) له نشوند */
-    main.container:has(> .translate-form:not(.project-form)) > :not(form) {
+    body.translate-page main.container > :not(form) {
         flex-shrink: 0;
     }
 
-    main.container:has(> .translate-form:not(.project-form)) > details pre.source {
+    body.translate-page main.container > details pre.source {
         max-height: 30vh;
         overflow: auto;
     }

@@ -37,14 +37,14 @@
 }
 
 /* ---------- عنوان‌ها ----------
-   عنوان‌ها همیشه داخل div.block-translated یا div.untranslated هستند،
-   پس فاصله‌ی بالای آن‌ها را روی خود wrapper (با :has) می‌دهیم. */
-.prose-content > :has(> h2, > .badge + h2) { margin-top: 3.25rem; }
-.prose-content > :has(> h3, > .badge + h3) { margin-top: 2.5rem; }
-.prose-content > :has(> h4, > .badge + h4) { margin-top: 2rem; }
+   عنوان‌ها داخل یک wrapper هستند؛ سرور روی آن کلاس has-h2 و مانند آن
+   می‌گذارد. از :has() استفاده نکنید: صفحه‌های بلند را کند می‌کند. */
+.prose-content > .has-h2 { margin-top: 3.25rem; }
+.prose-content > .has-h3 { margin-top: 2.5rem; }
+.prose-content > .has-h4 { margin-top: 2rem; }
 
 /* بلوک بعد از عنوان به آن نزدیک‌تر است */
-.prose-content > :has(> :is(h1, h2, h3, h4), > .badge + :is(h1, h2, h3, h4)) + * {
+.prose-content > .has-heading + * {
     margin-top: 0.9rem;
 }
 
@@ -382,15 +382,15 @@
     scrollbar-color: var(--code-border) transparent;
 }
 
-/* کلاس‌ها مثل language-rust,ignore هستند؛ پس ^= (شروع با) */
-.prose-content pre:has(> code[class^="language-rust"])::before { content: "Rust"; }
-.prose-content pre:has(> code[class^="language-toml"])::before { content: "TOML"; }
-.prose-content pre:has(> code[class^="language-json"])::before { content: "JSON"; }
-.prose-content pre:has(> code[class^="language-sh"])::before,
-.prose-content pre:has(> code[class^="language-bash"])::before,
-.prose-content pre:has(> code[class^="language-console"])::before { content: "Shell"; }
-.prose-content pre:has(> code[class^="language-text"])::before,
-.prose-content pre:has(> code[class^="language-plaintext"])::before { content: "Text"; }
+/* code-copy.js نام زبان را در data-lang روی خود pre می‌گذارد. */
+.prose-content pre[data-lang^="rust"]::before { content: "Rust"; }
+.prose-content pre[data-lang^="toml"]::before { content: "TOML"; }
+.prose-content pre[data-lang^="json"]::before { content: "JSON"; }
+.prose-content pre[data-lang^="sh"]::before,
+.prose-content pre[data-lang^="bash"]::before,
+.prose-content pre[data-lang^="console"]::before { content: "Shell"; }
+.prose-content pre[data-lang^="text"]::before,
+.prose-content pre[data-lang^="plaintext"]::before { content: "Text"; }
 
 /* جعبه‌ی دکمه‌های بالای بلوک کد (با code-copy.js ساخته می‌شود) */
 .prose-content .code-tools {
@@ -618,7 +618,7 @@
     color: var(--muted);
 }
 
-.prose-content > :has(.filename, .caption) + * {
+.prose-content > .has-label + * {
     margin-top: 0.5rem;
 }
 

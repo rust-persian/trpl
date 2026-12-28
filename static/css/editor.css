@@ -220,7 +220,7 @@ body.editor-fullscreen {
     margin-top: 1.5rem;
 }
 
-.prose-content.preview-content > .preview-block:has(.filename, .caption) + .preview-block {
+.prose-content.preview-content > .preview-block.has-label + .preview-block {
     margin-top: 0.5rem;
 }
 

@@ -6,6 +6,7 @@ use super::{
     contributors::{Contributor, contributor_list},
     icons,
     layout::{Viewer, layout_public, layout_with_panels},
+    markers::{has_label, marker_classes},
     outline::{OutlineItem, outline_panel},
     seo::{SITE_NAME, Seo},
 };
@@ -257,12 +258,18 @@ fn block_view(block: &RenderedBlock, back: &str, viewer: Viewer) -> Html {
                 (contributor_translated(block))
             } @else {
                 // Visitor: just the Persian text. No class that draws a status bar.
-                div class="fa" id=[anchor_id(block)] dir="rtl" lang="fa" {
+                div class={ "fa " (marker_classes(&block.html)) }
+                    id=[anchor_id(block)] dir="rtl" lang="fa" {
                     (Html::from_already_escaped(block.html.clone()))
                 }
             }
         } @else if block.translatable {
             (untranslated(block, viewer.is_member()))
+        } @else if has_label(&block.html) {
+            // A file name or caption: it must stay close to the next block.
+            div class="has-label" {
+                (Html::from_already_escaped(block.html.clone()))
+            }
         } @else {
             (Html::from_already_escaped(block.html.clone()))
         }
@@ -272,12 +279,13 @@ fn block_view(block: &RenderedBlock, back: &str, viewer: Viewer) -> Html {
 /// Admin: status color + the action buttons.
 fn admin_translated(block: &RenderedBlock, back: &str) -> Html {
     let class = format!(
-        "fa block-translated {}",
+        "fa block-translated {} {}",
         if block.reviewed {
             "is-reviewed"
         } else {
             "is-draft"
-        }
+        },
+        marker_classes(&block.html)
     );
 
     html! {
@@ -294,7 +302,8 @@ fn admin_translated(block: &RenderedBlock, back: &str) -> Html {
 /// single button, "suggest an edit".
 fn contributor_translated(block: &RenderedBlock) -> Html {
     html! {
-        div class="fa block-translated" id=[anchor_id(block)] dir="rtl" lang="fa" {
+        div class={ "fa block-translated " (marker_classes(&block.html)) }
+            id=[anchor_id(block)] dir="rtl" lang="fa" {
             @if let Some(href) = &block.edit_href {
                 div class="block-actions" {
                     a class="btn-edit"
@@ -368,7 +377,8 @@ fn block_actions(block: &RenderedBlock, back: &str) -> Html {
 fn untranslated(block: &RenderedBlock, member: bool) -> Html {
     html! {
         @if member {
-            div class="untranslated" id=[anchor_id(block)] dir="ltr" lang="en" {
+            div class={ "untranslated " (marker_classes(&block.html)) }
+                id=[anchor_id(block)] dir="ltr" lang="en" {
                 @if let Some(href) = &block.translate_href {
                     a class="badge" href=(href) dir="rtl" lang="fa" {
                         "هنوز ترجمه نشده"
@@ -382,7 +392,8 @@ fn untranslated(block: &RenderedBlock, member: bool) -> Html {
             }
         } @else {
             // Visitor: the English original, without any badge or dashed border.
-            div class="original" id=[anchor_id(block)] dir="ltr" lang="en" {
+            div class={ "original " (marker_classes(&block.html)) }
+                id=[anchor_id(block)] dir="ltr" lang="en" {
                 (Html::from_already_escaped(block.html.clone()))
             }
         }

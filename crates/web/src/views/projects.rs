@@ -3,7 +3,7 @@ use serde_json::json;
 
 use super::{
     contributors::{Contributor, contributor_list},
-    layout::{Viewer, layout, layout_as, layout_public, layout_with_panels},
+    layout::{Viewer, layout, layout_form, layout_public, layout_with_panels},
     outline::{OutlineItem, outline_panel},
     seo::{SITE_NAME, Seo},
 };
@@ -253,7 +253,7 @@ fn crate_list(items: &[CrateInfo]) -> Html {
                         html! {
                             ul class="more-list" {
                                 @for item in items {
-                                    li {
+                                    li class=[(!item.reason.is_empty()).then_some("with-reason")] {
                                         (crate_chip(item))
                                         @if !item.reason.is_empty() {
                                             span class="more-reason" { (item.reason) }
@@ -727,9 +727,10 @@ fn project_form_view(
         "→ بازگشت به فهرست پروژه‌ها"
     };
 
-    layout_as(
+    layout_form(
         page_title,
         viewer,
+        "wide-page",
         html! {
             // Always in the page (hidden when empty), so the script can show errors in it.
             div class="alert error" id="form-alert" role="alert" hidden[error.is_none()] {
