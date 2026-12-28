@@ -219,14 +219,9 @@
     border-color: var(--accent-solid);
 }
 
+/* دکمه‌های کشوها فقط وقتی پنل‌ها ثابت نیستند (extras.css و outline.css) */
 @media (max-width: 64rem) {
-    .site-header .toc-toggle {
-        display: inline-flex;
-    }
-}
-
-/* دکمه‌ی «عناوین» تا وقتی پنل چپ جا ندارد (outline.css) */
-@media (max-width: 79.999rem) {
+    .site-header .toc-toggle,
     .site-header .outline-toggle {
         display: inline-flex;
     }

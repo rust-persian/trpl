@@ -16,12 +16,16 @@
     // خط فعلی را وسط پنل می‌آورد. فقط خود پنل اسکرول می‌شود، نه کل صفحه
     // (scrollIntoView این‌کار را نمی‌کند).
     function centerCurrent(panel) {
-        const current = panel.querySelector(".current");
+        // خودِ لینک، نه li: در درخت عناوین، li زیرعنوان‌ها را هم در بر دارد.
+        const current = panel.querySelector(".current > a");
 
         if (!current) return;
 
-        panel.scrollTop =
-            current.offsetTop - panel.clientHeight / 2 + current.offsetHeight / 2;
+        // فاصله‌ی لینک تا بالای پنل (offsetTop در درخت تو در تو درست نیست).
+        const offset =
+            current.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+
+        panel.scrollTop += offset - panel.clientHeight / 2 + current.offsetHeight / 2;
     }
 
     // name هم id پنل است و هم اول نام کلاس‌ها: toc-toggle، toc-open، …

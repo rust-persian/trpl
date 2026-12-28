@@ -56,6 +56,16 @@
         }
     }
 
+    // عنوان‌های بالادستِ یک خط در درخت کلاس on-path می‌گیرند (یا پس می‌دهند).
+    function markPath(link, on) {
+        let item = link.parentElement.parentElement.closest("li");
+
+        while (item) {
+            item.classList.toggle("on-path", on);
+            item = item.parentElement.closest("li");
+        }
+    }
+
     function update() {
         scheduled = false;
 
@@ -66,11 +76,13 @@
         if (active) {
             active.link.removeAttribute("aria-current");
             active.link.parentElement.classList.remove("current");
+            markPath(active.link, false);
         }
 
         active = current;
         active.link.setAttribute("aria-current", "location");
         active.link.parentElement.classList.add("current");
+        markPath(active.link, true);
         keepVisible(active.link);
     }
 

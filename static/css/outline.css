@@ -1,5 +1,5 @@
 /* ===== پنل «در این صفحه» (سمت چپ) =====
-   عریض (۸۰rem به بالا): ستون ثابت. باریک‌تر: کشو از چپ.
+   عریض‌تر از ۶۴rem (مثل فهرست فصل‌ها): ستون ثابت. باریک‌تر: کشو از چپ.
    دکمه‌ی آن در هدر، استایلش در header.css است. */
 
 /* کلیک روی پنل عنوان را زیر هدر sticky نبرد (h5 و h6 هم) */
@@ -34,10 +34,63 @@
     color: var(--muted);
 }
 
+/* ---------- فهرست درختی ----------
+   outline-list ریشه‌ی درخت است و هر outline-sub یک شاخه. خط‌های شاخه با
+   ::before (عمودی) و ::after (افقی) کشیده می‌شوند. */
 .outline-list {
+    /* فاصله‌ی بالای هر خط تا وسط سطر اول آن؛ شاخه‌ی افقی همین‌جا می‌خورد */
+    --branch-y: 0.95rem;
+}
+
+.outline-list,
+.outline-sub {
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.outline-sub {
+    margin-inline-start: 0.7rem;
+}
+
+.outline-sub > li {
+    position: relative;
+    padding-inline-start: 0.6rem;
+}
+
+.outline-sub > li::before,
+.outline-sub > li::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    border: 0 solid var(--border-strong);
+}
+
+/* خط عمودی: تا آخر این عنوان و زیرعنوان‌هایش ادامه دارد */
+.outline-sub > li::before {
+    top: 0;
+    bottom: 0;
+    border-inline-start-width: 1px;
+}
+
+/* خط افقی به سمت متن */
+.outline-sub > li::after {
+    top: var(--branch-y);
+    width: 0.6rem;
+    border-top-width: 1px;
+}
+
+/* آخرین شاخه: خط عمودی با یک گوشه‌ی گرد به سمت متن می‌پیچد */
+.outline-sub > li:last-child::before {
+    bottom: auto;
+    width: 0.6rem;
+    height: var(--branch-y);
+    border-bottom-width: 1px;
+    border-end-start-radius: 0.5rem;
+}
+
+.outline-sub > li:last-child::after {
+    display: none;
 }
 
 .outline-list a {
@@ -45,12 +98,11 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.25rem 0.6rem;
+    padding: 0.25rem 0.5rem;
     color: var(--muted);
     line-height: 1.7;
     text-decoration: none;
-    border-inline-start: 2px solid transparent;
-    border-radius: 0.4rem;
+    border-radius: 0.5rem;
 }
 
 .outline-list a:hover {
@@ -58,56 +110,68 @@
     background: var(--surface-2);
 }
 
+/* متن انگلیسی ترتیب چپ‌به‌راست دارد، ولی مثل بقیه کنار شاخه‌اش می‌ماند */
 .outline-text {
     flex: 1;
     min-width: 0;
+    text-align: right;
     overflow-wrap: anywhere;
 }
 
 /* شکل بجِ «ص ۲» در extras.css است (مشترک با شماره‌ی فصل‌ها). */
 
-/* تورفتگی بر اساس سطح عنوان */
-.outline-list .depth-1 { margin-inline-start: 0.75rem; }
-.outline-list .depth-2 { margin-inline-start: 1.5rem; }
-.outline-list .depth-3 { margin-inline-start: 2.25rem; }
-.outline-list .depth-4 { margin-inline-start: 3rem; }
-.outline-list .depth-5 { margin-inline-start: 3.75rem; }
-
+/* هرچه عنوان ریزتر باشد، نوشته‌اش کوچک‌تر و آرام‌تر است */
 .outline-list .depth-0 > a {
     font-weight: 700;
     color: var(--foreground);
 }
 
+.outline-list .depth-1 > a {
+    color: var(--foreground);
+}
+
 .outline-list :is(.level-4, .level-5, .level-6) > a {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
+}
+
+/* مسیر رسیدن به عنوان فعلی (outline.js کلاس on-path را می‌گذارد) */
+.outline-list .on-path > a {
+    color: var(--accent);
 }
 
 /* عنوانی که الان می‌خوانیم (باید بعد از قاعده‌های بالا باشد) */
 .outline-list .current > a {
     color: var(--accent);
+    font-weight: 700;
     background: color-mix(in srgb, var(--accent) 12%, transparent);
-    border-inline-start-color: var(--accent);
+}
+
+/* شاخه‌ی منتهی به عنوان فعلی هم رنگی می‌شود */
+.outline-sub > li:is(.current, .on-path)::after,
+.outline-sub > li:is(.current, .on-path):last-child::before {
+    border-color: var(--accent);
 }
 
 .outline-backdrop {
     display: none;
 }
 
-/* ---------- عریض: ستون ثابت ---------- */
-@media (min-width: 80rem) {
+/* ---------- عریض: ستون ثابت ----------
+   64.001rem یعنی دقیقاً جایی که کشوی فهرست فصل‌ها (64rem) تمام می‌شود. */
+@media (min-width: 64.001rem) {
     /* صفحه‌ی فصل: فصل‌ها | متن | عنوان‌ها */
     .with-sidebar.has-outline {
-        grid-template-columns: 16rem minmax(0, 1fr) 15rem;
-        gap: 1.5rem;
+        grid-template-columns: 14rem minmax(0, 1fr) 13rem;
+        gap: 1rem;
         max-width: 90rem;
     }
 
     /* صفحه‌ی پروژه: متن | عنوان‌ها */
     .with-outline {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 16rem;
+        grid-template-columns: minmax(0, 1fr) 15rem;
         align-items: start;
-        gap: 2rem;
+        gap: 1.5rem;
         max-width: 72rem;
         margin-inline: auto;
         padding-inline: 1rem;
@@ -127,8 +191,16 @@
     }
 }
 
+/* صفحه‌ی خیلی عریض: ستون‌های کناری جا دارند پهن‌تر شوند */
+@media (min-width: 80rem) {
+    .with-sidebar.has-outline {
+        grid-template-columns: 16rem minmax(0, 1fr) 16rem;
+        gap: 1.5rem;
+    }
+}
+
 /* ---------- باریک: کشو ---------- */
-@media (max-width: 79.999rem) {
+@media (max-width: 64rem) {
     .outline {
         display: none;
     }
@@ -151,7 +223,11 @@
         border-inline-start: 1px solid var(--border-strong);
     }
 
-    /* هدف لمس بزرگ‌تر */
+    /* هدف لمس بزرگ‌تر؛ وسط سطر اول هم پایین‌تر می‌آید */
+    body.outline-open .outline-list {
+        --branch-y: 1.4rem;
+    }
+
     body.outline-open .outline-list a {
         padding-block: 0.55rem;
     }
