@@ -20,7 +20,10 @@ use crate::{
     error::AppError,
     queries, security,
     state::AppState,
-    views::{self, Contributor, IndexItem, NavLink, OutlineItem, RenderedBlock, Seo, Viewer},
+    views::{
+        self, Contributor, IndexItem, ItemProgress, NavLink, OutlineItem, RenderedBlock, Seo,
+        Viewer,
+    },
 };
 
 /// A chapter with less translation than this is mostly the English original,
@@ -113,6 +116,8 @@ async fn index_items(
                 translated,
                 label,
                 is_sub,
+                // Only the index page fills this (see `render_index`).
+                progress: None,
             }
         })
         .collect();
@@ -128,7 +133,9 @@ async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, A
         .ok_or(AppError::NotFound)?;
     let chapters = queries::chapters_of(db, version.id).await?;
 
-    let (done, total) = queries::progress(db, version.id).await?;
+    let counts = queries::translation_counts(db, version.id).await?;
+    let done: u64 = counts.values().map(|c| c.translated).sum();
+    let total: u64 = counts.values().map(|c| c.total).sum();
     let percent = (done * 100).checked_div(total).unwrap_or(0);
     let progress_label = format!(
         "{} از {} بخش ترجمه شده ({}٪)",
@@ -137,7 +144,17 @@ async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, A
         persian_digits(percent),
     );
 
-    let items = index_items(db, &chapters).await?;
+    let mut items = index_items(db, &chapters).await?;
+
+    // `items` has the same order as `chapters`. A chapter with nothing to
+    // translate is not in `counts`, so it gets no badge.
+    for (item, chapter) in items.iter_mut().zip(&chapters) {
+        item.progress = counts.get(&chapter.id).map(|count| ItemProgress {
+            translated: badge_percent(count.translated, count.total),
+            reviewed: badge_percent(count.reviewed, count.total),
+        });
+    }
+
     let contributors: Vec<Contributor> = queries::translation_contributors(db)
         .await?
         .iter()
@@ -157,6 +174,16 @@ async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, A
         &contributors,
         viewer,
     ))
+}
+
+/// The percent of one badge, rounded down, so 100 means really complete.
+/// A chapter with any work at all shows at least 1, never 0.
+fn badge_percent(done: u64, total: u64) -> u32 {
+    if done == 0 || total == 0 {
+        return 0;
+    }
+
+    u32::try_from((done * 100 / total).clamp(1, 100)).unwrap_or(100)
 }
 
 /// `chapter id -> (title, is the title translated?)`

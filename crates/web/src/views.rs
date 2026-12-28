@@ -44,6 +44,6 @@ pub use projects::{
     ProjectPage, admin_projects, page_label, preview_pager, project_form, project_page,
     project_page_href, projects_index, suggest_project_form,
 };
-pub use reader::{IndexItem, NavLink, RenderedBlock, chapter, index};
+pub use reader::{IndexItem, ItemProgress, NavLink, RenderedBlock, chapter, index};
 pub use seo::{SITE_NAME, Seo, absolute_url, description_from_html, init_site_url, site_url};
 pub use translate::{DraftNote, FormMode, back_with_anchor, translate_form};

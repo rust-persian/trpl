@@ -25,8 +25,7 @@ pub const STATUS_REVIEWED: &str = "reviewed";
 
 pub use audit::{log_action, recent_audit};
 pub use book::{
-    block_by_hash, blocks_of, chapters_of, first_headings, latest_version, progress,
-    translation_counts,
+    block_by_hash, blocks_of, chapters_of, first_headings, latest_version, translation_counts,
 };
 pub use contributors::{is_github_user, project_contributors, translation_contributors};
 pub use drafts::{draft_translations, find_draft};

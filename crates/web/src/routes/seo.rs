@@ -71,9 +71,9 @@ async fn render_sitemap(state: &AppState) -> Result<String, AppError> {
         let counts = queries::translation_counts(&state.db, version.id).await?;
 
         for chapter in queries::chapters_of(&state.db, version.id).await? {
-            let (translated, total) = counts.get(&chapter.id).copied().unwrap_or_default();
+            let count = counts.get(&chapter.id).copied().unwrap_or_default();
 
-            if is_indexable(translated, total) {
+            if is_indexable(count.translated, count.total) {
                 push_url(&mut xml, &page_href(&chapter.file_name), None);
             }
         }

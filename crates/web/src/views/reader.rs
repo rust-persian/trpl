@@ -10,6 +10,7 @@ use super::{
     outline::{OutlineItem, outline_panel},
     seo::{SITE_NAME, Seo},
 };
+use crate::routes::text::persian_digits;
 
 pub struct IndexItem {
     pub href: String,
@@ -17,6 +18,14 @@ pub struct IndexItem {
     pub translated: bool,
     pub label: String,
     pub is_sub: bool,
+    /// The badges of the index page. `None`: no badge.
+    pub progress: Option<ItemProgress>,
+}
+
+/// Whole percents (0 to 100) of one chapter.
+pub struct ItemProgress {
+    pub translated: u32,
+    pub reviewed: u32,
 }
 
 pub struct RenderedBlock {
@@ -179,9 +188,32 @@ fn chapter_list(items: &[IndexItem]) -> Html {
                              dir=(if item.translated { "rtl" } else { "ltr" }) {
                             (item.title)
                         }
+                        @if let Some(progress) = &item.progress {
+                            span class="chapter-badges" {
+                                (progress_badge("is-translated", progress.translated, "ترجمه‌شده"))
+                                (progress_badge("is-reviewed", progress.reviewed, "بازبینی‌شده"))
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+/// «۱۲٪ ترجمه‌شده», with a small ring that is filled as much as the percent.
+fn progress_badge(kind: &str, percent: u32, text: &str) -> Html {
+    let state = match percent {
+        0 => " is-empty",
+        100 => " is-full",
+        _ => "",
+    };
+    let class = format!("chapter-badge {kind}{state}");
+
+    html! {
+        span class=(class) {
+            span class="badge-ring" style=(format!("--p: {percent}%")) aria-hidden="true" {}
+            (persian_digits(u64::from(percent))) "٪ " (text)
         }
     }
 }

@@ -1,10 +1,9 @@
 use anyhow::Result;
 use entity::{blocks, chapters, translations, versions};
-use sea_orm::{
-    ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
-    QuerySelect, QueryTrait,
-};
-use std::collections::{HashMap, HashSet};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect};
+use std::collections::HashMap;
+
+use super::STATUS_REVIEWED;
 
 /// The block kinds that can have a translation.
 const TRANSLATABLE: [&str; 5] = ["heading", "paragraph", "quote", "list", "table"];
@@ -73,33 +72,21 @@ pub async fn block_by_hash(db: &DatabaseConnection, hash: &str) -> Result<Option
     Ok(block)
 }
 
-/// Returns `(translated, total)` for the translatable blocks of a version.
-pub async fn progress(db: &DatabaseConnection, version_id: i32) -> Result<(u64, u64)> {
-    let base = blocks::Entity::find()
-        .inner_join(chapters::Entity)
-        .filter(chapters::Column::VersionId.eq(version_id))
-        .filter(blocks::Column::Kind.is_in(TRANSLATABLE));
-
-    let total = base.clone().count(db).await?;
-
-    let translated_hashes = translations::Entity::find()
-        .select_only()
-        .column(translations::Column::Hash)
-        .into_query();
-
-    let done = base
-        .filter(blocks::Column::Hash.in_subquery(translated_hashes))
-        .count(db)
-        .await?;
-
-    Ok((done, total))
+/// How far one chapter is. Only the translatable blocks are counted.
+#[derive(Clone, Copy, Default)]
+pub struct ChapterCounts {
+    /// Blocks with a translation, draft or reviewed.
+    pub translated: u64,
+    /// Blocks whose translation is reviewed (also counted in `translated`).
+    pub reviewed: u64,
+    pub total: u64,
 }
 
-/// `chapter id -> (translated, total)` for a whole version, in two queries.
+/// `chapter id -> counts` for a whole version, in two queries.
 pub async fn translation_counts(
     db: &DatabaseConnection,
     version_id: i32,
-) -> Result<HashMap<i32, (u64, u64)>> {
+) -> Result<HashMap<i32, ChapterCounts>> {
     let rows: Vec<(i32, String)> = blocks::Entity::find()
         .select_only()
         .column(blocks::Column::ChapterId)
@@ -111,23 +98,29 @@ pub async fn translation_counts(
         .all(db)
         .await?;
 
-    let translated: HashSet<String> = translations::Entity::find()
+    // `hash -> status` of every translation.
+    let statuses: HashMap<String, String> = translations::Entity::find()
         .select_only()
         .column(translations::Column::Hash)
-        .into_tuple::<String>()
+        .column(translations::Column::Status)
+        .into_tuple::<(String, String)>()
         .all(db)
         .await?
         .into_iter()
         .collect();
 
-    let mut counts: HashMap<i32, (u64, u64)> = HashMap::new();
+    let mut counts: HashMap<i32, ChapterCounts> = HashMap::new();
 
     for (chapter_id, hash) in rows {
-        let (done, total) = counts.entry(chapter_id).or_default();
-        *total += 1;
+        let chapter = counts.entry(chapter_id).or_default();
+        chapter.total += 1;
 
-        if translated.contains(&hash) {
-            *done += 1;
+        if let Some(status) = statuses.get(&hash) {
+            chapter.translated += 1;
+
+            if status == STATUS_REVIEWED {
+                chapter.reviewed += 1;
+            }
         }
     }
 
