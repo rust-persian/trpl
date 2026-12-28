@@ -338,15 +338,14 @@
 }
 
 /* ---------- بلوک کد ----------
-   content-visibility: بلوک‌های خارج از صفحه تا وقتی نزدیک نشده‌اند رندر نمی‌شوند. */
+   اینجا و روی جدول‌ها content-visibility: auto نگذارید: ارتفاع بلوک‌های دیده‌نشده
+   فقط حدسی است، پس هنگام پرش یا اسکرول ارتفاع صفحه عوض می‌شود و به مقصد نمی‌رسیم. */
 .prose-content pre {
     position: relative;
     overflow: hidden;
     padding: 0;
     margin-bottom: 0;
     font-size: 0.9rem;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 12rem;
 }
 
 .prose-content pre:hover {
@@ -636,8 +635,6 @@
     border: 1px solid var(--border);
     border-radius: 1rem;
     scrollbar-width: thin;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 10rem;
 }
 
 .prose-content th,

@@ -12,7 +12,17 @@ if (topButton && bottomButton) {
     // فاصله‌ای که بعد از آن دکمه‌ی مربوط دیده می‌شود.
     const EDGE_GAP = 300;
 
-    const behavior = () => (reducedMotion.matches ? "auto" : "smooth");
+    // فاصله‌ی بیشتر از این تعداد «صفحه‌ی نمایش» بدون انیمیشن طی می‌شود.
+    // انیمیشن روی مسیر خیلی بلند کند است و ممکن است نیمه‌کاره بماند.
+    const SMOOTH_SCREENS = 3;
+
+    function goTo(top) {
+        const distance = Math.abs(top - window.scrollY);
+        const isFar = distance > window.innerHeight * SMOOTH_SCREENS;
+        const behavior = isFar || reducedMotion.matches ? "instant" : "smooth";
+
+        window.scrollTo({ top, behavior });
+    }
 
     function update() {
         const maxScroll =
@@ -25,14 +35,11 @@ if (topButton && bottomButton) {
     }
 
     topButton.addEventListener("click", () => {
-        window.scrollTo({ top: 0, behavior: behavior() });
+        goTo(0);
     });
 
     bottomButton.addEventListener("click", () => {
-        window.scrollTo({
-            top: document.documentElement.scrollHeight,
-            behavior: behavior(),
-        });
+        goTo(document.documentElement.scrollHeight - window.innerHeight);
     });
 
     window.addEventListener("scroll", update, { passive: true });
