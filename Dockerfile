@@ -4,7 +4,7 @@
 
 # ---------- stage 1: the tools the importer needs ----------
 # Rarely changes, so its layers stay in the build cache.
-FROM rust:1-trixie AS tools
+FROM rust:1.101.0 AS tools
 
 # The book's own mdbook preprocessors. Its `book.toml` would start them with
 # `cargo run`, so they are compiled here and the server needs no Rust.
@@ -17,7 +17,7 @@ RUN curl -sSfL https://github.com/rust-lang/mdBook/releases/download/v0.5.1/mdbo
     | tar -xz -C /tools/bin
 
 # ---------- stage 2: our programs ----------
-FROM rust:1-trixie AS build
+FROM rust:1.101.0 AS build
 WORKDIR /src
 
 COPY Cargo.toml Cargo.lock ./
