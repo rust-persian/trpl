@@ -16,10 +16,14 @@ function save(on) {
     }
 }
 
-const header = document.querySelector(".site-header .container");
-const hasActions = document.querySelector(".prose-content .block-actions");
+// دکمه وقتی ساخته می‌شود که صفحه دکمه‌ی ترجمه داشته باشد. block-actions.js بعد از
+// ثبت اولین ترجمه‌ی صفحه دوباره این تابع را صدا می‌زند.
+function ensureEditToggle() {
+    const header = document.querySelector(".site-header .container");
+    const hasActions = document.querySelector(".prose-content .block-actions");
 
-if (header && hasActions) {
+    if (!header || !hasActions || header.querySelector(".edit-toggle")) return;
+
     const button = document.createElement("button");
     button.type = "button";
     button.className = "edit-toggle";
@@ -41,3 +45,7 @@ if (header && hasActions) {
 
     header.appendChild(button);
 }
+
+window.ensureEditToggle = ensureEditToggle;
+
+ensureEditToggle();

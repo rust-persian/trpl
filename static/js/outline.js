@@ -12,9 +12,17 @@
     const items = [];
 
     panel.querySelectorAll('a[href^="#"]').forEach((link) => {
-        const target = document.getElementById(link.getAttribute("href").slice(1));
+        const id = link.getAttribute("href").slice(1);
 
-        if (target) items.push({ link, target });
+        // عنصر هر بار از نو پیدا می‌شود، چون ویرایش درجا ممکن است عوضش کرده باشد.
+        if (document.getElementById(id)) {
+            items.push({
+                link,
+                get target() {
+                    return document.getElementById(id);
+                },
+            });
+        }
     });
 
     if (items.length === 0) return;

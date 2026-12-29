@@ -500,7 +500,8 @@ pre.source {
     border-color: color-mix(in srgb, var(--danger) 40%, transparent);
 }
 
-main > form textarea {
+main > form textarea,
+.translate-dialog > form textarea {
     display: block;
     width: 100%;
     min-height: 14rem;
@@ -514,7 +515,8 @@ main > form textarea {
     resize: vertical;
 }
 
-main > form textarea:focus {
+main > form textarea:focus,
+.translate-dialog > form textarea:focus {
     outline: 2px solid var(--accent-2);
     outline-offset: 1px;
 }
@@ -526,7 +528,8 @@ main > form textarea:focus {
     opacity: 1;
 }
 
-main > form button[type="submit"] {
+main > form button[type="submit"],
+.translate-dialog > form button[type="submit"] {
     margin-top: 1rem;
     padding: 0.5rem 1.75rem;
     font: inherit;
@@ -539,7 +542,8 @@ main > form button[type="submit"] {
 }
 
 /* hover: تیره‌تر (روشن‌تر کردن، کنتراست متن سفید را کم می‌کرد) */
-main > form button[type="submit"]:hover {
+main > form button[type="submit"]:hover,
+.translate-dialog > form button[type="submit"]:hover {
     filter: brightness(0.92);
 }
 

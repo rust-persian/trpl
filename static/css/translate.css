@@ -212,3 +212,65 @@ body.translate-page .fab-group {
         flex: none;
     }
 }
+
+/* ===== ویرایش درجا: پنجره‌ی ترجمه روی صفحه‌ی فصل (block-actions.js) ===== */
+.translate-dialog {
+    width: min(76rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--foreground);
+    background: var(--background);
+    border: 1px solid var(--border-strong);
+    border-radius: 1rem;
+}
+
+.translate-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+/* تا پنجره باز است صفحه‌ی پشت اسکرول نمی‌شود (و عرضش هم تکان نمی‌خورد) */
+html:has(.translate-dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+}
+
+.translate-dialog .translate-form .translate-bar button {
+    margin: 0;
+}
+
+.translate-dialog .translate-cancel {
+    font: inherit;
+    margin-inline-start: auto;
+    cursor: pointer;
+}
+
+@media (min-width: 64rem) {
+    .translate-dialog .translate-form .translate-grid {
+        height: min(32rem, calc(100dvh - 12rem));
+    }
+}
+
+/* در انتظار پاسخ سرور */
+.is-pending {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.action-toast {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: 1rem;
+    z-index: 40;
+    max-width: 32rem;
+    margin-inline: auto;
+    padding: 0.75rem 1rem;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--danger);
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}

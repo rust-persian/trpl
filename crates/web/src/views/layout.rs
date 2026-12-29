@@ -209,6 +209,9 @@ fn page(
                     script src=(asset("/static/js/edit-mode.js")) defer {}
                     script src=(asset("/static/js/copy-source.js")) defer {}
                     script src=(asset("/static/js/translate-form.js")) defer {}
+                    // Saves, reviews and deletes without reloading the page.
+                    // It must come after confirm.js.
+                    script src=(asset("/static/js/block-actions.js")) defer {}
                 }
                 // The project form is used by staff (direct save) and by
                 // contributors (suggestion).

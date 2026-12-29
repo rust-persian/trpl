@@ -32,14 +32,21 @@ function markExternal(link) {
     link.setAttribute("rel", [...rel].join(" "));
 }
 
-document.querySelectorAll("a[href]").forEach((link) => {
-    const url = parseUrl(link);
+// root: کل صفحه یا فقط بلوکی که تازه جایگزین شده (block-actions.js).
+function markExternalLinks(root = document) {
+    root.querySelectorAll("a[href]").forEach((link) => {
+        const url = parseUrl(link);
 
-    // mailto:، tel:، لینک‌های #بخش و لینک‌های داخلی دست نمی‌خورند.
-    if (url && isWebUrl(url) && url.origin !== location.origin) {
-        markExternal(link);
-    }
-});
+        // mailto:، tel:، لینک‌های #بخش و لینک‌های داخلی دست نمی‌خورند.
+        if (url && isWebUrl(url) && url.origin !== location.origin) {
+            markExternal(link);
+        }
+    });
+}
+
+window.markExternalLinks = markExternalLinks;
+
+markExternalLinks();
 
 // ---------- پیش‌بارگذاری لینک‌های داخلی ----------
 

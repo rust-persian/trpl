@@ -12,7 +12,8 @@ async function copyText(text) {
     area.value = text;
     area.style.position = "fixed";
     area.style.opacity = "0";
-    document.body.appendChild(area);
+    // داخل پنجره‌ی modal، عنصرهای بیرون از آن انتخاب‌پذیر نیستند.
+    (document.querySelector("dialog[open]") ?? document.body).appendChild(area);
     area.select();
 
     let ok;
@@ -26,22 +27,26 @@ async function copyText(text) {
     return ok;
 }
 
-document.querySelectorAll("[data-copy-target]").forEach((button) => {
+// یک listener برای کل صفحه: دکمه‌ای که بعداً اضافه شود (پنجره‌ی ترجمه) هم کار می‌کند.
+document.addEventListener("click", async (event) => {
+    const button = event.target instanceof Element
+        ? event.target.closest("[data-copy-target]")
+        : null;
+    if (!button) return;
+
+    const target = document.getElementById(button.dataset.copyTarget);
+    if (!target) return;
+
     const label = button.querySelector(".copy-label");
-    const original = label ? label.textContent : "";
+    // متن اصلی برچسب یک بار نگه داشته می‌شود تا کلیک پشت سر هم خرابش نکند.
+    if (label) label.dataset.original ??= label.textContent;
 
-    button.addEventListener("click", async () => {
-        const target = document.getElementById(button.dataset.copyTarget);
-        if (!target) return;
+    const ok = await copyText(target.textContent);
 
-        const ok = await copyText(target.textContent);
+    if (!label) return;
 
-        if (label) {
-            label.textContent = ok ? "کپی شد ✓" : "خطا در کپی";
-        }
-
-        setTimeout(() => {
-            if (label) label.textContent = original;
-        }, 1500);
-    });
+    label.textContent = ok ? "کپی شد ✓" : "خطا در کپی";
+    setTimeout(() => {
+        label.textContent = label.dataset.original;
+    }, 1500);
 });
