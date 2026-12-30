@@ -14,6 +14,16 @@ const LEVELS: [&str; 3] = ["easy", "medium", "hard"];
 /// At most this many chips are shown directly. The rest hide behind «+N».
 const VISIBLE_CHIPS: usize = 3;
 
+/// The card colour of a difficulty (see `.tone-*` in `admin.css`).
+fn difficulty_tone(key: &str) -> &'static str {
+    match key {
+        "easy" => "tone-green",
+        "medium" => "tone-amber",
+        "hard" => "tone-red",
+        _ => "tone-blue",
+    }
+}
+
 /// The Persian name of a difficulty key.
 fn difficulty_label(key: &str) -> &'static str {
     match key {
@@ -331,7 +341,7 @@ pub fn projects_index(cards: &[ProjectCard], contributors: &[Contributor], viewe
 
             div class="project-grid" {
                 @for card in cards {
-                    article class="project-card" {
+                    article class={ "project-card " (difficulty_tone(&card.difficulty)) } {
                         div class="project-card-top" {
                             (difficulty_badge(&card.difficulty))
                         }
@@ -341,6 +351,8 @@ pub fn projects_index(cards: &[ProjectCard], contributors: &[Contributor], viewe
                         p class="project-card-summary" { (card.summary) }
                         (prerequisite_list(&card.prerequisites))
                         (crate_list(&card.crates))
+                        // The whole card is already a link (the title), so this is only a hint.
+                        span class="project-card-more" aria-hidden="true" { "مشاهده‌ی پروژه ←" }
                     }
                 }
             }
@@ -612,38 +624,27 @@ pub fn admin_projects(rows: &[AdminProjectRow]) -> Html {
             @if rows.is_empty() {
                 p { "هنوز پروژه‌ای ثبت نشده است." }
             } @else {
-                div class="table-wrap" {
-                    table class="admin-table" {
-                        thead {
-                            tr {
-                                th { "عنوان" }
-                                th { "سطح" }
-                                th { "آخرین ویرایش" }
-                                th { "عملیات" }
+                ul class="admin-project-list" {
+                    @for row in rows {
+                        li class={ "admin-project " (difficulty_tone(&row.difficulty)) } {
+                            div class="admin-project-info" {
+                                a class="admin-project-title"
+                                  href=(format!("/projects/{}", row.slug)) { (row.title) }
+                                div class="admin-project-meta" {
+                                    (difficulty_badge(&row.difficulty))
+                                    span { "آخرین ویرایش: " bdi dir="ltr" { (row.updated_at) } }
+                                }
                             }
-                        }
-                        tbody {
-                            @for row in rows {
-                                tr {
-                                    td {
-                                        a href=(format!("/projects/{}", row.slug)) { (row.title) }
-                                    }
-                                    td { (difficulty_label(&row.difficulty)) }
-                                    td { bdi dir="ltr" { (row.updated_at) } }
-                                    td {
-                                        a class="btn-outline"
-                                          href=(format!("/admin/projects/edit?id={}", row.id)) {
-                                            "ویرایش"
-                                        }
-                                        " "
-                                        form method="post"
-                                             action="/admin/projects/delete"
-                                             class="inline-form"
-                                             data-confirm="آیا از حذف این پروژه مطمئن هستید؟" {
-                                            input type="hidden" name="id" value=(row.id);
-                                            button type="submit" class="btn-danger" { "حذف" }
-                                        }
-                                    }
+                            div class="admin-project-actions" {
+                                a class="btn-outline"
+                                  href=(format!("/admin/projects/edit?id={}", row.id)) {
+                                    "ویرایش"
+                                }
+                                form method="post"
+                                     action="/admin/projects/delete"
+                                     data-confirm="آیا از حذف این پروژه مطمئن هستید؟" {
+                                    input type="hidden" name="id" value=(row.id);
+                                    button type="submit" class="btn-danger" { "حذف" }
                                 }
                             }
                         }

@@ -72,7 +72,7 @@
     text-decoration: none;
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 9999px;
+    border-radius: 0.9rem;
 }
 
 .prereq-chip:hover {
@@ -249,21 +249,39 @@ body.dialog-open {
     margin-top: 1.5rem;
 }
 
+/* رنگ سطح از کلاس .tone-* می‌آید (admin.css)؛ نوار بالای کارت همان رنگ است */
 .project-card {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 1.1rem 1.25rem;
+    padding: 1.35rem 1.25rem 1rem;
+    overflow: hidden;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: 1.25rem;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.05);
+}
+
+.project-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    background: var(--tone);
+}
+
+/* هاله‌ی کم‌رنگ زیر نوار */
+.project-card-top {
+    margin: -1.35rem -1.25rem 0;
+    padding: 1.35rem 1.25rem 0;
+    background: linear-gradient(color-mix(in srgb, var(--tone) 12%, transparent), transparent);
 }
 
 .project-card:hover,
 .project-card:focus-within {
-    background: var(--surface-2);
-    border-color: var(--accent);
+    border-color: var(--tone);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--tone) 20%, transparent);
 }
 
 /* باید از h2 عمومی (admin.css) قوی‌تر باشد */
@@ -292,12 +310,32 @@ body.dialog-open {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
-    flex: 1 0 auto;
     margin: 0;
     overflow: hidden;
     overflow-wrap: anywhere;
     font-size: 0.95rem;
     color: var(--muted);
+}
+
+/* در کارت، عنوان هر بخش روی یک خط جدا می‌آید و بخش‌ها با خط از هم جدا می‌شوند */
+.project-card .project-prereqs {
+    margin: 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+}
+
+.project-card .project-prereqs-title {
+    flex-basis: 100%;
+}
+
+/* همیشه پایین کارت می‌ماند، حتی وقتی محتوا کم است */
+.project-card-more {
+    margin-top: auto;
+    padding-top: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--tone);
+    text-align: end;
 }
 
 /* ---------- صفحه‌ی پروژه ---------- */

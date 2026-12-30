@@ -16,27 +16,186 @@
     margin: 0;
 }
 
-/* کارت‌های داشبورد */
-.admin-cards {
-    display: grid;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
+/* ===== رنگ کارت‌ها =====
+   هر کارت فقط --tone را عوض می‌کند و بقیه‌ی استایل از همان می‌آید.
+   متغیرهای تم خودشان در حالت تیره عوض می‌شوند. */
+.tone-blue { --tone: var(--accent); }
+.tone-violet { --tone: var(--accent-2); }
+.tone-green { --tone: var(--success); }
+.tone-amber { --tone: var(--warning); }
+.tone-red { --tone: var(--danger); }
+
+/* ---------- داشبورد ---------- */
+/* باید از h2 عمومی پایین همین فایل قوی‌تر باشد */
+h2.dash-heading {
+    margin: 2rem 0 0.75rem;
+    font-size: 1rem;
+    color: var(--muted);
 }
 
-.admin-cards a {
-    display: block;
-    padding: 1rem 1.25rem;
-    font-weight: 700;
+.dash-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.dash-grid-queues {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.dash-grid-tools {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+
+.dash-card {
+    display: flex;
+    gap: 0.9rem;
+    padding: 1.25rem;
     color: var(--foreground);
     text-decoration: none;
     background: var(--surface);
     border: 1px solid var(--border);
+    border-radius: 1.25rem;
+}
+
+.dash-card:hover,
+.dash-card:focus-visible {
+    border-color: var(--tone);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+
+.dash-queue {
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+/* وقتی کاری در صف هست، کارت ته‌رنگ خودش را می‌گیرد */
+.dash-queue.is-waiting {
+    background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--tone) 14%, var(--surface)),
+        var(--surface) 65%
+    );
+    border-color: color-mix(in srgb, var(--tone) 35%, var(--border));
+}
+
+.dash-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.dash-icon {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+    border-radius: 0.9rem;
+}
+
+.dash-count {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--muted);
+}
+
+.is-waiting .dash-count {
+    color: var(--tone);
+}
+
+.dash-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.dash-title {
+    font-weight: 700;
+}
+
+.dash-text {
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+/* ---------- کارت پروژه‌ها در پنل ---------- */
+.admin-project-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-project {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--tone, var(--border-strong));
     border-radius: 1rem;
 }
 
-.admin-cards a:hover {
-    background: var(--surface-2);
-    border-color: var(--accent);
+.admin-project-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.admin-project-title {
+    font-weight: 700;
+    color: var(--foreground);
+    text-decoration: none;
+}
+
+.admin-project-title:hover {
+    color: var(--accent);
+}
+
+.admin-project-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.admin-project-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin-project-actions form {
+    margin: 0;
+}
+
+/* ---------- کارت‌های صف‌های بازبینی ---------- */
+.draft,
+.orphan,
+.suggestion-card {
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.05);
+}
+
+.draft-head,
+.suggestion-head {
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.draft-actions {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
 }
 
 /* جدول کاربران */
