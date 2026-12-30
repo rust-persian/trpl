@@ -446,11 +446,15 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 ### ۳.2 طراحی تست‌ها
 
-تست‌ها داخل همان فایل `src/bubble.rs` و درون ماژول جداگانه نوشته می‌شوند. تابع با attribute `#[test]` تست می‌شود، و `cargo test` همه‌ی توابع با این attribute را اجرا می‌کند ([فصل ۱۱: Writing Tests](https://doc.rust-lang.org/book/ch11-01-writing-tests.html)). ماژول تست با `#[cfg(test)]` علامت‌گذاری می‌شود. یعنی این کد فقط هنگام `cargo test` کامپایل می‌شود و در باینری نهایی نیست.
+تست‌ها داخل همان فایل `src/bubble.rs` و درون ماژول جداگانه نوشته می‌شوند. 
 
-داخل ماژول تست `use super::*;` را می‌نویسیم تا تابع `bubble_sort` و `SortStats` از فایل بالایی در دسترس باشند.
+تابع با attribute `#[test]` تست می‌شود ، و `cargo test` همه‌ی توابع با این attribute را اجرا می‌کند ([فصل ۱۱](/book/ch11-01-writing-tests.html)). 
 
-برای مقایسه‌ی نتیجه از `assert_eq!` استفاده می‌کنیم. طبق [فصل ۱۱](https://doc.rust-lang.org/book/ch11-01-writing-tests.html)، این ماکرو از `==` استفاده می‌کند و برای نمایش خطا از `Debug` کمک می‌گیرد. پس نوع‌هایی که با آن مقایسه می‌شوند باید `PartialEq` و `Debug` داشته باشند. `Vec<i32>`، `[i32]` و `&str` همه این شرط‌ها را دارند.
+ماژول تست با `#[cfg(test)]` علامت‌گذاری می‌شود ؛ یعنی این کد فقط هنگام `cargo test` کامپایل می‌شود و درون باینری نهایی نیست.
+
+داخل ماژول تست `use super::*;` می‌نویسیم تا تابع `bubble_sort` و `SortStats` از فایل بالایی در دسترس باشند.
+
+برای مقایسه‌ی نتیجه از `assert_eq!` استفاده می‌کنیم. طبق [فصل ۱۱](/book/ch11-01-writing-tests.html)، این ماکرو از `==` استفاده می‌کند و برای نمایش خطا از `Debug` کمک می‌گیرد. پس نوع‌هایی که با آن مقایسه می‌شوند باید `PartialEq` و `Debug` داشته باشند. `Vec<i32>`، `[i32]` و `&str` همه این شرط‌ها را دارند.
 
 هفت حالت زیر را تست می‌کنیم:
 
@@ -464,38 +468,22 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 | `sorts_reversed_input` | `[4, 3, 2, 1]` | `[1, 2, 3, 4]` | بدترین حالت برای ترتیب |
 | `sorts_strings_too` | `["pear", "apple", "fig"]` | `["apple", "fig", "pear"]` | نشان می‌دهد تابع واقعاً generic است |
 
-فایل `src/bubble.rs` در این مرحله فقط تست‌ها را دارد و بدنه‌ی `bubble_sort` هنوز `todo!()` است. دو تابع `bubble_sort_by` و `bubble_sort_by_key` هم بدون تغییر می‌مانند.
+> فایل `src/bubble.rs` در این مرحله فقط تست‌ها را دارد و بدنه‌ی `bubble_sort` هنوز `todo!()` است. دو تابع `bubble_sort_by` و `bubble_sort_by_key` هم بدون تغییر می‌مانند.
 
-```rust
-use std::cmp::Ordering;
-
+```rust,noplayground
 use crate::stats::SortStats;
 
-/// مرتب‌سازی حبابی درجا روی یک slice با ترتیب طبیعی `Ord`.
-///
-/// نتیجه‌ی مرتب‌شده در خود `items` نوشته می‌شود. آمار اجرا برمی‌گردد؛
-/// در این بخش هنوز مقدار صفر است و شمارش واقعی در بخش ۴ اضافه می‌شود.
 pub fn bubble_sort<T: Ord>(items: &mut [T]) -> SortStats {
     todo!()
 }
 
-/// مرتب‌سازی حبابی با یک تابع مقایسه‌ی دلخواه.
-///
-/// `compare` دو عنصر را می‌گیرد و مشخص می‌کند کدام باید جلوتر باشد.
-///
-/// هنوز پیاده‌سازی نشده است. در بخش ۵ کامل می‌شود.
 pub fn bubble_sort_by<T, F>(items: &mut [T], compare: F) -> SortStats
 where
-    F: FnMut(&T, &T) -> Ordering,
+    F: FnMut(&T, &T) -> std::cmp::Ordering,
 {
     todo!()
 }
 
-/// مرتب‌سازی حبابی بر اساس کلیدی که `key` از هر عنصر می‌سازد.
-///
-/// این تابع پایدار است: عناصر با کلید برابر ترتیب اولیه‌ی خود را حفظ می‌کنند.
-///
-/// هنوز پیاده‌سازی نشده است. در بخش ۵ کامل می‌شود.
 pub fn bubble_sort_by_key<T, K, F>(items: &mut [T], key: F) -> SortStats
 where
     K: Ord,
