@@ -1,14 +1,12 @@
 use anyhow::Result;
 use book_core::similarity;
 use entity::{blocks, chapters, translations};
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QuerySelect, QueryTrait};
+use sea_orm::{
+    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect, QueryTrait,
+};
 use std::collections::{HashMap, HashSet};
 
-use super::{
-    STATUS_DRAFT,
-    book::{chapters_of, latest_version},
-    translations::translations_for,
-};
+use super::{STATUS_DRAFT, book::latest_version, translations::translations_for};
 
 /// A translation of an older version of a block, offered as a starting point.
 pub struct Draft {
@@ -96,70 +94,110 @@ pub struct ReviewItem {
     pub file_name: String,
 }
 
-/// All draft translations whose block is in the latest version, in book order.
+/// One page of the draft list.
+pub struct DraftPage {
+    pub items: Vec<ReviewItem>,
+    /// All drafts, not only the ones of this page.
+    pub total: usize,
+    /// The page that was really loaded (the list may have become shorter).
+    pub page: usize,
+    pub total_pages: usize,
+}
+
+/// `(block id, hash)` of every draft whose block is in the latest version,
+/// in book order. A text that appears twice in the book is listed once.
+///
+/// Only two small columns are read, so this stays cheap with thousands of drafts.
 /// (Drafts whose block is gone are "orphans" and live on the orphans page.)
-pub async fn draft_translations(db: &DatabaseConnection) -> Result<Vec<ReviewItem>> {
+async fn draft_blocks(db: &DatabaseConnection) -> Result<Vec<(i32, String)>> {
     let Some(version) = latest_version(db).await? else {
         return Ok(Vec::new());
     };
 
     let drafts = translations::Entity::find()
+        .select_only()
+        .column(translations::Column::Hash)
         .filter(translations::Column::Status.eq(STATUS_DRAFT))
+        .into_query();
+
+    let rows: Vec<(i32, String)> = blocks::Entity::find()
+        .select_only()
+        .column(blocks::Column::Id)
+        .column(blocks::Column::Hash)
+        .inner_join(chapters::Entity)
+        .filter(chapters::Column::VersionId.eq(version.id))
+        .filter(blocks::Column::Hash.in_subquery(drafts))
+        .order_by_asc(chapters::Column::Position)
+        .order_by_asc(blocks::Column::Position)
+        .into_tuple()
         .all(db)
         .await?;
 
-    if drafts.is_empty() {
-        return Ok(Vec::new());
-    }
-
-    let chapter_list = chapters_of(db, version.id).await?;
-    let chapter_ids: Vec<i32> = chapter_list.iter().map(|c| c.id).collect();
-    let hashes: Vec<String> = drafts.iter().map(|d| d.hash.clone()).collect();
-
-    let mut found = blocks::Entity::find()
-        .filter(blocks::Column::ChapterId.is_in(chapter_ids))
-        .filter(blocks::Column::Hash.is_in(hashes))
-        .all(db)
-        .await?;
-
-    let chapter_by_id: HashMap<i32, &chapters::Model> =
-        chapter_list.iter().map(|c| (c.id, c)).collect();
-    let body_by_hash: HashMap<String, String> =
-        drafts.into_iter().map(|d| (d.hash, d.body)).collect();
-
-    // Book order: chapter position first, then block position.
-    found.sort_by_key(|b| {
-        let chapter_position = chapter_by_id
-            .get(&b.chapter_id)
-            .map_or(i32::MAX, |c| c.position);
-
-        (chapter_position, b.position)
-    });
-
-    // The same text can appear twice in the book; show it once.
     let mut seen: HashSet<String> = HashSet::new();
-    let mut items = Vec::new();
 
-    for block in found {
-        let Some(chapter) = chapter_by_id.get(&block.chapter_id) else {
-            continue;
-        };
+    Ok(rows
+        .into_iter()
+        .filter(|(_, hash)| seen.insert(hash.clone()))
+        .collect())
+}
 
-        let Some(body) = body_by_hash.get(&block.hash) else {
-            continue;
-        };
+/// How many drafts wait for a review.
+pub async fn count_drafts(db: &DatabaseConnection) -> Result<usize> {
+    Ok(draft_blocks(db).await?.len())
+}
 
-        if !seen.insert(block.hash.clone()) {
-            continue;
-        }
+/// Page `page` (counted from 1) of the drafts. The long texts are loaded only
+/// for the rows of that page.
+pub async fn draft_page(
+    db: &DatabaseConnection,
+    page: usize,
+    per_page: usize,
+) -> Result<DraftPage> {
+    let all = draft_blocks(db).await?;
+    let total = all.len();
+    let total_pages = total.div_ceil(per_page).max(1);
+    let page = page.clamp(1, total_pages);
 
-        items.push(ReviewItem {
-            hash: block.hash,
-            body: body.clone(),
-            source: block.source,
-            file_name: chapter.file_name.clone(),
-        });
-    }
+    let wanted: Vec<(i32, String)> = all
+        .into_iter()
+        .skip((page - 1) * per_page)
+        .take(per_page)
+        .collect();
 
-    Ok(items)
+    let ids: Vec<i32> = wanted.iter().map(|(id, _)| *id).collect();
+    let hashes: Vec<String> = wanted.iter().map(|(_, hash)| hash.clone()).collect();
+
+    let mut found: HashMap<i32, (String, String)> = blocks::Entity::find()
+        .find_also_related(chapters::Entity)
+        .filter(blocks::Column::Id.is_in(ids))
+        .all(db)
+        .await?
+        .into_iter()
+        .filter_map(|(block, chapter)| Some((block.id, (block.source, chapter?.file_name))))
+        .collect();
+
+    let bodies = translations_for(db, hashes).await?;
+
+    // `wanted` is already in book order.
+    let items = wanted
+        .into_iter()
+        .filter_map(|(id, hash)| {
+            let (source, file_name) = found.remove(&id)?;
+            let (body, _status) = bodies.get(&hash)?;
+
+            Some(ReviewItem {
+                body: body.clone(),
+                hash,
+                source,
+                file_name,
+            })
+        })
+        .collect();
+
+    Ok(DraftPage {
+        items,
+        total,
+        page,
+        total_pages,
+    })
 }

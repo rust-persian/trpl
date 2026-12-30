@@ -92,17 +92,24 @@ pub async fn list(
         })
         .collect();
 
+    let pending = queries::pending_suggestions(db, PAGE_SIZE).await?;
+    let hashes: Vec<String> = pending.iter().map(|item| item.block_hash.clone()).collect();
+
+    // Everything the rows need is loaded at once, not row by row.
+    let blocks = queries::blocks_by_hashes(db, hashes.clone()).await?;
+    let translations = queries::translations_for(db, hashes).await?;
+
     let mut rows = Vec::new();
 
-    for item in queries::pending_suggestions(db, PAGE_SIZE).await? {
-        let source = queries::block_by_hash(db, &item.block_hash)
-            .await?
+    for item in pending {
+        let source = blocks
+            .get(&item.block_hash)
             .filter(|block| BlockKind::from_name(&block.kind).is_translatable())
-            .map(|block| block.source);
+            .map(|block| block.source.clone());
 
-        let current = queries::translation_by_hash(db, &item.block_hash)
-            .await?
-            .map(|translation| translation.body);
+        let current = translations
+            .get(&item.block_hash)
+            .map(|(body, _status)| body.clone());
 
         let author = item.author_id.and_then(|id| names.get(&id));
 

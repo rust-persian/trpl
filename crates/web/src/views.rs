@@ -28,9 +28,9 @@ mod translate;
 
 pub use account::{MyProjectSuggestionRow, MySuggestionRow, my_suggestions};
 pub use admin::{
-    AuditRow, DiffKind, DiffLine, DraftRow, FieldDiff, ProjectSuggestionRow, SuggestionRow,
-    UserRow, admin_dashboard, drafts, orphans, review_project_suggestions, review_suggestions,
-    users,
+    AuditRow, DiffKind, DiffLine, DraftList, DraftRow, FieldDiff, ProjectSuggestionRow,
+    SuggestionRow, UserRow, admin_dashboard, drafts, orphans, review_project_suggestions,
+    review_suggestions, users,
 };
 pub use assets::{is_current_asset, is_current_stylesheet, stylesheet_body};
 pub use contributors::Contributor;

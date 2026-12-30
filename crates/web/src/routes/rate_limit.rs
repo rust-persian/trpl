@@ -8,7 +8,7 @@
 //! (`trusted_proxies`), otherwise all visitors look like the CDN.
 
 use std::{
-    net::IpAddr,
+    net::{IpAddr, Ipv6Addr},
     sync::{
         Arc,
         atomic::{AtomicU32, Ordering},
@@ -36,21 +36,29 @@ const PAGE_LIMIT: u32 = 600;
 /// Login pages: a person needs only a few of these.
 const AUTH_LIMIT: u32 = 30;
 
+/// Profile photos. An unknown id costs a database query, so they are limited
+/// too, with their own counter: a page full of photos does not use up the
+/// limit of the pages.
+const AVATAR_LIMIT: u32 = 600;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Group {
     Pages,
     Auth,
+    Avatars,
 }
 
 impl Group {
     /// `None` for files: one-page loads many of them and they are cheap.
     fn of(path: &str) -> Option<Self> {
-        let is_file = ["/static/", "/assets/", "/book/img/", "/avatars/"]
+        let is_file = ["/static/", "/assets/", "/book/img/"]
             .iter()
             .any(|prefix| path.starts_with(prefix));
 
         if is_file || path == "/favicon.ico" || path == "/health" {
             None
+        } else if path.starts_with("/avatars/") {
+            Some(Self::Avatars)
         } else if path.starts_with("/auth/") || path == "/admin/login" || path == "/admin/emergency"
         {
             Some(Self::Auth)
@@ -63,6 +71,7 @@ impl Group {
         match self {
             Self::Pages => PAGE_LIMIT,
             Self::Auth => AUTH_LIMIT,
+            Self::Avatars => AVATAR_LIMIT,
         }
     }
 }
@@ -87,7 +96,7 @@ impl RateLimiter {
     async fn allow(&self, ip: IpAddr, group: Group) -> bool {
         let counter = self
             .hits
-            .get_with((ip, group), async { Arc::new(AtomicU32::new(0)) })
+            .get_with((bucket(ip), group), async { Arc::new(AtomicU32::new(0)) })
             .await;
 
         counter.fetch_add(1, Ordering::Relaxed) < group.limit()
@@ -97,6 +106,20 @@ impl RateLimiter {
 impl Default for RateLimiter {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// The address that is counted. One home or server usually owns a whole IPv6
+/// `/64` network and can use a new address for every request, so all of it
+/// shares one counter.
+fn bucket(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
+        IpAddr::V6(v6) => {
+            let [a, b, c, d, ..] = v6.segments();
+
+            IpAddr::V6(Ipv6Addr::new(a, b, c, d, 0, 0, 0, 0))
+        }
+        v4 => v4,
     }
 }
 

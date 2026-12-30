@@ -25,10 +25,11 @@ pub const STATUS_REVIEWED: &str = "reviewed";
 
 pub use audit::{log_action, recent_audit};
 pub use book::{
-    block_by_hash, blocks_of, chapters_of, first_headings, latest_version, translation_counts,
+    block_by_hash, blocks_by_hashes, blocks_of, chapters_of, first_headings, latest_version,
+    translation_counts,
 };
 pub use contributors::{is_github_user, project_contributors, translation_contributors};
-pub use drafts::{draft_translations, find_draft};
+pub use drafts::{count_drafts, draft_page, find_draft};
 pub use orphans::{Orphan, orphan_translations};
 pub use project_suggestions::{
     apply_project_suggestion, count_pending_project_suggestions,

@@ -7,7 +7,7 @@ pub async fn dashboard(
     State(state): State<AppState>,
     Extension(me): Extension<CurrentUser>,
 ) -> Result<Html, AppError> {
-    let draft_count = queries::draft_translations(&state.db).await?.len();
+    let draft_count = queries::count_drafts(&state.db).await?;
     let pending_count = queries::count_pending(&state.db).await?;
     let pending_projects = queries::count_pending_project_suggestions(&state.db).await?;
 

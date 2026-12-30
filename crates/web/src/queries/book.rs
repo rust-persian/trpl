@@ -72,6 +72,28 @@ pub async fn block_by_hash(db: &DatabaseConnection, hash: &str) -> Result<Option
     Ok(block)
 }
 
+/// Like `block_by_hash` for many hashes at once: `hash -> block`.
+pub async fn blocks_by_hashes(
+    db: &DatabaseConnection,
+    hashes: Vec<String>,
+) -> Result<HashMap<String, blocks::Model>> {
+    let Some(version) = latest_version(db).await? else {
+        return Ok(HashMap::new());
+    };
+
+    let found = blocks::Entity::find()
+        .inner_join(chapters::Entity)
+        .filter(chapters::Column::VersionId.eq(version.id))
+        .filter(blocks::Column::Hash.is_in(hashes))
+        .all(db)
+        .await?;
+
+    Ok(found
+        .into_iter()
+        .map(|block| (block.hash.clone(), block))
+        .collect())
+}
+
 /// How far one chapter is. Only the translatable blocks are counted.
 #[derive(Clone, Copy, Default)]
 pub struct ChapterCounts {

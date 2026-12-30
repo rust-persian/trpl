@@ -115,13 +115,14 @@
         return true;
     }
 
-    // صفحه‌ی پیش‌نویس‌ها کوچک است: کل محتوای آن جایگزین می‌شود (کارت تأییدشده حذف
-    // می‌شود و شمارنده عوض می‌شود).
-    function applyDrafts(doc) {
+    // صفحه‌ی پیش‌نویس‌ها: همین صفحه‌ی فهرست دوباره گرفته می‌شود (نشانی‌اش ?page=…
+    // دارد) و کل محتوا جایگزین می‌شود: کارت تأییدشده می‌رود، کارت بعدی جایش می‌آید.
+    async function applyDrafts() {
+        const { doc, url } = await request(location.href);
         const current = document.querySelector("main.container");
         const fresh = doc.querySelector("main.container");
 
-        if (!current || !fresh) return false;
+        if (url.pathname !== DRAFTS_PATH || !current || !fresh) return false;
 
         const y = window.scrollY;
 
@@ -133,10 +134,15 @@
         return true;
     }
 
-    function apply(doc, hash) {
-        if (location.pathname === DRAFTS_PATH) return applyDrafts(doc);
+    // `false` یعنی نشد؛ آن وقت کل صفحه تازه می‌شود.
+    async function apply(doc, hash) {
+        if (location.pathname !== DRAFTS_PATH) return applyChapter(doc, `b-${hash}`);
 
-        return applyChapter(doc, `b-${hash}`);
+        try {
+            return await applyDrafts();
+        } catch {
+            return false;
+        }
     }
 
     // ---------- پیام کوتاه پایین صفحه ----------
@@ -226,7 +232,7 @@
             const result = await post(form, data);
             ensureSamePage(result);
 
-            if (!apply(result.doc, hash)) location.reload();
+            if (!(await apply(result.doc, hash))) location.reload();
         } catch {
             card?.classList.remove("is-pending");
             toast(FAILED);
@@ -378,7 +384,7 @@
                 ensureSamePage(result);
                 closeEditor(true);
 
-                if (!apply(result.doc, current.hash)) location.reload();
+                if (!(await apply(result.doc, current.hash))) location.reload();
                 return;
             }
         } catch {
