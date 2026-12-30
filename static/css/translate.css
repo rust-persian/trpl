@@ -248,9 +248,57 @@ html:has(.translate-dialog[open]) {
     cursor: pointer;
 }
 
+/* ارتفاع پنجره ثابت است: از «در حال بارگذاری» تا نمایش فرم اندازه‌اش
+   نمی‌پرد. */
+.translate-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    height: min(44rem, calc(100vh - 2rem));
+    height: min(44rem, calc(100dvh - 2rem));
+    padding-bottom: 0;
+}
+
+.translate-dialog.is-loading {
+    align-items: center;
+    justify-content: center;
+}
+
+.translate-dialog > * {
+    flex-shrink: 0;
+}
+
+.translate-dialog > .translate-form {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+}
+
+.translate-dialog .translate-form .translate-grid {
+    flex: 1 0 auto;
+}
+
+/* نوار ذخیره و انصراف همیشه ته پنجره دیده می‌شود */
+.translate-dialog .translate-form:not(.project-form) .translate-bar {
+    position: sticky;
+    bottom: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+}
+
 @media (min-width: 64rem) {
+    .translate-dialog > .translate-form {
+        flex: 1 0 22rem;
+    }
+
     .translate-dialog .translate-form .translate-grid {
-        height: min(32rem, calc(100dvh - 12rem));
+        flex: 1 1 0;
+        grid-template-rows: minmax(0, 1fr);
+        height: auto;
+        min-height: 0;
+    }
+
+    .translate-dialog .translate-panel {
+        min-height: 0;
     }
 }
 
@@ -273,4 +321,8 @@ html:has(.translate-dialog[open]) {
     border: 1px solid var(--danger);
     border-radius: 0.75rem;
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+
+.action-toast.is-success {
+    border-color: var(--success);
 }

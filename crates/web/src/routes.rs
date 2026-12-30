@@ -148,6 +148,7 @@ pub fn router(state: AppState) -> Router {
             get(suggest::form_get).post(suggest::form_post),
         )
         .route("/account/suggestions", get(suggest::mine))
+        .route("/account/suggestions/pending", get(suggest::pending))
         .route("/account/suggestions/withdraw", post(suggest::withdraw))
         .route(
             "/account/project-suggestions/withdraw",

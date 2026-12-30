@@ -1,4 +1,5 @@
-// دکمه‌های ترجمه (تأیید بازبینی، حذف، افزودن و ویرایش) بدون بارگذاری دوباره‌ی صفحه.
+// دکمه‌های ترجمه (تأیید بازبینی، حذف، افزودن و ویرایش) و پیشنهاد مشارکت‌کننده،
+// بدون بارگذاری دوباره‌ی صفحه.
 //
 // سرور همان است که بود: هر فرم را با fetch می‌فرستیم، fetch خودش redirect را دنبال
 // می‌کند و HTML صفحه‌ی به‌روزشده را برمی‌گرداند. از آن HTML فقط همان بلوکی را که
@@ -13,7 +14,11 @@
     const DELETE_PATH = "/book/translate/delete";
     const DRAFT_REVIEW_PATH = "/admin/drafts/review";
     const DRAFTS_PATH = "/admin/drafts";
-    const FORM_PATHS = ["/book/translate/new", "/book/translate/edit"];
+    // فرم پیشنهاد مشارکت‌کننده، و صفحه‌ای که سرور بعد از ثبت آن می‌فرستد.
+    const SUGGEST_PATH = "/suggest/translation";
+    const SENT_PATH = "/account/suggestions";
+    const PENDING_PATH = "/account/suggestions/pending";
+    const FORM_PATHS = ["/book/translate/new", "/book/translate/edit", SUGGEST_PATH];
 
     const FAILED = "انجام نشد. اتصال را بررسی کنید؛ اگر ادامه داشت صفحه را تازه کنید و دوباره وارد شوید.";
 
@@ -60,6 +65,10 @@
         if (moved !== 0) window.scrollBy({ top: moved, behavior: "instant" });
 
         return next;
+    }
+
+    function headerHeight() {
+        return document.querySelector(".site-header")?.offsetHeight ?? 0;
     }
 
     // کارهایی که اسکریپت‌های دیگر فقط هنگام بارگذاری صفحه انجام می‌دهند.
@@ -117,7 +126,7 @@
 
     // صفحه‌ی پیش‌نویس‌ها: همین صفحه‌ی فهرست دوباره گرفته می‌شود (نشانی‌اش ?page=…
     // دارد) و کل محتوا جایگزین می‌شود: کارت تأییدشده می‌رود، کارت بعدی جایش می‌آید.
-    async function applyDrafts() {
+    async function applyDrafts(hash) {
         const { doc, url } = await request(location.href);
         const current = document.querySelector("main.container");
         const fresh = doc.querySelector("main.container");
@@ -125,11 +134,26 @@
         if (url.pathname !== DRAFTS_PATH || !current || !fresh) return false;
 
         const y = window.scrollY;
+        const cards = [...current.querySelectorAll(".draft")];
+        const index = cards.findIndex((card) => card.id === `d-${hash}`);
+        const oldTop = cards[index]?.getBoundingClientRect().top;
 
         current.replaceChildren(
             ...[...fresh.children].map((child) => document.importNode(child, true)),
         );
         window.scrollTo({ top: y, behavior: "instant" });
+
+        // کارت تأییدشده رفت و بالایش بیرون از دید بود: کارت بعدی از ابتدا
+        // زیر هدر نشان داده می‌شود، نه از وسط.
+        const next = current.querySelectorAll(".draft")[index];
+        const top = headerHeight() + 8;
+
+        if (next && oldTop < top && !document.getElementById(`d-${hash}`)) {
+            window.scrollBy({
+                top: next.getBoundingClientRect().top - top,
+                behavior: "instant",
+            });
+        }
 
         return true;
     }
@@ -139,7 +163,7 @@
         if (location.pathname !== DRAFTS_PATH) return applyChapter(doc, `b-${hash}`);
 
         try {
-            return await applyDrafts();
+            return await applyDrafts(hash);
         } catch {
             return false;
         }
@@ -149,19 +173,46 @@
 
     let toastTimer;
 
-    function toast(message) {
-        let box = document.querySelector(".action-toast");
+    // success: کادر سبز؛ link: یک لینک کنار پیام.
+    function toast(message, { success = false, link = null } = {}) {
+        document.querySelector(".action-toast")?.remove();
 
-        if (!box) {
-            box = document.createElement("div");
-            box.className = "action-toast";
-            box.setAttribute("role", "alert");
-            document.body.appendChild(box);
+        const box = document.createElement("div");
+        box.className = success ? "action-toast is-success" : "action-toast";
+        box.setAttribute("role", success ? "status" : "alert");
+        box.textContent = message;
+
+        if (link) {
+            const anchor = document.createElement("a");
+            anchor.href = link.href;
+            anchor.textContent = link.text;
+            box.append(" ", anchor);
         }
 
-        box.textContent = message;
+        document.body.appendChild(box);
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => box.remove(), 6000);
+    }
+
+    // ---------- پیشنهاد ثبت‌شده‌ی مشارکت‌کننده ----------
+
+    // متن کتاب تا تأیید مدیر عوض نمی‌شود؛ فقط نشان می‌دهیم که پیشنهاد در صف است.
+    function paintSuggested(hash) {
+        blocksWithId(document, `b-${hash}`).forEach((block) => {
+            block.classList.add("has-suggestion");
+
+            const badge = block.querySelector("a.badge");
+
+            if (badge) badge.textContent = "پیشنهاد شما در انتظار بازبینی است";
+        });
+    }
+
+    function markSuggested(hash) {
+        paintSuggested(hash);
+        toast("پیشنهاد شما ثبت شد و پس از بازبینی منتشر می‌شود.", {
+            success: true,
+            link: { href: SENT_PATH, text: "پیشنهادهای من" },
+        });
     }
 
     // ---------- تأیید بازبینی / بازگشت به پیش‌نویس ----------
@@ -303,6 +354,7 @@
         const main = doc.querySelector("main.container");
         const { dialog } = editor;
 
+        dialog.classList.remove("is-loading");
         dialog.replaceChildren(
             ...[...main.children].map((child) => document.importNode(child, true)),
         );
@@ -326,7 +378,7 @@
         const id = `${url.searchParams.get("back") === DRAFTS_PATH ? "d" : "b"}-${hash}`;
 
         const dialog = document.createElement("dialog");
-        dialog.className = "translate-dialog";
+        dialog.className = "translate-dialog is-loading";
         dialog.setAttribute("aria-label", "ترجمه‌ی بلوک");
         dialog.textContent = "در حال بارگذاری…";
         // کلید Escape
@@ -380,6 +432,13 @@
             if (FORM_PATHS.includes(result.url.pathname)) {
                 const error = result.doc.querySelector(".alert.error");
                 showError(current.dialog, error?.textContent ?? FAILED);
+            } else if (
+                result.url.pathname === SENT_PATH &&
+                result.url.searchParams.get("sent") === "1"
+            ) {
+                closeEditor(true);
+                markSuggested(current.hash);
+                return;
             } else {
                 ensureSamePage(result);
                 closeEditor(true);
@@ -395,6 +454,24 @@
         button.disabled = false;
         button.textContent = label;
     }
+
+    // بعد از تازه کردن صفحه هم نشان‌ها برمی‌گردند. فقط صفحه‌ای که لینک
+    // پیشنهاد دارد (یعنی مشارکت‌کننده) می‌پرسد.
+    async function loadSuggested() {
+        if (!document.querySelector(`.prose-content a[href^="${SUGGEST_PATH}"]`)) return;
+
+        try {
+            const response = await fetch(PENDING_PATH, { credentials: "same-origin" });
+
+            if (!response.ok) return;
+
+            (await response.json()).forEach(paintSuggested);
+        } catch {
+            // فقط نشان است؛ اگر نیامد، صفحه مثل قبل کار می‌کند.
+        }
+    }
+
+    loadSuggested();
 
     document.addEventListener("click", (event) => {
         // Ctrl+کلیک و مانند آن مثل قبل صفحه‌ی فرم را در تب جدید باز می‌کند.

@@ -198,6 +198,24 @@ h2.dash-heading {
     border-top: 1px solid var(--border);
 }
 
+/* دکمه‌های تصمیم: تا کارت روی صفحه است، پایین صفحه می‌چسبند */
+.draft-actions,
+.suggestion-card .review-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    padding-bottom: 0.75rem;
+    background: var(--surface);
+}
+
+/* صفحه‌ی باریک: جا برای دکمه‌های شناور بالا/پایین */
+@media (max-width: 58rem) {
+    .draft-actions,
+    .suggestion-card .review-actions {
+        padding-inline-end: 3.5rem;
+    }
+}
+
 /* جدول کاربران */
 .table-wrap {
     margin-top: 1.5rem;

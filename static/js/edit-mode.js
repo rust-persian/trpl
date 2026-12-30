@@ -16,6 +16,32 @@ function save(on) {
     }
 }
 
+// روشن و خاموش شدن حالت ویرایش، نوار دکمه‌ها را بین بلوک‌ها اضافه و کم می‌کند.
+// اولین بلوکی که دیده می‌شود سر جایش نگه داشته می‌شود تا متن نپرد.
+function keepReadingPlace(change) {
+    const root = document.documentElement;
+    const header = document.querySelector(".site-header")?.offsetHeight ?? 0;
+    const anchor = [...document.querySelectorAll(".prose-content > *")].find(
+        (block) => block.getBoundingClientRect().bottom > header,
+    );
+
+    if (!anchor || window.scrollY === 0) {
+        change();
+        return;
+    }
+
+    const before = anchor.getBoundingClientRect().top;
+
+    // مرورگر خودش هم‌زمان اسکرول را جابه‌جا نکند.
+    root.style.overflowAnchor = "none";
+    change();
+    window.scrollBy({
+        top: anchor.getBoundingClientRect().top - before,
+        behavior: "instant",
+    });
+    requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"));
+}
+
 // دکمه وقتی ساخته می‌شود که صفحه دکمه‌ی ترجمه داشته باشد. block-actions.js بعد از
 // ثبت اولین ترجمه‌ی صفحه دوباره این تابع را صدا می‌زند.
 function ensureEditToggle() {
@@ -39,7 +65,7 @@ function ensureEditToggle() {
     button.addEventListener("click", () => {
         const on = !document.body.classList.contains("edit-mode");
 
-        apply(on);
+        keepReadingPlace(() => apply(on));
         save(on);
     });
 

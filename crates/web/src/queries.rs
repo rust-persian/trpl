@@ -48,8 +48,9 @@ pub use removals::{
 };
 pub use suggestions::{
     SUGGESTION_APPROVED, SUGGESTION_PENDING, SUGGESTION_REJECTED, apply_translation, count_pending,
-    count_pending_of, edit_suggestion, lock_suggestion, pending_suggestion_of, pending_suggestions,
-    review_suggestion, save_suggestion, set_status_as_staff, suggestions_of, withdraw_suggestion,
+    count_pending_of, edit_suggestion, lock_suggestion, pending_hashes_of, pending_suggestion_of,
+    pending_suggestions, review_suggestion, save_suggestion, set_status_as_staff, suggestions_of,
+    withdraw_suggestion,
 };
 pub use translations::{
     insert_translation, set_translation_status, translation_by_hash, translations_for,

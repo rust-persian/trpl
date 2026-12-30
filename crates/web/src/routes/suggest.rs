@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use axum::{
-    Extension, Form,
+    Extension, Form, Json,
     extract::{Query, State},
     response::{IntoResponse, Redirect, Response},
 };
@@ -123,6 +123,17 @@ pub async fn form_post(
         }
         Err(e) => Err(AppError::Internal(e)),
     }
+}
+
+// ---------- my waiting suggestions, for the chapter page ----------
+
+/// The chapter page is cached once for all contributors, so it cannot say
+/// which blocks are yours. `block-actions.js` asks here after loading.
+pub async fn pending(
+    State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
+) -> Result<Json<Vec<String>>, AppError> {
+    Ok(Json(queries::pending_hashes_of(&state.db, me.id).await?))
 }
 
 // ---------- "my suggestions" ----------

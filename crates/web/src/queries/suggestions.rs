@@ -28,6 +28,20 @@ pub async fn pending_suggestion_of(
     Ok(row)
 }
 
+/// The hashes of the blocks that have a waiting suggestion of this author.
+pub async fn pending_hashes_of(db: &DatabaseConnection, author_id: i32) -> Result<Vec<String>> {
+    let hashes = suggestions::Entity::find()
+        .select_only()
+        .column(suggestions::Column::BlockHash)
+        .filter(suggestions::Column::AuthorId.eq(author_id))
+        .filter(suggestions::Column::Status.eq(SUGGESTION_PENDING))
+        .into_tuple()
+        .all(db)
+        .await?;
+
+    Ok(hashes)
+}
+
 pub async fn count_pending_of(db: &DatabaseConnection, author_id: i32) -> Result<u64> {
     let count = suggestions::Entity::find()
         .filter(suggestions::Column::AuthorId.eq(author_id))

@@ -323,7 +323,9 @@ fn admin_translated(block: &RenderedBlock, back: &str) -> Html {
     html! {
         div class=(class) id=[anchor_id(block)] dir="rtl" lang="fa" {
             @if block.translatable {
-                (block_actions(block, back))
+                div class="block-actions-rail" {
+                    (block_actions(block, back))
+                }
             }
             (Html::from_already_escaped(block.html.clone()))
         }
@@ -337,12 +339,16 @@ fn contributor_translated(block: &RenderedBlock) -> Html {
         div class={ "fa block-translated " (marker_classes(&block.html)) }
             id=[anchor_id(block)] dir="rtl" lang="fa" {
             @if let Some(href) = &block.edit_href {
-                div class="block-actions" {
-                    a class="btn-edit"
-                      href=(href)
-                      title="پیشنهاد ویرایش ترجمه"
-                      aria-label="پیشنهاد ویرایش ترجمه" {
-                        (Html::from_already_escaped(icons::EDIT.to_string()))
+                // The rail is as tall as the block, so the button can stick
+                // below the header while a long block is being read.
+                div class="block-actions-rail" {
+                    div class="block-actions" {
+                        a class="btn-edit"
+                          href=(href)
+                          title="پیشنهاد ویرایش ترجمه"
+                          aria-label="پیشنهاد ویرایش ترجمه" {
+                            (Html::from_already_escaped(icons::EDIT.to_string()))
+                        }
                     }
                 }
             }

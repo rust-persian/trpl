@@ -690,12 +690,23 @@
     position: relative;
 }
 
-/* کپسول دکمه‌ها: بالای گوشه‌ی بلوک، فقط با hover دیده می‌شود */
-.prose-content .block-actions {
+/* ریل دکمه‌ها: ستونی نامرئی به ارتفاع کل بلوک. چون absolute است، چیدمان متن
+   را تکان نمی‌دهد و کلیک‌ها هم از آن رد می‌شوند. */
+.prose-content .block-actions-rail {
     position: absolute;
     inset-inline-end: 0;
     top: -1.35rem;
+    bottom: 0;
     z-index: 2;
+    pointer-events: none;
+}
+
+/* کپسول دکمه‌ها: بالای گوشه‌ی بلوک، فقط با hover دیده می‌شود. در بلوک‌های
+   بلند، هنگام اسکرول زیر هدر می‌چسبد (sticky). */
+.prose-content .block-actions {
+    position: sticky;
+    top: 4.25rem; /* ارتفاع هدر + کمی فاصله */
+    pointer-events: auto;
     display: flex;
     align-items: center;
     gap: 0.15rem;
@@ -730,6 +741,24 @@
 .prose-content .block-translated.is-reviewed .block-actions::before {
     content: "بازبینی‌شده";
     color: var(--success);
+}
+
+/* مشارکت‌کننده: بلوکی که پیشنهادِ در انتظار دارد (block-actions.js).
+   همیشه دیده می‌شود و چون absolute است، متن را جابه‌جا نمی‌کند. */
+.prose-content .block-translated.has-suggestion::after {
+    content: "در انتظار بازبینی";
+    position: absolute;
+    top: -0.9rem;
+    inset-inline-start: 0;
+    padding: 0 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.7;
+    color: var(--warning);
+    background: var(--background);
+    border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+    border-radius: 9999px;
+    pointer-events: none;
 }
 
 .prose-content .block-actions .btn-edit,
@@ -848,15 +877,21 @@
    کپسول شناور روی متن می‌افتد، پس اینجا:
    - در حالت مطالعه کاملاً پنهان است،
    - در «حالت ویرایش» (کلاس edit-mode روی body) به‌صورت یک نوار
-     داخل جریان صفحه، بالای بلوک نمایش داده می‌شود.
+     داخل جریان صفحه، بالای بلوک نمایش داده می‌شود و هنگام اسکرول
+     زیر هدر می‌چسبد.
    برچسب وضعیت (پیش‌نویس / بازبینی‌شده) همان قاعده‌ی بالاست. */
 @media (hover: none), (max-width: 40rem) {
+    /* ریل کنار می‌رود تا کپسول داخل خود بلوک بچسبد */
+    .prose-content .block-actions-rail {
+        display: contents;
+    }
+
     .prose-content .block-actions {
         display: none;
     }
 
     body.edit-mode .prose-content .block-actions {
-        position: static;
+        z-index: 2;
         display: flex;
         width: fit-content;
         margin-inline-start: auto;
