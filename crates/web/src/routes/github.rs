@@ -87,16 +87,12 @@ pub async fn callback(
         queries::sign_in_github_user(&state.db, identity.id, &identity.login, github.owner_id)
             .await?;
 
-    if user.role == queries::ROLE_BLOCKED {
-        return Ok(refused(
-            StatusCode::FORBIDDEN,
-            "این حساب مسدود شده است.",
-            secure,
-        ));
-    }
-
+    // A blocked user gets a session too: it gives no access (every guard
+    // checks the role), but the login page can show why, with a logout button.
     let token = auth::create_session(&state.db, user.id).await?;
-    let target = if queries::is_staff(&user.role) {
+    let target = if user.role == queries::ROLE_BLOCKED {
+        auth::LOGIN_PATH
+    } else if queries::is_staff(&user.role) {
         "/admin"
     } else {
         "/"

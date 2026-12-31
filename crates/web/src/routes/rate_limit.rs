@@ -24,7 +24,7 @@ use axum::{
 };
 use moka::future::Cache;
 
-use crate::state::AppState;
+use crate::{auth::LOGIN_PATH, state::AppState};
 
 /// The counters start again after this time.
 const WINDOW: Duration = Duration::from_secs(60);
@@ -59,8 +59,7 @@ impl Group {
             None
         } else if path.starts_with("/avatars/") {
             Some(Self::Avatars)
-        } else if path.starts_with("/auth/") || path == "/admin/login" || path == "/admin/emergency"
-        {
+        } else if path.starts_with("/auth/") || path == LOGIN_PATH || path == "/admin/emergency" {
             Some(Self::Auth)
         } else {
             Some(Self::Pages)

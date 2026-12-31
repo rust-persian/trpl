@@ -1,12 +1,12 @@
 use anyhow::Result;
-use entity::{sessions, users};
+use entity::users;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait,
     PaginatorTrait, QueryFilter, QueryOrder, Set,
 };
 
 /// The roles. The owner is one person only (the database enforces it).
-/// A blocked user cannot log in.
+/// A blocked user has no access; after login they only see why, and can log out.
 pub const ROLE_OWNER: &str = "owner";
 pub const ROLE_ADMIN: &str = "admin";
 pub const ROLE_CONTRIBUTOR: &str = "contributor";
@@ -124,7 +124,7 @@ pub async fn sign_in_github_user(
     Ok(model.insert(db).await?)
 }
 
-/// The next three functions take any connection, so they can run inside
+/// The next two functions take any connection, so they can run inside
 /// a transaction together with `log_action`.
 pub async fn set_user_role<C: ConnectionTrait>(db: &C, id: i32, role: &str) -> Result<()> {
     let Some(user) = users::Entity::find_by_id(id).one(db).await? else {
@@ -134,16 +134,6 @@ pub async fn set_user_role<C: ConnectionTrait>(db: &C, id: i32, role: &str) -> R
     let mut active: users::ActiveModel = user.into();
     active.role = Set(role.to_string());
     active.update(db).await?;
-
-    Ok(())
-}
-
-/// Logs the user out everywhere (used when the user is blocked).
-pub async fn delete_sessions_of<C: ConnectionTrait>(db: &C, user_id: i32) -> Result<()> {
-    sessions::Entity::delete_many()
-        .filter(sessions::Column::UserId.eq(user_id))
-        .exec(db)
-        .await?;
 
     Ok(())
 }

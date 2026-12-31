@@ -1,6 +1,7 @@
 use maud::{Html, html};
 
 use super::{icons, layout::layout};
+use crate::auth::LOGIN_PATH;
 
 /// The normal login page: one big "Continue with GitHub" button.
 pub fn login(error: Option<&str>) -> Html {
@@ -65,7 +66,7 @@ pub fn emergency_login(error: Option<&str>) -> Html {
                     }
                 }
 
-                p class="login-back" { a href="/admin/login" { "→ ورود با GitHub" } }
+                p class="login-back" { a href=(LOGIN_PATH) { "→ ورود با GitHub" } }
             }
         },
     )

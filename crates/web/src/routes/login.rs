@@ -11,7 +11,7 @@ use crate::{
     error::AppError,
     queries,
     state::AppState,
-    views,
+    views::{self, Denial},
 };
 
 #[derive(Deserialize)]
@@ -22,8 +22,20 @@ pub struct LoginForm {
 
 /// The normal login page: only "Login with GitHub".
 pub async fn page(State(state): State<AppState>, headers: HeaderMap) -> Result<Response, AppError> {
-    if auth::current_admin(&state.db, &headers).await?.is_some() {
-        return Ok(Redirect::to("/admin").into_response());
+    // Already logged in: go to the same place as right after a login.
+    if let Some(user) = auth::current_user(&state.db, &headers).await? {
+        // A blocked user must log out first: show the page with that button.
+        if user.role == queries::ROLE_BLOCKED {
+            return Ok(auth::forbidden(Denial::Blocked));
+        }
+
+        let target = if queries::is_staff(&user.role) {
+            "/admin"
+        } else {
+            "/"
+        };
+
+        return Ok(Redirect::to(target).into_response());
     }
 
     Ok(views::login(None).into_response())
@@ -108,9 +120,16 @@ pub async fn logout(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
+    // Ask before the session is gone: a blocked user logs out to use another
+    // account, so send them straight to the login page.
+    let blocked = auth::current_user(&state.db, &headers)
+        .await?
+        .is_some_and(|user| user.role == queries::ROLE_BLOCKED);
+    let target = if blocked { auth::LOGIN_PATH } else { "/" };
+
     auth::destroy_session(&state.db, &headers).await?;
 
-    let mut response = Redirect::to("/").into_response();
+    let mut response = Redirect::to(target).into_response();
     response
         .headers_mut()
         .insert(header::SET_COOKIE, auth::clear_cookie(state.cookie_secure));

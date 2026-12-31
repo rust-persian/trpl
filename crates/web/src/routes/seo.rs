@@ -18,6 +18,7 @@ pub async fn robots() -> Response {
     let mut text = String::from(
         "User-agent: *\n\
          Disallow: /admin\n\
+         Disallow: /login\n\
          Disallow: /account\n\
          Disallow: /auth\n\
          Disallow: /suggest\n\

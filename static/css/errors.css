@@ -70,6 +70,14 @@
     border-radius: 9999px;
 }
 
+/* A <button> does not take the font of the page by itself. */
+button.error-button {
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
 .error-button:hover {
     border-color: var(--accent);
 }

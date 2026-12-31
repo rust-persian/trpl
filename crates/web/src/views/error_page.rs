@@ -5,6 +5,39 @@ use axum::http::StatusCode;
 use maud::{Html, html};
 
 use super::layout::{Viewer, layout_error};
+use crate::auth::LOGOUT_PATH;
+
+/// Why a logged-in user got 403. It only changes the text of the page.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Denial {
+    /// The page is for the owner and the admins.
+    StaffOnly,
+    /// The page is for the owner.
+    OwnerOnly,
+    /// The account was blocked by the owner.
+    Blocked,
+}
+
+impl Denial {
+    fn title(self) -> &'static str {
+        match self {
+            Self::StaffOnly | Self::OwnerOnly => "اجازه‌ی دسترسی ندارید",
+            Self::Blocked => "حساب شما مسدود شده است",
+        }
+    }
+
+    fn message(self) -> &'static str {
+        match self {
+            Self::StaffOnly => {
+                "این صفحه فقط برای مدیران سایت است. شما وارد حساب خود شده‌اید ، اما این حساب دسترسی مدیریت ندارد."
+            }
+            Self::OwnerOnly => "این صفحه فقط برای مالک سایت است.",
+            Self::Blocked => {
+                "با این حساب نمی‌توانید وارد بخش مشارکت شوید. برای ادامه ، خارج شوید و با حساب GitHub دیگری وارد شوید. خواندن کتاب و پروژه‌ها همچنان آزاد است."
+            }
+        }
+    }
+}
 
 /// Everything that differs from one error page to another.
 struct ErrorInfo {
@@ -142,11 +175,19 @@ fn icon(shapes: &'static str) -> Html {
 
 /// `can_retry` is true only for a GET request: reloading after a failed form
 /// would not send the form again. `account` decides what the top bar shows.
-pub fn error_page(status: StatusCode, can_retry: bool, account: Option<Viewer>) -> Html {
+/// `denial` is set when a guard of the routes refused a logged-in user.
+pub fn error_page(
+    status: StatusCode,
+    can_retry: bool,
+    account: Option<Viewer>,
+    denial: Option<Denial>,
+) -> Html {
     let info = info(status);
+    let title = denial.map_or(info.title, Denial::title);
+    let message = denial.map_or(info.message, Denial::message);
 
     layout_error(
-        info.title,
+        title,
         account,
         html! {
             section class={ "error-page " (info.tone) } {
@@ -155,10 +196,18 @@ pub fn error_page(status: StatusCode, can_retry: bool, account: Option<Viewer>) 
                     p class="error-motto" { "گشتم ، نبود ؛ نگرد ، نیست!" }
                 }
                 p class="error-code" { (info.code) }
-                h1 { (info.title) }
-                p class="error-message" { (info.message) }
+                h1 { (title) }
+                p class="error-message" { (message) }
                 div class="error-actions" {
-                    @if info.retry && can_retry {
+                    @if denial == Some(Denial::Blocked) {
+                        // Logout changes data, so it is a form (POST), not a link.
+                        form method="post" action=(LOGOUT_PATH) {
+                            button type="submit" class="error-button primary" {
+                                "خروج و ورود با حساب دیگر"
+                            }
+                        }
+                        a class="error-button" href="/" { "فهرست کتاب" }
+                    } @else if info.retry && can_retry {
                         // An empty address means "this same page".
                         a class="error-button primary" href="" { "تلاش دوباره" }
                         a class="error-button" href="/" { "فهرست کتاب" }

@@ -6,6 +6,7 @@ use super::{
     icons,
     seo::Seo,
 };
+use crate::auth::{LOGIN_PATH, LOGOUT_PATH};
 
 /// Who is looking at the page. It decides the top bar, the scripts and the
 /// edit controls, and also which cached copy of a page is served.
@@ -281,7 +282,7 @@ fn header(account: Option<Viewer>) -> Html {
                         }
                     }
                     Some(Viewer::Guest) => {
-                        a href="/admin/login" class="nav-item login-link" title="ورود" {
+                        a href=(LOGIN_PATH) class="nav-item login-link" title="ورود" {
                             (icon(icons::LOG_IN))
                             span class="nav-label" { "ورود" }
                         }
@@ -307,7 +308,7 @@ fn theme_button() -> Html {
 
 fn logout_button() -> Html {
     html! {
-        form method="post" action="/admin/logout" class="inline-form" {
+        form method="post" action=(LOGOUT_PATH) class="inline-form" {
             button type="submit" class="nav-item logout-button" title="خروج" {
                 (icon(icons::LOG_OUT))
                 span class="nav-label" { "خروج" }

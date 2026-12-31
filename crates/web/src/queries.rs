@@ -57,7 +57,7 @@ pub use translations::{
     update_translation,
 };
 pub use users::{
-    ROLE_ADMIN, ROLE_BLOCKED, ROLE_CONTRIBUTOR, ROLE_OWNER, count_users, create_user,
-    delete_sessions_of, delete_user, display_name, is_staff, list_users, set_user_role,
-    sign_in_github_user, user_by_email, user_by_id,
+    ROLE_ADMIN, ROLE_BLOCKED, ROLE_CONTRIBUTOR, ROLE_OWNER, count_users, create_user, delete_user,
+    display_name, is_staff, list_users, set_user_role, sign_in_github_user, user_by_email,
+    user_by_id,
 };

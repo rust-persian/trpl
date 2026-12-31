@@ -15,7 +15,7 @@ use axum::{
 use super::reader::viewer_of;
 use crate::{
     state::AppState,
-    views::{self, Viewer},
+    views::{self, Denial, Viewer},
 };
 
 pub async fn render(State(state): State<AppState>, request: Request, next: Next) -> Response {
@@ -46,8 +46,15 @@ pub async fn render(State(state): State<AppState>, request: Request, next: Next)
         .headers
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
 
-    let account = account_of(&state, status, &cookies).await;
-    let page = views::error_page(status, can_retry, account).into_string();
+    let denial = parts.extensions.get::<Denial>().copied();
+    // A blocked user gets neither "login" nor a member menu in the top bar:
+    // the page has its own logout button.
+    let account = if denial == Some(Denial::Blocked) {
+        None
+    } else {
+        account_of(&state, status, &cookies).await
+    };
+    let page = views::error_page(status, can_retry, account, denial).into_string();
 
     Response::from_parts(parts, Body::from(page))
 }

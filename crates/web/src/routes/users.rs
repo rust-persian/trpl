@@ -138,16 +138,13 @@ pub async fn change_role(
         role
     );
 
-    // The change, the log line and (for a block) the end of all sessions
-    // are one unit: if anything fails, nothing is saved.
+    // The change and the log line are one unit: if anything fails, nothing is saved.
     let txn = state.db.begin().await?;
 
     queries::set_user_role(&txn, target.id, role).await?;
 
-    if role == queries::ROLE_BLOCKED {
-        queries::delete_sessions_of(&txn, target.id).await?;
-    }
-
+    // A blocked user keeps the session on purpose: it gives no access, and
+    // it is how the site can tell them that the account is blocked.
     queries::log_action(
         &txn,
         Some(me.id),

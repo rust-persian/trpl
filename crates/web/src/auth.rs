@@ -14,12 +14,16 @@ mod throttle;
 pub use github::{
     authorize_url, clear_state_cookie, fetch_identity, new_state, state_cookie, state_from_cookie,
 };
-pub use middleware::{CurrentUser, require_admin, require_member, require_owner};
+pub use middleware::{CurrentUser, forbidden, require_admin, require_member, require_owner};
 pub use password::{dummy_hash, hash_password, verify_password, warm_up};
 pub use session::{
-    clear_cookie, create_session, current_admin, current_member, destroy_session, session_cookie,
+    clear_cookie, create_session, current_member, current_user, destroy_session, session_cookie,
 };
 pub use throttle::LoginLimiter;
+
+/// Not under `/admin`: contributors log in here too.
+pub const LOGIN_PATH: &str = "/login";
+pub const LOGOUT_PATH: &str = "/logout";
 
 pub const MIN_PASSWORD_LEN: usize = 12;
 

@@ -63,9 +63,10 @@ const CSP: &str = "default-src 'self'; img-src 'self' data:; \
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub fn router(state: AppState) -> Router {
-    // Everything here needs a logged-in admin.
+    // Everything here needs a logged-in admin. A visitor is sent to the login
+    // page; a logged-in contributor gets the 403 page.
     // The last `route_layer` is the outermost one: `no_store` covers even
-    // the redirect that `require_admin` sends to visitors.
+    // what `require_admin` answers to everyone else.
     let admin = Router::new()
         .route("/admin", get(admin::dashboard))
         .route("/admin/drafts", get(drafts::list))
@@ -126,8 +127,8 @@ pub fn router(state: AppState) -> Router {
         ))
         .route_layer(no_store());
 
-    // Users and roles: the owner only. An admin who opens these pages is
-    // sent back to the panel. The forms are tiny, so the body limit is small.
+    // Users and roles: the owner only. An admin who opens these pages gets
+    // the 403 page. The forms are tiny, so the body limit is small.
     let owner = Router::new()
         .route("/admin/users", get(users::list))
         .route("/admin/users/role", post(users::change_role))
@@ -183,12 +184,12 @@ pub fn router(state: AppState) -> Router {
     // Login and logout are public. Small body limit: the password is hashed
     // with Argon2, so huge bodies must not reach it.
     let login = Router::new()
-        .route("/admin/login", get(login::page))
+        .route(auth::LOGIN_PATH, get(login::page))
         .route(
             "/admin/emergency",
             get(login::emergency_page).post(login::submit),
         )
-        .route("/admin/logout", post(login::logout))
+        .route(auth::LOGOUT_PATH, post(login::logout))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
         .route_layer(no_store());

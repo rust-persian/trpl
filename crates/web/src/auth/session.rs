@@ -89,9 +89,10 @@ pub fn clear_cookie(secure: bool) -> HeaderValue {
     HeaderValue::from_str(&cookie).expect("cookie is plain ASCII")
 }
 
-/// The logged-in user of this request, if any.
-/// Without a cookie there is no database query at all.
-async fn current_user(
+/// The logged-in user of this request, if any, **even a blocked one**.
+/// To give access, use `current_member`; this one is for telling a blocked
+/// user what happened. Without a cookie there is no database query at all.
+pub async fn current_user(
     db: &DatabaseConnection,
     headers: &HeaderMap,
 ) -> Result<Option<users::Model>, AppError> {
@@ -113,16 +114,6 @@ async fn current_user(
     }
 
     Ok(users::Entity::find_by_id(session.user_id).one(db).await?)
-}
-
-/// Like `current_user`, but only returns staff (the owner or an admin).
-pub async fn current_admin(
-    db: &DatabaseConnection,
-    headers: &HeaderMap,
-) -> Result<Option<users::Model>, AppError> {
-    Ok(current_user(db, headers)
-        .await?
-        .filter(|user| queries::is_staff(&user.role)))
 }
 
 /// Any logged-in user who is not blocked: owner, admin or contributor.

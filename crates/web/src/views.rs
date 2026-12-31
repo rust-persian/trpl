@@ -34,7 +34,7 @@ pub use admin::{
 };
 pub use assets::{is_current_asset, is_current_stylesheet, stylesheet_body};
 pub use contributors::Contributor;
-pub use error_page::error_page;
+pub use error_page::{Denial, error_page};
 pub use layout::Viewer;
 pub use login_page::{emergency_login, login};
 pub use markers::{has_label, marker_classes};

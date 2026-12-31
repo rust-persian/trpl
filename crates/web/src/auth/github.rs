@@ -29,7 +29,9 @@ pub fn new_state() -> String {
 
 pub fn authorize_url(github: &GithubConfig, state: &str) -> String {
     format!(
-        "https://github.com/login/oauth/authorize?client_id={}&redirect_uri={}&state={}",
+        // `select_account`: GitHub asks which account, instead of silently
+        // using the one that is already signed in.
+        "https://github.com/login/oauth/authorize?client_id={}&redirect_uri={}&state={}&prompt=select_account",
         urlencoding::encode(&github.client_id),
         urlencoding::encode(&github.redirect_uri),
         urlencoding::encode(state),
