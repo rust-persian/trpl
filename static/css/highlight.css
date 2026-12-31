@@ -12,10 +12,12 @@
     /* کامنت مستندات: قبلاً #5f826b (حدود ۳.۹) بود */
     --hl-doc: #6f9a7d;
     --hl-function: #56a8f5;
-    --hl-call: #57aaf7;
+    --hl-call: #56a8f5;
     --hl-type: #86985d;
     --hl-trait: #16baac;
     --hl-constant: #c77dbb;
+    /* variantهای enum مثل `Ok` و `Less` */
+    --hl-variant: #6da1ab;
     --hl-macro: #4eade5;
     --hl-attribute: #b3ae60;
     --hl-lifetime: #32b8af;
@@ -59,7 +61,11 @@
 .hl-fc { color: var(--hl-call); }
 .hl-t { color: var(--hl-type); }
 .hl-tp { color: var(--hl-trait); }
-.hl-ev { color: var(--hl-constant); }
+.hl-ev { color: var(--hl-variant); }
+/* نام enum مثل `Ordering` */
+.hl-en { color: var(--hl-type); }
+/* متدی که از یک trait می‌آید، مثل `cmp` */
+.hl-tm { color: var(--hl-call); }
 .hl-const { color: var(--hl-constant); }
 .hl-m { color: var(--hl-macro); }
 .hl-a { color: var(--hl-attribute); }
@@ -71,6 +77,8 @@
 
 .hl-dc,
 .hl-ev,
+.hl-en,
+.hl-tm,
 .hl-lt {
     font-style: italic;
 }

@@ -1,9 +1,12 @@
 //! The Rust highlighter works in two steps:
 //! 1. `lexer` cuts the code into tokens,
 //! 2. `classify` gives every token a CSS class.
+//!
+//! `mutables` helps step 2: it finds which names are `mut` at each place.
 
 mod classify;
 mod lexer;
+mod mutables;
 
 use super::common::{emit, render_string};
 
@@ -58,4 +61,57 @@ pub(super) fn highlight(code: &str) -> String {
     }
 
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How many times `word` got exactly the class `class`.
+    fn count(html: &str, class: &str, word: &str) -> usize {
+        html.matches(&format!("<span class=\"{class}\">{word}</span>"))
+            .count()
+    }
+
+    #[test]
+    fn underline_stops_when_the_name_is_shadowed() {
+        let html = highlight(
+            "loop {
+                let mut guess = String::new();
+                read(&mut guess);
+                let guess: u32 = match guess.trim().parse() {
+                    Ok(num) => num,
+                };
+                guess.cmp(&secret);
+            }",
+        );
+
+        // `let mut guess`, `&mut guess` and `guess.trim()`, nothing after.
+        assert_eq!(count(&html, "hl-mu", "guess"), 3);
+    }
+
+    #[test]
+    fn underline_stays_inside_its_block() {
+        let html = highlight("fn a(mut x: u8) { x += 1; } fn b(x: u8) { x; }");
+
+        assert_eq!(count(&html, "hl-mu", "x"), 2);
+    }
+
+    #[test]
+    fn if_let_binding_lives_only_in_its_block() {
+        let html = highlight("if let Some(mut v) = opt { v += 1; } v;");
+
+        assert_eq!(count(&html, "hl-mu", "v"), 2);
+    }
+
+    #[test]
+    fn enums_variants_and_trait_methods() {
+        let html = highlight("match a.cmp(&b) { Ordering::Less => Ok(a.trim()) }");
+
+        assert_eq!(count(&html, "hl-en", "Ordering"), 1);
+        assert_eq!(count(&html, "hl-ev", "Less"), 1);
+        assert_eq!(count(&html, "hl-ev", "Ok"), 1);
+        assert_eq!(count(&html, "hl-tm", "cmp"), 1);
+        assert_eq!(count(&html, "hl-fc", "trim"), 1);
+    }
 }

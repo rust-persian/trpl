@@ -84,7 +84,8 @@ pub(super) fn quoted_end(chars: &[char], start: usize) -> usize {
 }
 
 /// Emits a string literal. Escapes (`\n`) get their own color and, when
-/// `placeholders` is true, so do format placeholders (`{}`, `{name}`, `{:?}`).
+/// `placeholders` is true, format placeholders are colored too, see
+/// `render_placeholder`.
 pub(super) fn render_string(out: &mut String, text: &str, placeholders: bool) {
     let chars: Vec<char> = text.chars().collect();
     let mut plain = String::new();
@@ -109,7 +110,15 @@ pub(super) fn render_string(out: &mut String, text: &str, placeholders: bool) {
         if let Some(end) = special {
             emit(out, "hl-s", &plain);
             plain.clear();
-            emit(out, "hl-se", &slice(&chars, i, end));
+
+            let token = slice(&chars, i, end);
+
+            if c == '{' {
+                render_placeholder(out, &token);
+            } else {
+                emit(out, "hl-se", &token);
+            }
+
             i = end;
         } else {
             plain.push(c);
@@ -118,6 +127,25 @@ pub(super) fn render_string(out: &mut String, text: &str, placeholders: bool) {
     }
 
     emit(out, "hl-s", &plain);
+}
+
+/// Colors a placeholder like RustRover does: the braces and the format spec
+/// (`:?`, `:>5`) get the escape color, but the name inside (`guess` in
+/// `{guess}`) keeps the normal text color of the code block.
+fn render_placeholder(out: &mut String, placeholder: &str) {
+    // `{` and `}` are one byte each, so this cut is always valid.
+    let inner = &placeholder[1..placeholder.len() - 1];
+    let (name, spec) = inner.split_at(inner.find(':').unwrap_or(inner.len()));
+
+    // `{}` and `{:?}` have no name: one span is enough.
+    if name.is_empty() {
+        emit(out, "hl-se", placeholder);
+        return;
+    }
+
+    emit(out, "hl-se", "{");
+    emit(out, "", name);
+    emit(out, "hl-se", &format!("{spec}}}"));
 }
 
 /// End of an escape such as `\n`, `\x41` or `\u{1F600}` that starts at `i`.
@@ -141,5 +169,61 @@ fn placeholder_end(chars: &[char], i: usize) -> Option<usize> {
         Some(close + 1)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rendered(literal: &str) -> String {
+        let mut out = String::new();
+        render_string(&mut out, literal, true);
+
+        out
+    }
+
+    #[test]
+    fn placeholder_name_keeps_the_normal_color() {
+        assert_eq!(
+            rendered(r#""You guessed: {guess}""#),
+            concat!(
+                r#"<span class="hl-s">&quot;You guessed: </span>"#,
+                r#"<span class="hl-se">{</span>"#,
+                "guess",
+                r#"<span class="hl-se">}</span>"#,
+                r#"<span class="hl-s">&quot;</span>"#,
+            )
+        );
+    }
+
+    #[test]
+    fn format_spec_has_the_brace_color() {
+        assert_eq!(
+            rendered(r#""{total:>5}""#),
+            concat!(
+                r#"<span class="hl-s">&quot;</span>"#,
+                r#"<span class="hl-se">{</span>"#,
+                "total",
+                r#"<span class="hl-se">:&gt;5}</span>"#,
+                r#"<span class="hl-s">&quot;</span>"#,
+            )
+        );
+    }
+
+    #[test]
+    fn placeholder_without_name_is_one_span() {
+        let html = rendered(r#""{} {:?}""#);
+
+        assert!(html.contains(r#"<span class="hl-se">{}</span>"#));
+        assert!(html.contains(r#"<span class="hl-se">{:?}</span>"#));
+    }
+
+    #[test]
+    fn doubled_braces_are_plain_text() {
+        assert_eq!(
+            rendered(r#""{{x}}""#),
+            r#"<span class="hl-s">&quot;{{x}}&quot;</span>"#
+        );
     }
 }

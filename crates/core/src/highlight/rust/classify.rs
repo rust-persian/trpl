@@ -1,6 +1,6 @@
 //! Step 2: give every token a CSS class.
 
-use super::{Kind, Token};
+use super::{Kind, Token, mutables};
 use std::collections::HashSet;
 
 const KEYWORDS: &[&str] = &[
@@ -64,9 +64,39 @@ const TRAITS: &[&str] = &[
 
 const VARIANTS: &[&str] = &["Some", "None", "Ok", "Err"];
 
+/// Enums of the standard library that the book uses.
+const ENUMS: &[&str] = &[
+    "Option",
+    "Result",
+    "Ordering",
+    "Cow",
+    "Poll",
+    "IpAddr",
+    "SocketAddr",
+];
+
+/// Methods that come from a trait. We have no type information, so this
+/// list holds only names that are (almost) always trait methods.
+const TRAIT_METHODS: &[&str] = &[
+    "clone",
+    "cmp",
+    "collect",
+    "flush",
+    "fmt",
+    "into",
+    "into_iter",
+    "next",
+    "partial_cmp",
+    "to_owned",
+    "to_string",
+    "try_into",
+    "write_all",
+];
+
 /// Returns one class per token (an empty string means "no colour").
 pub(super) fn classify(tokens: &[Token]) -> Vec<&'static str> {
-    let mutable = mutable_names(tokens);
+    let mutable = mutables::mutable_uses(tokens);
+    let enums = declared_enums(tokens);
     let mut stack: Vec<char> = Vec::new();
     let mut classes = Vec::with_capacity(tokens.len());
 
@@ -82,7 +112,7 @@ pub(super) fn classify(tokens: &[Token]) -> Vec<&'static str> {
             Kind::Ident => {
                 let in_braces = stack.last() == Some(&'{');
 
-                ident_class(tokens, i, in_braces, &mutable)
+                ident_class(tokens, i, in_braces, &mutable, &enums)
             }
             Kind::Punct => {
                 // Remember which `(`, `[` or `{` we are inside.
@@ -110,7 +140,8 @@ fn ident_class(
     tokens: &[Token],
     i: usize,
     in_braces: bool,
-    mutable: &HashSet<&str>,
+    mutable: &HashSet<usize>,
+    enums: &HashSet<&str>,
 ) -> &'static str {
     let word = tokens[i].text.as_str();
 
@@ -121,26 +152,29 @@ fn ident_class(
     match prev_word(tokens, i) {
         Some("fn") => return "hl-f",
         Some("trait") => return "hl-tp",
-        Some("struct" | "enum" | "union" | "type") => return "hl-t",
+        Some("enum") => return "hl-en",
+        Some("struct" | "union" | "type") => return "hl-t",
         _ => {}
     }
 
     if word.starts_with(char::is_uppercase) {
-        return capitalized_class(tokens, i, word);
+        return capitalized_class(tokens, i, word, enums);
     }
 
     // `name(` or `name::<T>(` is a call.
     let is_call = is_punct_at(tokens, i + 1, '(')
         || (is_path_sep(tokens, i + 1) && is_punct_at(tokens, i + 3, '<'));
 
-    if is_call {
+    if is_call && after_dot(tokens, i) && TRAIT_METHODS.contains(&word) {
+        "hl-tm"
+    } else if is_call {
         "hl-fc"
     } else if is_path_sep(tokens, i + 1) {
         // `std::` or `io::` is a crate or module name.
         "hl-cr"
     } else if after_dot(tokens, i) || is_field_label(tokens, i, in_braces) {
         "hl-p"
-    } else if mutable.contains(word) {
+    } else if mutable.contains(&i) {
         "hl-mu"
     } else {
         ""
@@ -148,7 +182,12 @@ fn ident_class(
 }
 
 /// Words that start with a capital: types, traits, variants, constants.
-fn capitalized_class(tokens: &[Token], i: usize, word: &str) -> &'static str {
+fn capitalized_class(
+    tokens: &[Token],
+    i: usize,
+    word: &str,
+    enums: &HashSet<&str>,
+) -> &'static str {
     let is_constant = word.len() > 1
         && word
             .chars()
@@ -166,7 +205,33 @@ fn capitalized_class(tokens: &[Token], i: usize, word: &str) -> &'static str {
         return "hl-tp";
     }
 
+    if ENUMS.contains(&word) || enums.contains(word) || owns_variant(tokens, i) {
+        return "hl-en";
+    }
+
     "hl-t"
+}
+
+/// Names declared with `enum` in this code block.
+fn declared_enums(tokens: &[Token]) -> HashSet<&str> {
+    tokens
+        .iter()
+        .enumerate()
+        .filter(|(i, token)| token.kind == Kind::Ident && prev_word(tokens, *i) == Some("enum"))
+        .map(|(_, token)| token.text.as_str())
+        .collect()
+}
+
+/// `Message::Quit`: a type followed by a variant is an enum.
+/// `Self::Item` and `u32::MAX` do not count.
+fn owns_variant(tokens: &[Token], i: usize) -> bool {
+    if tokens[i].text == "Self" || !is_path_sep(tokens, i + 1) {
+        return false;
+    }
+
+    tokens.get(i + 3).is_some_and(|next| {
+        next.text.starts_with(char::is_uppercase) && next.text.chars().any(char::is_lowercase)
+    })
 }
 
 /// `Message::Quit`: a capital word after `Type::` is an enum variant.
@@ -218,50 +283,19 @@ fn is_field_label(tokens: &[Token], i: usize, in_braces: bool) -> bool {
         && !is_punct_at(tokens, i + 2, ':')
 }
 
-/// Names declared as `mut` (`let mut x`, `|mut acc|`). `&mut x` does not
-/// count: it only borrows. RustRover underlines these names.
-fn mutable_names(tokens: &[Token]) -> HashSet<&str> {
-    let mut names = HashSet::new();
-
-    for (i, token) in tokens.iter().enumerate() {
-        if !token.is_word("mut") {
-            continue;
-        }
-
-        let Some(next) = next_sig(tokens, i) else {
-            continue;
-        };
-
-        let name = &tokens[next];
-        let is_binding = name.kind == Kind::Ident
-            && name
-                .text
-                .starts_with(|c: char| c.is_lowercase() || c == '_');
-        let is_borrow = prev_sig(tokens, i).is_some_and(|p| {
-            tokens[p].is('&') || tokens[p].is('*') || tokens[p].kind == Kind::Lifetime
-        });
-
-        if is_binding && !is_borrow {
-            names.insert(name.text.as_str());
-        }
-    }
-
-    names
-}
-
 // ----- helpers to look at neighbour tokens -----
 
 /// Index of the closest earlier token that is not whitespace or a comment.
-fn prev_sig(tokens: &[Token], i: usize) -> Option<usize> {
+pub(super) fn prev_sig(tokens: &[Token], i: usize) -> Option<usize> {
     (0..i).rev().find(|&j| !tokens[j].is_trivia())
 }
 
-fn next_sig(tokens: &[Token], i: usize) -> Option<usize> {
+pub(super) fn next_sig(tokens: &[Token], i: usize) -> Option<usize> {
     (i + 1..tokens.len()).find(|&j| !tokens[j].is_trivia())
 }
 
 /// The previous significant token, if it is a word.
-fn prev_word(tokens: &[Token], i: usize) -> Option<&str> {
+pub(super) fn prev_word(tokens: &[Token], i: usize) -> Option<&str> {
     let token = &tokens[prev_sig(tokens, i)?];
 
     (token.kind == Kind::Ident).then_some(token.text.as_str())
