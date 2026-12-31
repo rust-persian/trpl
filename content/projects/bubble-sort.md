@@ -706,38 +706,102 @@ pub fn bubble_sort<T: Ord>(items: &mut [T]) -> SortStats {
 }
 ```
 
-دوباره تست‌ها را اجرا کن:
+دوباره تست‌ها را اجرا کنید:
 
 ```sh
 cargo test bubble::tests
 ```
 
 ```console
-$ cargo test bubble::tests
+cargo test bubble::tests
+   Compiling bubble-sort v0.1.0 (/home/ashereshteh/projects/trpl-projects/projects/000001-bubble-sort)
+warning: unused variable: `items`
+  --> projects/000001-bubble-sort/src/bubble.rs:17:29
+   |
+17 | pub fn bubble_sort_by<T, F>(items: &mut [T], compare: F) -> SortStats
+   |                             ^^^^^ help: if this is intentional, prefix it with an underscore: `_items`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `compare`
+  --> projects/000001-bubble-sort/src/bubble.rs:17:46
+   |
+17 | pub fn bubble_sort_by<T, F>(items: &mut [T], compare: F) -> SortStats
+   |                                              ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_compare`
+
+warning: unused variable: `items`
+  --> projects/000001-bubble-sort/src/bubble.rs:24:36
+   |
+24 | pub fn bubble_sort_by_key<T, K, F>(items: &mut [T], key: F) -> SortStats
+   |                                    ^^^^^ help: if this is intentional, prefix it with an underscore: `_items`
+
+warning: unused variable: `key`
+  --> projects/000001-bubble-sort/src/bubble.rs:24:53
+   |
+24 | pub fn bubble_sort_by_key<T, K, F>(items: &mut [T], key: F) -> SortStats
+   |                                                     ^^^ help: if this is intentional, prefix it with an underscore: `_key`
+
+warning: `bubble-sort` (lib) generated 4 warnings (run `cargo fix --lib -p bubble-sort` to apply 4 suggestions)
+warning: unused variable: `items`
+  --> projects/000001-bubble-sort/src/input.rs:22:22
+   |
+22 | pub fn parse_args<I>(items: I) -> Result<Config, InputError>
+   |                      ^^^^^ help: if this is intentional, prefix it with an underscore: `_items`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `InputError` is never used
+ --> projects/000001-bubble-sort/src/input.rs:5:10
+  |
+5 | pub enum InputError {
+  |          ^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Config` is never constructed
+  --> projects/000001-bubble-sort/src/input.rs:14:12
+   |
+14 | pub struct Config {
+   |            ^^^^^^
+
+warning: function `parse_args` is never used
+  --> projects/000001-bubble-sort/src/input.rs:22:8
+   |
+22 | pub fn parse_args<I>(items: I) -> Result<Config, InputError>
+   |        ^^^^^^^^^^
+
+warning: `bubble-sort` (bin "bubble-sort" test) generated 4 warnings (run `cargo fix --bin "bubble-sort" -p bubble-sort --tests` to apply 1 suggestion)
+warning: `bubble-sort` (lib test) generated 4 warnings (4 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.71s
+     Running unittests src/lib.rs (target/debug/build/bubble-sort/69a2941f56886282/out/bubble_sort-69a2941f56886282)
+
 running 7 tests
-test bubble::tests::empty_slice_stays_empty ... FAILED
-test bubble::tests::single_element_stays_the_same ... ok
-test bubble::tests::sorts_mixed_values ... ok
-test bubble::tests::handles_duplicates ... ok
-test bubble::tests::keeps_sorted_input_unchanged ... ok
-test bubble::tests::sorts_reversed_input ... ok
-test bubble::tests::sorts_strings_too ... ok
+test bubble::tests::bubble_sort_empty_slice_stays_empty ... FAILED
+test bubble::tests::bubble_sort_handles_duplicates ... ok
+test bubble::tests::bubble_sort_keeps_sorted_input_unchanged ... ok
+test bubble::tests::bubble_sort_single_element_stays_the_same ... ok
+test bubble::tests::bubble_sort_sorts_reversed_input ... ok
+test bubble::tests::bubble_sort_sorts_mixed_values ... ok
+test bubble::tests::bubble_sort_sorts_strings_too ... ok
 
 failures:
 
----- bubble::tests::empty_slice_stays_empty stdout ----
-thread 'bubble::tests::empty_slice_stays_empty' panicked at src/bubble.rs:LINE:COL:
+---- bubble::tests::bubble_sort_empty_slice_stays_empty stdout ----
+
+thread 'bubble::tests::bubble_sort_empty_slice_stays_empty' (222604) panicked at projects/000001-bubble-sort/src/bubble.rs:6:20:
 attempt to subtract with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
 
 failures:
-    bubble::tests::empty_slice_stays_empty
+    bubble::tests::bubble_sort_empty_slice_stays_empty
 
 test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 error: test failed, to rerun pass `--lib`
 ```
 
-شش تست سبز شدند و تست حالت خالی قرمز ماند. علت این است که برای `n = 0` عبارت `n - 1` در `0..n - 1` به `usize` منفی می‌رسد، و در حالت debug این سرریز panic می‌کند. اگر همین کد را در حالت release اجرا می‌کردیم، سرریز بی‌صدا رخ می‌داد و برنامه به خطای دیگری می‌رسید یا رفتار اشتباه نشان می‌داد.
+شش تست سبز شدند و تست حالت خالی قرمز ماند. علت این است که برای `n = 0` ، عبارت `n - 1` در `0..n - 1` نوع `usize` منفی می شود ؛ در حالت debug این سرریز panic می‌کند. اگر همین کد را در حالت release اجرا می‌کردیم، سرریز بی‌صدا رخ می‌داد و برنامه به خطای دیگری می‌رسید یا رفتار اشتباه نشان می‌داد.
 
 > **هشدار:** اگر تست حالت خالی را نداشتیم، این باگ تا زمانی که کسی یک slice خالی را به تابع بدهد پنهان می‌ماند. این یکی از دلایلی است که حالت‌های مرزی را در خود تست‌ها نگه می‌داریم.
 
