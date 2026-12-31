@@ -13,5 +13,10 @@
 
 برای نشان دادن این موضوع ، با استفاده از `cargo new variables` پروژه‌ی جدیدی به نام *variables* درون دایرکتوری *projects* خود بسازید.
 
+<!-- block b43409a3943d466f04393f86de48717124ee970b1014c7a96e05be2bd24d3c8a -->
+سپس درون دایرکتوری جدید *variables* ، فایل *src/main.rs* را باز کنید و کد آن را با کدهای زیر جایگزین کنید. 
+
+البته این کد درحال حاضر کامپایل نمی‌شود:
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
