@@ -485,59 +485,59 @@ mod tests {
     use super::*;
 
     #[test]
-    fn empty_slice_stays_empty() {
+    fn bubble_sort_empty_slice_stays_empty() {
         let mut items: Vec<i32> = Vec::new();
         bubble_sort(&mut items);
         assert!(items.is_empty());
     }
 
     #[test]
-    fn single_element_stays_the_same() {
+    fn bubble_sort_single_element_stays_the_same() {
         let mut items = vec![7];
         bubble_sort(&mut items);
         assert_eq!(items, [7]);
     }
 
     #[test]
-    fn sorts_mixed_values() {
+    fn bubble_sort_sorts_mixed_values() {
         let mut items = vec![5, 3, 8, 1, 3];
         bubble_sort(&mut items);
         assert_eq!(items, [1, 3, 3, 5, 8]);
     }
 
     #[test]
-    fn handles_duplicates() {
+    fn bubble_sort_handles_duplicates() {
         let mut items = vec![2, 1, 2, 1];
         bubble_sort(&mut items);
         assert_eq!(items, [1, 1, 2, 2]);
     }
 
     #[test]
-    fn keeps_sorted_input_unchanged() {
-        let mut items = vec![1, 2, 3, 4];
+    fn bubble_sort_keeps_sorted_input_unchanged() {
+        let mut items = vec![1, 2, 3, 4, 5, 6];
         bubble_sort(&mut items);
-        assert_eq!(items, [1, 2, 3, 4]);
+        assert_eq!(items, [1, 2, 3, 4, 5, 6]);
     }
 
     #[test]
-    fn sorts_reversed_input() {
-        let mut items = vec![4, 3, 2, 1];
+    fn bubble_sort_sorts_reversed_input() {
+        let mut items = vec![6, 5, 4, 3, 2, 1];
         bubble_sort(&mut items);
-        assert_eq!(items, [1, 2, 3, 4]);
+        assert_eq!(items, [1, 2, 3, 4, 5, 6]);
     }
 
     #[test]
-    fn sorts_strings_too() {
-        let mut items = vec!["pear", "apple", "fig"];
+    fn bubble_sort_sorts_strings_too() {
+        let mut items = vec!["zahra", "amir", "maryam", "ali", "mehdi", "amin"];
         bubble_sort(&mut items);
-        assert_eq!(items, ["apple", "fig", "pear"]);
+        assert_eq!(items, ["ali", "amin", "amir", "maryam", "mehdi", "zahra"]);
     }
 }
 ```
 
 > **نکته:** در تست‌ها `Vec` را به `bubble_sort` می‌دهیم، اما تابع `&mut [T]` می‌خواهد. کامپایلر این تبدیل را خودکار انجام می‌دهد و به آن deref coercion می‌گویند. یعنی `&mut Vec<T>` به `&mut [T]` تبدیل می‌شود، بدون این‌که کد ما چیزی بنویسد.
 
-### ۳.۵ مرحله‌ی قرمز: اجرای تست‌ها قبل از پیاده‌سازی
+### ۳.3 مرحله‌ی قرمز: اجرای تست‌ها قبل از پیاده‌سازی
 
 حالا تست‌ها را اجرا می‌کنیم. فیلتر `bubble::tests` فقط تست‌های همین ماژول را اجرا می‌کند:
 
@@ -548,41 +548,139 @@ cargo test bubble::tests
 خروجی باید قرمز باشد، چون `bubble_sort` هنوز `todo!()` است:
 
 ```console
-$ cargo test bubble::tests
-   Compiling bubble-sort v0.1.0 (/path/to/bubble-sort)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.xx s
-     Running unittests src/lib.rs (target/debug/deps/bubble_sort-<hash>)
+cargo test bubble::tests
+   Compiling bubble-sort v0.1.0 (/home/ashereshteh/projects/trpl-projects/projects/000001-bubble-sort)
+warning: unused variable: `items`
+ --> projects/000001-bubble-sort/src/bubble.rs:3:28
+  |
+3 | pub fn bubble_sort<T: Ord>(items: &mut [T]) -> SortStats {
+  |                            ^^^^^ help: if this is intentional, prefix it with an underscore: `_items`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `items`
+ --> projects/000001-bubble-sort/src/bubble.rs:7:29
+  |
+7 | pub fn bubble_sort_by<T, F>(items: &mut [T], compare: F) -> SortStats
+  |                             ^^^^^ help: if this is intentional, prefix it with an underscore: `_items`
+
+warning: unused variable: `compare`
+ --> projects/000001-bubble-sort/src/bubble.rs:7:46
+  |
+7 | pub fn bubble_sort_by<T, F>(items: &mut [T], compare: F) -> SortStats
+  |                                              ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_compare`
+
+warning: unused variable: `items`
+  --> projects/000001-bubble-sort/src/bubble.rs:14:36
+   |
+14 | pub fn bubble_sort_by_key<T, K, F>(items: &mut [T], key: F) -> SortStats
+   |                                    ^^^^^ help: if this is intentional, prefix it with an underscore: `_items`
+
+warning: unused variable: `key`
+  --> projects/000001-bubble-sort/src/bubble.rs:14:53
+   |
+14 | pub fn bubble_sort_by_key<T, K, F>(items: &mut [T], key: F) -> SortStats
+   |                                                     ^^^ help: if this is intentional, prefix it with an underscore: `_key`
+
+warning: `bubble-sort` (lib) generated 5 warnings (run `cargo fix --lib -p bubble-sort` to apply 5 suggestions)
+warning: unused variable: `items`
+  --> projects/000001-bubble-sort/src/input.rs:22:22
+   |
+22 | pub fn parse_args<I>(items: I) -> Result<Config, InputError>
+   |                      ^^^^^ help: if this is intentional, prefix it with an underscore: `_items`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `InputError` is never used
+ --> projects/000001-bubble-sort/src/input.rs:5:10
+  |
+5 | pub enum InputError {
+  |          ^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Config` is never constructed
+  --> projects/000001-bubble-sort/src/input.rs:14:12
+   |
+14 | pub struct Config {
+   |            ^^^^^^
+
+warning: function `parse_args` is never used
+  --> projects/000001-bubble-sort/src/input.rs:22:8
+   |
+22 | pub fn parse_args<I>(items: I) -> Result<Config, InputError>
+   |        ^^^^^^^^^^
+
+warning: `bubble-sort` (bin "bubble-sort" test) generated 4 warnings (run `cargo fix --bin "bubble-sort" -p bubble-sort --tests` to apply 1 suggestion)
+warning: `bubble-sort` (lib test) generated 5 warnings (5 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.77s
+     Running unittests src/lib.rs (target/debug/build/bubble-sort/69a2941f56886282/out/bubble_sort-69a2941f56886282)
 
 running 7 tests
-test bubble::tests::empty_slice_stays_empty ... FAILED
-test bubble::tests::single_element_stays_the_same ... FAILED
-test bubble::tests::sorts_mixed_values ... FAILED
-test bubble::tests::handles_duplicates ... FAILED
-test bubble::tests::keeps_sorted_input_unchanged ... FAILED
-test bubble::tests::sorts_reversed_input ... FAILED
-test bubble::tests::sorts_strings_too ... FAILED
+test bubble::tests::bubble_sort_empty_slice_stays_empty ... FAILED
+test bubble::tests::bubble_sort_handles_duplicates ... FAILED
+test bubble::tests::bubble_sort_single_element_stays_the_same ... FAILED
+test bubble::tests::bubble_sort_keeps_sorted_input_unchanged ... FAILED
+test bubble::tests::bubble_sort_sorts_mixed_values ... FAILED
+test bubble::tests::bubble_sort_sorts_strings_too ... FAILED
+test bubble::tests::bubble_sort_sorts_reversed_input ... FAILED
 
 failures:
 
----- bubble::tests::empty_slice_stays_empty stdout ----
-thread 'bubble::tests::empty_slice_stays_empty' panicked at src/bubble.rs:LINE:COL:
+---- bubble::tests::bubble_sort_empty_slice_stays_empty stdout ----
+
+thread 'bubble::tests::bubble_sort_empty_slice_stays_empty' (173168) panicked at projects/000001-bubble-sort/src/bubble.rs:4:5:
+not yet implemented
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- bubble::tests::bubble_sort_handles_duplicates stdout ----
+
+thread 'bubble::tests::bubble_sort_handles_duplicates' (173169) panicked at projects/000001-bubble-sort/src/bubble.rs:4:5:
 not yet implemented
 
+---- bubble::tests::bubble_sort_single_element_stays_the_same stdout ----
+
+thread 'bubble::tests::bubble_sort_single_element_stays_the_same' (173171) panicked at projects/000001-bubble-sort/src/bubble.rs:4:5:
+not yet implemented
+
+---- bubble::tests::bubble_sort_keeps_sorted_input_unchanged stdout ----
+
+thread 'bubble::tests::bubble_sort_keeps_sorted_input_unchanged' (173170) panicked at projects/000001-bubble-sort/src/bubble.rs:4:5:
+not yet implemented
+
+---- bubble::tests::bubble_sort_sorts_mixed_values stdout ----
+
+thread 'bubble::tests::bubble_sort_sorts_mixed_values' (173172) panicked at projects/000001-bubble-sort/src/bubble.rs:4:5:
+not yet implemented
+
+---- bubble::tests::bubble_sort_sorts_strings_too stdout ----
+
+thread 'bubble::tests::bubble_sort_sorts_strings_too' (173174) panicked at projects/000001-bubble-sort/src/bubble.rs:4:5:
+not yet implemented
+
+---- bubble::tests::bubble_sort_sorts_reversed_input stdout ----
+
+thread 'bubble::tests::bubble_sort_sorts_reversed_input' (173173) panicked at projects/000001-bubble-sort/src/bubble.rs:4:5:
+not yet implemented
+
+
 failures:
-    bubble::tests::empty_slice_stays_empty
-    bubble::tests::single_element_stays_the_same
-    bubble::tests::sorts_mixed_values
-    bubble::tests::handles_duplicates
-    bubble::tests::keeps_sorted_input_unchanged
-    bubble::tests::sorts_reversed_input
-    bubble::tests::sorts_strings_too
+    bubble::tests::bubble_sort_empty_slice_stays_empty
+    bubble::tests::bubble_sort_handles_duplicates
+    bubble::tests::bubble_sort_keeps_sorted_input_unchanged
+    bubble::tests::bubble_sort_single_element_stays_the_same
+    bubble::tests::bubble_sort_sorts_mixed_values
+    bubble::tests::bubble_sort_sorts_reversed_input
+    bubble::tests::bubble_sort_sorts_strings_too
 
 test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 error: test failed, to rerun pass `--lib`
 ```
 
-برای بقیه‌ی تست‌ها هم همان پیام `not yet implemented` تکرار می‌شود. شماره‌ی خط ممکن است روی سیستم تو فرق کند. هشدارهای مربوط به `unused variable` در دو تابع `bubble_sort_by` و `bubble_sort_by_key` هم در خروجی کامپایل دیده می‌شوند. این هشدارها عمدی‌اند و تا بخش ۵ باقی می‌مانند. خروجی کامپایل را برای خوانایی حذف کرده‌ام.
+برای بقیه‌ی تست‌ها هم همان پیام `not yet implemented` تکرار می‌شود. شماره‌ی خط ممکن است روی سیستم شما فرق کند. 
+
+هشدارهای مربوط به `unused variable` در دو تابع `bubble_sort_by` و `bubble_sort_by_key` هم در خروجی کامپایل دیده می‌شوند. این هشدارها عمدی‌اند و تا بخش ۵ باقی می‌مانند.
 
 این قرمز **درست** است. تست‌ها رفتار مورد انتظار را تعریف کرده‌اند و کد هنوز آن را ندارد.
 
