@@ -456,18 +456,6 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 برای مقایسه‌ی نتیجه از `assert_eq!` استفاده می‌کنیم. طبق [فصل ۱۱](/book/ch11-01-writing-tests.html)، این ماکرو از `==` استفاده می‌کند و برای نمایش خطا از `Debug` کمک می‌گیرد. پس نوع‌هایی که با آن مقایسه می‌شوند باید `PartialEq` و `Debug` داشته باشند. `Vec<i32>` ، `[i32]` و `&str` همه این شرط‌ها را دارند.
 
-هفت حالت زیر را تست می‌کنیم:
-
-| نام تست | ورودی | خروجی مورد انتظار | دلیل وجود این تست |
-|---|---|---|---|
-| `empty_slice_stays_empty` | `[]` | `[]` | برای `n = 0` تفریق `n - 1` سرریز می‌کند |
-| `single_element_stays_the_same` | `[7]` | `[7]` | بازه‌ی مقایسه‌ها خالی است |
-| `sorts_mixed_values` | `[5, 3, 8, 1, 3]` | `[1, 3, 3, 5, 8]` | نمونه‌ی اصلی بخش ۱ |
-| `handles_duplicates` | `[2, 1, 2, 1]` | `[1, 1, 2, 2]` | مقادیر تکراری نباید گم یا کپی شوند |
-| `keeps_sorted_input_unchanged` | `[1, 2, 3, 4]` | `[1, 2, 3, 4]` | بهترین حالت برای ورودی مرتب |
-| `sorts_reversed_input` | `[4, 3, 2, 1]` | `[1, 2, 3, 4]` | بدترین حالت برای ترتیب |
-| `sorts_strings_too` | `["pear", "apple", "fig"]` | `["apple", "fig", "pear"]` | نشان می‌دهد تابع واقعاً generic است |
-
 > فایل `src/bubble.rs` در این مرحله فقط تست‌ها را دارد و بدنه‌ی `bubble_sort` هنوز `todo!()` است. دو تابع `bubble_sort_by` و `bubble_sort_by_key` هم بدون تغییر می‌مانند.
 
 ```rust,noplayground
