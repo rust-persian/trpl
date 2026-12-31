@@ -73,3 +73,16 @@
 - home directory = دایرکتوری خانگی (home directory)
 - declaration = تعریف
 - style = استایل
+- Listing = فهرست
+- configuration = پیکربندی
+- format = فرمت
+- appendix = پیوست
+- prelude = prelude (ترجمه نشود)
+- statement = دستور (statement)
+- parameter = پارامتر
+- bind = نسبت دادن (bind)
+- associated function = تابع مرتبط (associated function)
+- variant = واریانت (variant)
+- placeholder = placeholder (ترجمه نشود)
+- placeholders = placeholder ها (ترجمه نشود)
+- registry = رجیستری (registry)
