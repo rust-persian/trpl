@@ -217,6 +217,8 @@ fn page(
                 // contributors (suggestion).
                 @if viewer.is_member() {
                     script src=(asset("/static/js/project-form.js")) defer {}
+                    // Search and chips of the prerequisites, rows of the crates.
+                    script src=(asset("/static/js/project-fields.js")) defer {}
                 }
             }
             body class=[body_class] {

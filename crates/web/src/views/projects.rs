@@ -659,6 +659,248 @@ pub fn admin_projects(rows: &[AdminProjectRow]) -> Html {
 
 // ---------- admin: the form ----------
 
+/// The short rule shown on the card of a difficulty.
+fn difficulty_hint(key: &str) -> &'static str {
+    match key {
+        "easy" => "یک مفهوم اصلی؛ امضاها و ساختار داده شده؛ فقط کتابخانه‌ی استاندارد.",
+        "medium" => "ترکیب چند مفهوم؛ بخشی از طراحی با خواننده؛ مدیریت خطا و تست.",
+        "hard" => {
+            "طراحی با خواننده؛ lifetime، هم‌زمانی یا async؛ خطاهایی که پیدا کردنشان زمان می‌برد."
+        }
+        _ => "",
+    }
+}
+
+/// The group of a chapter in the prerequisite picker, taken from its file name
+/// (`ch04-01-...` belongs to chapter 4).
+fn chapter_group(file_name: &str) -> String {
+    if file_name.starts_with("appendix") {
+        return "پیوست‌ها".to_string();
+    }
+
+    let number: Option<u64> = file_name.strip_prefix("ch").and_then(|rest| {
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        digits.parse().ok()
+    });
+
+    match number {
+        Some(n) if n > 0 => format!("فصل {}", persian_digits(n)),
+        _ => "آغاز کتاب".to_string(),
+    }
+}
+
+/// Splits the chapters (already in book order) into their groups.
+fn group_chapters(chapters: &[ChapterOption]) -> Vec<(String, Vec<&ChapterOption>)> {
+    let mut groups: Vec<(String, Vec<&ChapterOption>)> = Vec::new();
+
+    for chapter in chapters {
+        let group = chapter_group(&chapter.file_name);
+
+        match groups.last_mut() {
+            Some((name, items)) if *name == group => items.push(chapter),
+            _ => groups.push((group, vec![chapter])),
+        }
+    }
+
+    groups
+}
+
+fn chapter_title(chapter: &ChapterOption) -> Html {
+    html! {
+        bdi lang=(if chapter.translated { "fa" } else { "en" })
+            dir=(if chapter.translated { "rtl" } else { "ltr" }) {
+            (chapter.title)
+        }
+    }
+}
+
+/// The numbered heading of one card of the form.
+fn form_card_head(number: u64, title: &str, hint: &str) -> Html {
+    html! {
+        div class="form-card-head" {
+            span class="form-card-number" aria-hidden="true" { (persian_digits(number)) }
+            div {
+                h2 class="form-card-title" { (title) }
+                p class="form-card-hint" { (hint) }
+            }
+        }
+    }
+}
+
+/// Title, address, summary and difficulty.
+fn details_card(data: &ProjectFormData, suggest: bool) -> Html {
+    html! {
+        section class="form-card" {
+            (form_card_head(1, "مشخصات پروژه", "همان چیزی که خواننده روی کارت پروژه می‌بیند."))
+
+            div class="form-row" {
+                label class="field" {
+                    span class="field-label" { "عنوان" }
+                    input type="text" name="title" required maxlength="200" value=(data.title);
+                }
+
+                label class="field" {
+                    span class="field-label" { "نشانی (slug)" }
+                    input type="text"
+                          name="slug"
+                          required
+                          maxlength="60"
+                          pattern="[a-z0-9\\-]+"
+                          dir="ltr"
+                          autocomplete="off"
+                          readonly[suggest]
+                          value=(data.slug);
+                    span class="field-note" {
+                        @if suggest {
+                            "ثابت است و تغییر نمی‌کند."
+                        } @else {
+                            "فقط حروف کوچک انگلیسی، عدد و -"
+                        }
+                    }
+                }
+            }
+
+            label class="field" {
+                span class="field-label" { "خلاصه" }
+                input type="text" name="summary" required maxlength="300" value=(data.summary);
+                span class="field-note" { "حداکثر ۳۰۰ کاراکتر؛ روی کارت دو خط اول دیده می‌شود." }
+            }
+
+            fieldset class="field" {
+                legend class="field-label" { "سطح سختی" }
+                div class="level-options" {
+                    @for key in LEVELS {
+                        @let is_checked = data.difficulty == key;
+                        label class={ "level-card " (difficulty_tone(key)) } {
+                            input type="radio" name="difficulty" value=(key) required checked[is_checked];
+                            span class="level-body" {
+                                span class="level-name" { (difficulty_label(key)) }
+                                span class="level-hint" { (difficulty_hint(key)) }
+                            }
+                        }
+                    }
+                }
+                details class="form-guide" {
+                    summary { "چطور سطح را انتخاب کنم؟" }
+                    p { "برای خواننده‌ای که پیش‌نیازها را خوانده، به هر مورد ۰، ۱ یا ۲ امتیاز بدهید:" }
+                    ul {
+                        li { "مفاهیم: یک مفهوم اصلی (۰)، دو یا سه (۱)، بیشتر (۲)." }
+                        li { "مالکیت و نوع‌ها: قرض‌گیری ساده (۰)، generic و trait (۱)، lifetime یا smart pointer (۲)." }
+                        li { "طراحی: امضاها داده شده (۰)، بخشی با خواننده (۱)، همه با خواننده (۲)." }
+                        li { "دنیای بیرون: محاسبه در حافظه (۰)، فایل یا ورودی کاربر (۱)، شبکه، پایگاه داده، thread یا async (۲)." }
+                        li { "تست و اشکال‌زدایی: تست‌ها داده شده (۰)، بخشی را خواننده می‌نویسد (۱)، طراحی تست سخت است (۲)." }
+                    }
+                    p { "جمع ۰ تا ۳: آسان ، ۴ تا ۶: متوسط ، ۷ تا ۱۰: سخت." }
+                }
+            }
+        }
+    }
+}
+
+/// The picker of the prerequisites: a search box, the chosen chapters and one
+/// foldable group per chapter. `project-fields.js` adds the search and chips;
+/// without it the groups and checkboxes still work.
+fn prerequisites_card(data: &ProjectFormData, chapters: &[ChapterOption]) -> Html {
+    html! {
+        section class="form-card" {
+            (form_card_head(
+                2,
+                "پیش‌نیازها از کتاب TRPL",
+                "فقط بخش‌هایی که بدون آن‌ها خواننده در نوشتن کد گیر می‌کند.",
+            ))
+
+            @if chapters.is_empty() {
+                p class="meta" { "هنوز فصلی وارد نشده است (just import)." }
+            } @else {
+                details class="form-guide" {
+                    summary { "چطور پیش‌نیاز را انتخاب کنم؟" }
+                    ul {
+                        li { "از کد نهایی پروژه شروع کنید و مفهوم‌هایش را فهرست کنید." }
+                        li { "برای هر مفهوم دقیق‌ترین زیربخش را بزنید، نه کل فصل." }
+                        li { "آنچه بخش انتخاب‌شده‌ی دیگری حتماً بر آن تکیه دارد، دوباره نزنید." }
+                        li { "چیزی که خود پروژه کامل توضیح می‌دهد پیش‌نیاز نیست." }
+                    }
+                }
+
+                input type="search"
+                      class="prereq-search"
+                      id="prereq-search"
+                      placeholder="جستجو در عنوان یا شماره‌ی بخش…"
+                      aria-label="جستجو در بخش‌های کتاب"
+                      autocomplete="off"
+                      hidden;
+
+                div class="prereq-selected" id="prereq-selected" aria-live="polite" hidden {}
+
+                div class="prereq-groups" {
+                    @for (group, items) in group_chapters(chapters) {
+                        @let chosen = items
+                            .iter()
+                            .filter(|c| data.prerequisites.contains(&c.file_name))
+                            .count();
+
+                        details class="prereq-group" open[chosen > 0] {
+                            summary {
+                                span class="prereq-group-name" { (group) }
+                                @if let Some(first) = items.first() {
+                                    span class="prereq-group-title" { (chapter_title(first)) }
+                                }
+                                span class="prereq-group-count" hidden[chosen == 0] {
+                                    (persian_digits(chosen as u64))
+                                }
+                            }
+                            div class="prereq-options" {
+                                @for chapter in &items {
+                                    @let is_checked = data.prerequisites.contains(&chapter.file_name);
+                                    label class="check" {
+                                        input type="checkbox"
+                                              name="prereq"
+                                              value=(chapter.file_name)
+                                              checked[is_checked];
+                                        span class="prereq-label" { (chapter.label) }
+                                        (chapter_title(chapter))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                p class="meta" id="prereq-empty" hidden { "بخشی با این عبارت پیدا نشد." }
+            }
+        }
+    }
+}
+
+/// The external crates. The textarea is what gets sent; `project-fields.js`
+/// shows it as one row of boxes per crate.
+fn crates_card(data: &ProjectFormData) -> Html {
+    html! {
+        section class="form-card" {
+            (form_card_head(
+                3,
+                "Crate های بیرونی",
+                "اگر پروژه فقط با کتابخانه‌ی استاندارد ساخته می‌شود، خالی بگذارید.",
+            ))
+
+            div id="crate-editor" {
+                label class="field" {
+                    span class="field-label" { "هر خط یک crate، به شکل نام|نسخه|دلیل" }
+                    textarea class="crates-box"
+                             name="crates"
+                             dir="ltr"
+                             rows="4"
+                             autocomplete="off"
+                             spellcheck="false"
+                             placeholder="argon2|0.5|هش کردن رمز عبور" { (data.crates) }
+                }
+            }
+        }
+    }
+}
+
+// ---------- admin: the form (the page) ----------
+
 /// Who the form is for: an admin saves the project directly, a contributor
 /// sends a suggestion that waits for a review.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -755,79 +997,9 @@ fn project_form_view(
                 }
 
                 div class="project-fields" {
-                    label class="field" {
-                        "عنوان"
-                        input type="text" name="title" required maxlength="200" value=(data.title);
-                    }
-
-                    label class="field" {
-                        @if suggest {
-                            "نشانی (slug): ثابت است و تغییر نمی‌کند"
-                        } @else {
-                            "نشانی (slug): حروف کوچک انگلیسی، عدد و -"
-                        }
-                        input type="text"
-                              name="slug"
-                              required
-                              maxlength="60"
-                              pattern="[a-z0-9\\-]+"
-                              dir="ltr"
-                              autocomplete="off"
-                              readonly[suggest]
-                              value=(data.slug);
-                    }
-
-                    label class="field" {
-                        "سطح"
-                        select name="difficulty" {
-                            @for key in LEVELS {
-                                @let is_selected = data.difficulty == key;
-                                option value=(key) selected[is_selected] {
-                                    (difficulty_label(key))
-                                }
-                            }
-                        }
-                    }
-
-                    label class="field field-wide" {
-                        "خلاصه (روی کارت نمایش داده می‌شود)"
-                        input type="text" name="summary" required maxlength="300" value=(data.summary);
-                    }
-
-                    fieldset class="field field-wide" {
-                        legend { "پیش‌نیازها از کتاب TRPL" }
-                        @if chapters.is_empty() {
-                            p class="meta" { "هنوز فصلی وارد نشده است (just import)." }
-                        } @else {
-                            div class="prereq-options" {
-                                @for chapter in chapters {
-                                    @let is_checked = data.prerequisites.contains(&chapter.file_name);
-                                    label class="check" {
-                                        input type="checkbox"
-                                              name="prereq"
-                                              value=(chapter.file_name)
-                                              checked[is_checked];
-                                        span class="prereq-label" { (chapter.label) }
-                                        bdi lang=(if chapter.translated { "fa" } else { "en" })
-                                            dir=(if chapter.translated { "rtl" } else { "ltr" }) {
-                                            (chapter.title)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    label class="field field-wide" {
-                        "Crate های بیرونی (هر خط یک crate، به شکل نام|نسخه|دلیل؛ اگر ندارد خالی بگذارید)"
-                        textarea class="crates-box"
-                                 name="crates"
-                                 dir="ltr"
-                                 rows="4"
-                                 autocomplete="off"
-                                 spellcheck="false"
-                                 placeholder="argon2|0.5|هش کردن رمز عبور" { (data.crates) }
-                    }
+                    (details_card(data, suggest))
+                    (prerequisites_card(data, chapters))
+                    (crates_card(data))
                 }
 
                 // The editor, its preview and the save bar live in one box.
