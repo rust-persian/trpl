@@ -74,7 +74,7 @@ pub async fn review(
     Form(form): Form<ReviewForm>,
 ) -> Result<Response, AppError> {
     queries::set_status_as_staff(&state.db, me.id, &form.hash, queries::STATUS_REVIEWED).await?;
-    state.pages.invalidate_all();
+    state.content_changed();
 
     // Back to the same page of the list. `page` is a number, so it is safe here.
     let target = format!("{DRAFTS_PATH}?page={}", form.page.unwrap_or(1));

@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 
+use anyhow::Context;
 use axum::{
     Extension, Form, Json,
     extract::{Path, Query, State},
@@ -18,6 +19,7 @@ use book_core::{
 use maud::{Html, html};
 use sea_orm::{DatabaseConnection, TransactionTrait};
 use serde::{Deserialize, Serialize};
+use tokio::sync::Semaphore;
 
 use super::{
     cache::cached_page_for,
@@ -50,6 +52,12 @@ const MAX_CRATES: usize = 15;
 /// The word of the comment `<!-- pagebreak -->`: where an admin writes it,
 /// a new page starts. The editor has a button that inserts it.
 const PAGE_BREAK: &str = "pagebreak";
+
+const TOO_COMPLEX: &str = "ساختار متن بیش از حد پیچیده است (تودرتویی یا لینک‌های زیاد).";
+
+/// How many previews are rendered at the same time. The others wait, so the
+/// preview can never take all CPU cores from the readers.
+static PREVIEW_SLOTS: Semaphore = Semaphore::const_new(2);
 
 const SLUG_TAKEN: &str = "این نشانی (slug) قبلاً برای پروژه‌ی دیگری استفاده شده است.";
 
@@ -729,6 +737,10 @@ fn validate(
         return Err("متن پروژه بیش از حد طولانی است.");
     }
 
+    if book_core::is_too_complex(&data.body) {
+        return Err(TOO_COMPLEX);
+    }
+
     let crates = clean_crates(&data.crates)?;
 
     // Only chapters that really exist are kept, in book order.
@@ -803,21 +815,42 @@ fn redirect_to_list() -> Response {
 
 /// Renders one page of the text, cut into pages exactly like the public page
 /// (`paginate`), with the same page numbers under it.
-pub async fn preview(Form(form): Form<PreviewForm>) -> Json<PreviewReply> {
+pub async fn preview(Form(form): Form<PreviewForm>) -> Result<Json<PreviewReply>, AppError> {
+    let slot = PREVIEW_SLOTS
+        .acquire()
+        .await
+        .context("the preview slots are closed")?;
+
+    // Rendering uses only the CPU, so it must not run on an async thread.
+    // The slot is freed when the work ends, even if the request is cancelled.
+    let reply = tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+
+        render_preview(&form)
+    })
+    .await
+    .context("the preview task failed")?;
+
+    Ok(Json(reply))
+}
+
+fn render_preview(form: &PreviewForm) -> PreviewReply {
     // `text` is exactly what the editor shows; line numbers are counted in it.
     let text = form.body.replace("\r\n", "\n");
     let body = text.trim();
 
     if body.is_empty() {
-        return Json(PreviewReply::message(
-            html! { p class="meta" { "هنوز متنی نوشته نشده است." } },
-        ));
+        return PreviewReply::message(html! { p class="meta" { "هنوز متنی نوشته نشده است." } });
     }
 
     if body.len() > MAX_BODY_BYTES {
-        return Json(PreviewReply::message(
+        return PreviewReply::message(
             html! { div class="alert error" { "متن پروژه بیش از حد طولانی است." } },
-        ));
+        );
+    }
+
+    if book_core::is_too_complex(body) {
+        return PreviewReply::message(html! { div class="alert error" { (TOO_COMPLEX) } });
     }
 
     let link_defs = link_definitions(body);
@@ -834,12 +867,12 @@ pub async fn preview(Form(form): Form<PreviewForm>) -> Json<PreviewReply> {
         .map(|block| render_preview_block(block, &link_defs, lines[block.position()]))
         .collect();
 
-    Json(PreviewReply {
+    PreviewReply {
         content,
         pager: views::preview_pager(page, total_pages).into_string(),
         label: views::page_label(page, total_pages),
         page,
-    })
+    }
 }
 
 // ---------- admin: new ----------
@@ -882,7 +915,7 @@ pub async fn new_post(
         Ok(project) => {
             queries::record_direct_project(&txn, me.id, &project).await?;
             txn.commit().await?;
-            state.pages.invalidate_all();
+            state.content_changed();
             Ok(saved(json, project.id))
         }
         // Two admins saved at the same moment: the database caught it.
@@ -964,7 +997,7 @@ pub async fn edit_post(
             }
 
             txn.commit().await?;
-            state.pages.invalidate_all();
+            state.content_changed();
             Ok(saved(json, id))
         }
         // The project was deleted while this form was open.
@@ -982,7 +1015,7 @@ pub async fn delete(
     Form(form): Form<DeleteForm>,
 ) -> Result<Response, AppError> {
     queries::delete_project_as_staff(&state.db, me.id, form.id).await?;
-    state.pages.invalidate_all();
+    state.content_changed();
 
     Ok(redirect_to_list())
 }

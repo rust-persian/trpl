@@ -16,7 +16,7 @@ moka = { version = "0.12", features = ["future"] }
 sea-orm = { version = "2.0", features = ["sqlx-postgres", "runtime-tokio-rustls"] }
 sha2 = "0.11.3"
 thiserror = "2.0.21"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "sync"] }
 tower-http = { version = "0.7.1", features = ["fs", "trace", "compression-gzip", "compression-br", "set-header", "catch-panic", "timeout"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

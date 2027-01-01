@@ -132,7 +132,7 @@ fn fold_with_offsets(text: &str) -> (String, Vec<Range<usize>>) {
     (folded, offsets)
 }
 
-fn without_spaces(text: &str) -> String {
+pub fn without_spaces(text: &str) -> String {
     text.chars().filter(|c| *c != ' ').collect()
 }
 
@@ -142,6 +142,8 @@ pub struct Query {
     phrase: String,
     /// Its words.
     terms: Vec<String>,
+    /// The phrase without spaces, for code.
+    compact: String,
 }
 
 impl Query {
@@ -160,7 +162,13 @@ impl Query {
             .map(str::to_string)
             .collect();
 
-        Some(Self { phrase, terms })
+        let compact = without_spaces(&phrase);
+
+        Some(Self {
+            phrase,
+            terms,
+            compact,
+        })
     }
 
     /// How well a folded text matches; `None` when it does not.
@@ -180,11 +188,14 @@ impl Query {
     /// Like `score`, for code: spaces do not matter, so `fn main(){` finds
     /// `fn main() {`.
     pub fn score_code(&self, folded: &str) -> Option<u32> {
-        self.score(folded).or_else(|| {
-            without_spaces(folded)
-                .contains(&without_spaces(&self.phrase))
-                .then_some(70)
-        })
+        self.score_code_compact(folded, &without_spaces(folded))
+    }
+
+    /// Like `score_code`, when `without_spaces(folded)` is already known, so it
+    /// is not built again for every search.
+    pub fn score_code_compact(&self, folded: &str, compact: &str) -> Option<u32> {
+        self.score(folded)
+            .or_else(|| compact.contains(&self.compact).then_some(70))
     }
 
     /// The parts of `text` to highlight, sorted and not overlapping.

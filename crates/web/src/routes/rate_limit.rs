@@ -55,7 +55,9 @@ impl Group {
             .iter()
             .any(|prefix| path.starts_with(prefix));
 
-        if is_file || path == "/favicon.ico" || path == "/health" {
+        // `/health` asks the database, so it is limited like a page. The health
+        // check of Docker has no `X-Forwarded-For`, so it is never limited.
+        if is_file || path == "/favicon.ico" {
             None
         } else if path.starts_with("/avatars/") {
             Some(Self::Avatars)

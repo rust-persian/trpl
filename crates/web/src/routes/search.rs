@@ -16,7 +16,9 @@ use axum::{
 };
 use book_core::{
     BlockKind,
-    search::{MAX_QUERY_CHARS, Query, code_snippet, code_text, fold, plain_text, snippet},
+    search::{
+        MAX_QUERY_CHARS, Query, code_snippet, code_text, fold, plain_text, snippet, without_spaces,
+    },
 };
 use moka::future::Cache;
 use sea_orm::DatabaseConnection;
@@ -33,8 +35,9 @@ use crate::{
     views::{self, SearchHit, SearchScope},
 };
 
-/// A change on the site is found by the search after at most this long.
-const INDEX_LIFETIME: Duration = Duration::from_secs(60);
+/// A change made on the site clears the index at once (`content_changed`).
+/// This time is only for changes made by another program, such as the importer.
+const INDEX_LIFETIME: Duration = Duration::from_secs(5 * 60);
 
 /// More results than this do not help; the reader should add a word.
 const MAX_RESULTS: usize = 50;
@@ -63,13 +66,19 @@ pub struct Entry {
 pub struct Text {
     pub shown: String,
     folded: String,
+    /// `folded` without spaces; filled for code only.
+    compact: String,
 }
 
 impl Text {
     pub fn new(shown: String) -> Self {
         let folded = fold(&shown);
 
-        Self { shown, folded }
+        Self {
+            shown,
+            folded,
+            compact: String::new(),
+        }
     }
 }
 
@@ -89,6 +98,10 @@ pub fn new_cache() -> IndexCache {
 async fn build_index(db: &DatabaseConnection) -> Result<SearchIndex, AppError> {
     let mut entries = book_entries(db).await?;
     entries.extend(project_entries(db).await?);
+
+    for entry in entries.iter_mut().filter(|entry| entry.is_code) {
+        entry.text.compact = without_spaces(&entry.text.folded);
+    }
 
     Ok(SearchIndex { entries })
 }
@@ -173,7 +186,7 @@ fn score(entry: &Entry, query: &Query) -> Option<(u32, bool)> {
     let bonus = if entry.is_title { TITLE_BONUS } else { 0 };
 
     let found = if entry.is_code {
-        query.score_code(&entry.text.folded)
+        query.score_code_compact(&entry.text.folded, &entry.text.compact)
     } else {
         query.score(&entry.text.folded)
     };

@@ -100,12 +100,15 @@ pub async fn current_user(
         return Ok(None);
     };
 
-    let session = sessions::Entity::find()
+    // The session and its user in one query: this runs for every request of a
+    // logged-in user.
+    let found = sessions::Entity::find()
+        .find_also_related(users::Entity)
         .filter(sessions::Column::TokenHash.eq(hash_token(&token)))
         .one(db)
         .await?;
 
-    let Some(session) = session else {
+    let Some((session, user)) = found else {
         return Ok(None);
     };
 
@@ -113,7 +116,7 @@ pub async fn current_user(
         return Ok(None);
     }
 
-    Ok(users::Entity::find_by_id(session.user_id).one(db).await?)
+    Ok(user)
 }
 
 /// Any logged-in user who is not blocked: owner, admin or contributor.

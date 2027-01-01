@@ -4,11 +4,13 @@
 mod block;
 mod code;
 mod highlight;
+mod limits;
 mod render;
 pub mod search;
 mod similar;
 
 pub use block::{Block, BlockKind, hash_source, split_blocks};
+pub use limits::is_too_complex;
 pub use render::{link_definitions, render_html, render_html_with_ids};
 pub use similar::similarity;
 

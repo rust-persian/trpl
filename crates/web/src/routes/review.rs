@@ -46,6 +46,8 @@ fn error_message(code: &str) -> &'static str {
         "no_author" => "نویسنده‌ی این پیشنهاد حذف شده است؛ فقط رد کردن ممکن است.",
         "empty" => "متن ترجمه نمی‌تواند خالی باشد.",
         "too_long" => "متن ترجمه بیش از حد طولانی است.",
+        "marker" => "متن نباید عبارت <!-- block داشته باشد.",
+        "too_complex" => "ساختار متن بیش از حد پیچیده است (تودرتویی یا لینک‌های زیاد).",
         "need_note" => "برای رد کردن، دلیل را در یادداشت بنویسید.",
         "note_long" => "یادداشت بیش از حد طولانی است.",
         _ => "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
@@ -232,7 +234,7 @@ pub async fn approve(
     txn.commit().await?;
 
     // The book text changed: drop every cached page.
-    state.pages.invalidate_all();
+    state.content_changed();
 
     Ok(back_to_list())
 }

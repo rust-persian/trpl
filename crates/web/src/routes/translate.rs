@@ -120,6 +120,11 @@ pub(super) fn clean_body(raw: &str) -> Result<&str, &'static str> {
         Err("empty")
     } else if body.len() > MAX_BODY_BYTES {
         Err("too_long")
+    } else if body.contains("<!-- block ") {
+        // The publisher uses this line to separate blocks in the repository.
+        Err("marker")
+    } else if book_core::is_too_complex(body) {
+        Err("too_complex")
     } else {
         Ok(body)
     }
@@ -130,6 +135,8 @@ pub(super) fn error_message(code: &str) -> &'static str {
         "duplicate" => "این ترجمه قبلاً ثبت شده است.",
         "empty" => "متن ترجمه نمی‌تواند خالی باشد.",
         "too_long" => "متن ترجمه بیش از حد طولانی است.",
+        "marker" => "متن نباید عبارت <!-- block داشته باشد.",
+        "too_complex" => "ساختار متن بیش از حد پیچیده است (تودرتویی یا لینک‌های زیاد).",
         "same" => "این متن با ترجمه‌ی فعلی کتاب یکسان است.",
         "too_many" => {
             "تعداد پیشنهادهای در انتظار شما به حد مجاز رسیده است؛ \
@@ -218,7 +225,7 @@ pub async fn new_post(
 
     match queries::insert_translation(db, form.hash.clone(), body.to_string()).await {
         Ok(_) => {
-            state.pages.invalidate_all();
+            state.content_changed();
             Ok(redirect_back(&back, &form.hash))
         }
         // Two admins saved at the same moment: the database caught it.
@@ -273,7 +280,7 @@ pub async fn edit_post(
     };
 
     queries::update_translation(db, &form.hash, body.to_string()).await?;
-    state.pages.invalidate_all();
+    state.content_changed();
 
     Ok(redirect_back(&back, &form.hash))
 }
@@ -290,7 +297,7 @@ pub async fn delete(
     let back = valid_back(db, &form.back).await?;
 
     queries::delete_translation_as_staff(db, me.id, &form.hash).await?;
-    state.pages.invalidate_all();
+    state.content_changed();
 
     Ok(redirect_back(&back, &form.hash))
 }
@@ -310,7 +317,7 @@ pub async fn status(
 
     // "Reviewed" is recorded with the name of the person who clicked.
     queries::set_status_as_staff(db, me.id, &form.hash, &form.status).await?;
-    state.pages.invalidate_all();
+    state.content_changed();
 
     Ok(redirect_back(&back, &form.hash))
 }

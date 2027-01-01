@@ -7,3 +7,8 @@ opt-level = 3
 
 [profile.dev.package.blake2]
 opt-level = 3
+
+# A faster program; the release build takes a little longer.
+[profile.release]
+lto = "thin"
+codegen-units = 1

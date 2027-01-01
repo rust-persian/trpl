@@ -5,6 +5,11 @@ use argon2::{
     Argon2,
     password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
+use tokio::sync::Semaphore;
+
+/// One Argon2 run needs about 19 MiB and a whole CPU core. Without a limit,
+/// many login requests at once could use all the memory of the server.
+static SLOTS: Semaphore = Semaphore::const_new(2);
 
 fn hash_blocking(password: &str) -> anyhow::Result<String> {
     // `hash_password` generates a random salt by itself.
@@ -29,15 +34,32 @@ fn verify_blocking(password: &str, hash: &str) -> bool {
 /// async handler would block the whole runtime thread, so it runs on
 /// a blocking thread.
 pub async fn hash_password(password: String) -> anyhow::Result<String> {
-    tokio::task::spawn_blocking(move || hash_blocking(&password))
+    let slot = SLOTS
+        .acquire()
         .await
-        .context("the password hashing task failed")?
+        .context("the password slots are closed")?;
+
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+
+        hash_blocking(&password)
+    })
+    .await
+    .context("the password hashing task failed")?
 }
 
 pub async fn verify_password(password: String, hash: String) -> bool {
-    tokio::task::spawn_blocking(move || verify_blocking(&password, &hash))
-        .await
-        .unwrap_or(false)
+    let Ok(slot) = SLOTS.acquire().await else {
+        return false;
+    };
+
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+
+        verify_blocking(&password, &hash)
+    })
+    .await
+    .unwrap_or(false)
 }
 
 static DUMMY_HASH: LazyLock<String> =

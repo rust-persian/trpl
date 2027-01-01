@@ -75,4 +75,11 @@ impl AppState {
             password_login,
         }
     }
+
+    /// Call after every change of the book or a project: the cached pages and
+    /// the search index are built again when they are next needed.
+    pub fn content_changed(&self) {
+        self.pages.invalidate_all();
+        self.search_index.invalidate_all();
+    }
 }

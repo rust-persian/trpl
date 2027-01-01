@@ -56,6 +56,7 @@ fn error_message(code: &str) -> &'static str {
         }
         "empty" => "متن پروژه نمی‌تواند خالی باشد.",
         "too_long" => "متن پروژه بیش از حد طولانی است.",
+        "too_complex" => "ساختار متن بیش از حد پیچیده است (تودرتویی یا لینک‌های زیاد).",
         "need_note" => "برای رد کردن، دلیل را در یادداشت بنویسید.",
         "note_long" => "یادداشت بیش از حد طولانی است.",
         _ => "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
@@ -215,6 +216,9 @@ pub async fn approve(
         Some(text) if text.len() > MAX_BODY_BYTES => {
             return Ok(redirect_with_error("too_long"));
         }
+        Some(text) if book_core::is_too_complex(text) => {
+            return Ok(redirect_with_error("too_complex"));
+        }
         Some(text) => Some(text.replace("\r\n", "\n")),
         None => None,
     };
@@ -287,7 +291,7 @@ pub async fn approve(
     txn.commit().await?;
 
     // The project text changed: drop every cached page.
-    state.pages.invalidate_all();
+    state.content_changed();
 
     Ok(back_to_list())
 }
