@@ -67,5 +67,8 @@
 <!-- block b33693e916bb2ae85924fafec08ff7f9829d0dd61031596a893630bb14fa6e3d -->
 علاوه بر این ، انواعِ `isize` و `usize` به معماریِ کامپیوتری که برنامه‌تان روی آن اجرا می‌شود ، بستگی دارند: اگر روی معماری ۶۴ بیتی باشید ۶۴ بیت ، و اگر روی معماری ۳۲ بیتی باشید ۳۲ بیت خواهند بود.
 
+<!-- block c5d68d5ef2e165065273f0470e7d3b438ac1a3b9c07d546208809f71b695e13d -->
+<span class="caption">جدول ۳-۲: لیترال‌های عدد صحیح در Rust</span>
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
