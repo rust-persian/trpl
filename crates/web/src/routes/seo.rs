@@ -80,7 +80,7 @@ async fn render_sitemap(state: &AppState) -> Result<String, AppError> {
         }
     }
 
-    for project in queries::list_projects(&state.db).await? {
+    for project in queries::list_published_projects(&state.db).await? {
         let changed = project.updated_at.format("%Y-%m-%d").to_string();
         let pages = paginate(split_blocks(&project.body)).len().max(1);
         let base = format!("/projects/{}", project.slug);

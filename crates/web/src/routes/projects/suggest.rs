@@ -62,8 +62,10 @@ pub async fn form_get(
 ) -> Result<Html, AppError> {
     let db = &state.db;
 
+    // A draft is edited by staff in the admin pages only.
     let project = queries::project_by_id(db, query.id)
         .await?
+        .filter(|project| project.published)
         .ok_or(AppError::NotFound)?;
     let chapters = load_chapters(db).await?;
 
@@ -112,6 +114,7 @@ pub async fn form_post(
 
     let project = queries::project_by_id(db, id)
         .await?
+        .filter(|project| project.published)
         .ok_or(AppError::NotFound)?;
     let chapters = load_chapters(db).await?;
 

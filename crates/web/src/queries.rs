@@ -41,8 +41,8 @@ pub use project_suggestions::{
     withdraw_project_suggestion,
 };
 pub use projects::{
-    DIFFICULTIES, ProjectInput, create_project, difficulty_rank, list_projects, project_by_id,
-    project_by_slug, update_project,
+    DIFFICULTIES, ProjectInput, create_project, difficulty_rank, list_projects,
+    list_published_projects, project_by_id, project_by_slug, set_project_published, update_project,
 };
 pub use removals::{
     REMOVAL_PROJECT, delete_project_as_staff, delete_translation_as_staff,

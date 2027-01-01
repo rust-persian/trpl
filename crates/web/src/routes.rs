@@ -121,6 +121,7 @@ pub fn router(state: AppState) -> Router {
             get(projects::edit_get).post(projects::edit_post),
         )
         .route("/admin/projects/delete", post(projects::delete))
+        .route("/admin/projects/visibility", post(projects::visibility))
         .layer(DefaultBodyLimit::max(1024 * 1024))
         .route_layer(middleware::from_fn(security::check_origin))
         .route_layer(middleware::from_fn_with_state(

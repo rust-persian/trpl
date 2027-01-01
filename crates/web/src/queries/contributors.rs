@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use entity::{project_suggestions, translation_suggestions, users};
+use entity::{project_suggestions, projects, translation_suggestions, users};
 use sea_orm::{
     ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QuerySelect,
 };
@@ -29,11 +29,21 @@ pub async fn translation_contributors(db: &DatabaseConnection) -> Result<Vec<use
 
 /// The people who wrote or reviewed a project.
 pub async fn project_contributors(db: &DatabaseConnection) -> Result<Vec<users::Model>> {
+    // A draft is not public yet, so its authors are not listed for it.
+    let published: Vec<i32> = projects::Entity::find()
+        .select_only()
+        .column(projects::Column::Id)
+        .filter(projects::Column::Published.eq(true))
+        .into_tuple()
+        .all(db)
+        .await?;
+
     let pairs = project_suggestions::Entity::find()
         .select_only()
         .column(project_suggestions::Column::AuthorId)
         .column(project_suggestions::Column::ReviewerId)
         .filter(project_suggestions::Column::Status.eq(SUGGESTION_APPROVED))
+        .filter(project_suggestions::Column::ProjectId.is_in(published))
         .into_tuple::<Pair>()
         .all(db)
         .await?;

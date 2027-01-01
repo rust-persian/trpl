@@ -216,7 +216,10 @@ async fn render_status(db: &DatabaseConnection) -> Result<Option<String>> {
     };
 
     let reviewed = queue::reviewed_translations(db).await?;
-    let project_count = projects::Entity::find().count(db).await?;
+    let project_count = projects::Entity::find()
+        .filter(projects::Column::Published.eq(true))
+        .count(db)
+        .await?;
 
     let chapter_rows = chapters::Entity::find()
         .filter(chapters::Column::VersionId.eq(version.id))

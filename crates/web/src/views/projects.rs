@@ -59,6 +59,8 @@ pub struct ProjectCard {
     pub difficulty: String,
     pub prerequisites: Vec<PrereqLink>,
     pub crates: Vec<CrateInfo>,
+    /// Not published yet: only staff get such a card.
+    pub draft: bool,
 }
 
 /// Everything the project page needs. The blocks are already HTML.
@@ -78,6 +80,8 @@ pub struct ProjectPage<'a> {
     pub total_pages: usize,
     /// See `page_label`.
     pub page_label: &'a str,
+    /// Not published yet: only staff can open such a page.
+    pub draft: bool,
 }
 
 pub struct AdminProjectRow {
@@ -85,6 +89,7 @@ pub struct AdminProjectRow {
     pub slug: String,
     pub title: String,
     pub difficulty: String,
+    pub published: bool,
     pub updated_at: String,
 }
 
@@ -132,6 +137,39 @@ fn difficulty_badge(key: &str) -> Html {
     html! {
         span class=(format!("difficulty difficulty-{key}")) {
             (difficulty_label(key))
+        }
+    }
+}
+
+fn draft_badge() -> Html {
+    html! {
+        span class="draft-badge" { "پیش‌نویس" }
+    }
+}
+
+/// The button that publishes a draft, or turns a project back into a draft.
+fn visibility_form(id: i32, published: bool) -> Html {
+    let (value, label, class, question) = if published {
+        (
+            "false",
+            "بازگشت به پیش‌نویس",
+            "btn-outline",
+            "پروژه از دید خوانندگان و از مخزن برداشته می‌شود. ادامه می‌دهید؟",
+        )
+    } else {
+        (
+            "true",
+            "انتشار",
+            "btn-outline btn-publish",
+            "این پروژه برای همه منتشر شود؟",
+        )
+    };
+
+    html! {
+        form method="post" action="/admin/projects/visibility" data-confirm=(question) {
+            input type="hidden" name="id" value=(id);
+            input type="hidden" name="published" value=(value);
+            button type="submit" class=(class) { (label) }
         }
     }
 }
@@ -344,6 +382,10 @@ pub fn projects_index(cards: &[ProjectCard], contributors: &[Contributor], viewe
                     article class={ "project-card " (difficulty_tone(&card.difficulty)) } {
                         div class="project-card-top" {
                             (difficulty_badge(&card.difficulty))
+                            @if card.draft {
+                                " "
+                                (draft_badge())
+                            }
                         }
                         h2 class="project-card-title" {
                             a href=(format!("/projects/{}", card.slug)) { (card.title) }
@@ -391,6 +433,13 @@ pub fn project_page(p: &ProjectPage<'_>, viewer: Viewer) -> Html {
                 }
             }
 
+            @if p.draft {
+                div class="alert warning draft-banner" {
+                    span { "این پروژه پیش‌نویس است و فقط مدیران آن را می‌بینند." }
+                    (visibility_form(p.id, false))
+                }
+            }
+
             h1 { (p.title) }
             // The card list cuts the summary after two lines; here it is shown whole.
             p class="meta" style="margin-bottom: 1rem" { (p.summary) }
@@ -422,7 +471,7 @@ fn project_seo(p: &ProjectPage<'_>) -> Seo {
         description: p.summary.to_string(),
         path: project_page_href(p.slug, p.page),
         og_type: "article",
-        index: true,
+        index: !p.draft,
         breadcrumbs: vec![
             (SITE_NAME.to_string(), "/".to_string()),
             ("پروژه‌ها".to_string(), "/projects".to_string()),
@@ -632,6 +681,9 @@ pub fn admin_projects(rows: &[AdminProjectRow]) -> Html {
                                   href=(format!("/projects/{}", row.slug)) { (row.title) }
                                 div class="admin-project-meta" {
                                     (difficulty_badge(&row.difficulty))
+                                    @if !row.published {
+                                        (draft_badge())
+                                    }
                                     span { "آخرین ویرایش: " bdi dir="ltr" { (row.updated_at) } }
                                 }
                             }
@@ -640,6 +692,7 @@ pub fn admin_projects(rows: &[AdminProjectRow]) -> Html {
                                   href=(format!("/admin/projects/edit?id={}", row.id)) {
                                     "ویرایش"
                                 }
+                                (visibility_form(row.id, row.published))
                                 form method="post"
                                      action="/admin/projects/delete"
                                      data-confirm="آیا از حذف این پروژه مطمئن هستید؟" {
@@ -979,6 +1032,13 @@ fn project_form_view(
             div class="alert error" id="form-alert" role="alert" hidden[error.is_none()] {
                 @if let Some(err) = error {
                     (err)
+                }
+            }
+
+            @if !suggest {
+                p class="meta" {
+                    "پروژه‌ی جدید به‌صورت پیش‌نویس ذخیره می‌شود. انتشار و بازگشت به پیش‌نویس "
+                    "از «مدیریت پروژه‌ها» انجام می‌شود. ذخیره‌ی پروژه‌ی منتشرشده بلافاصله دیده می‌شود."
                 }
             }
 

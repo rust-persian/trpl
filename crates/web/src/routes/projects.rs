@@ -81,6 +81,13 @@ pub struct DeleteForm {
 }
 
 #[derive(Deserialize)]
+pub struct VisibilityForm {
+    pub id: i32,
+    /// `true` publishes, `false` turns the project back into a draft.
+    pub published: bool,
+}
+
+#[derive(Deserialize)]
 pub struct PreviewForm {
     pub body: String,
     /// The page that the preview shows. Missing means the first one.
@@ -306,7 +313,12 @@ pub async fn index(
 }
 
 async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, AppError> {
-    let mut projects = queries::list_projects(db).await?;
+    // Staff also see the drafts. Every kind of viewer has its own cache.
+    let mut projects = if viewer.is_staff() {
+        queries::list_projects(db).await?
+    } else {
+        queries::list_published_projects(db).await?
+    };
 
     // Easy first, then medium, then hard. Inside a level: oldest first.
     projects.sort_by_key(|p| (queries::difficulty_rank(&p.difficulty), p.id));
@@ -322,6 +334,7 @@ async fn render_index(db: &DatabaseConnection, viewer: Viewer) -> Result<Html, A
             title: p.title,
             summary: p.summary,
             difficulty: p.difficulty,
+            draft: !p.published,
         })
         .collect();
 
@@ -486,8 +499,10 @@ async fn render_project(
     page: usize,
     viewer: Viewer,
 ) -> Result<Html, AppError> {
+    // For a reader a draft is the same as a page that does not exist.
     let project = queries::project_by_slug(db, slug)
         .await?
+        .filter(|project| project.published || viewer.is_staff())
         .ok_or(AppError::NotFound)?;
     let chapters = load_chapters(db).await?;
     let prerequisites = prereq_links(&project.prerequisites, &chapters);
@@ -519,6 +534,7 @@ async fn render_project(
             page,
             total_pages,
             page_label: &page_label,
+            draft: !project.published,
         },
         viewer,
     ))
@@ -593,7 +609,8 @@ fn block_anchor(index: usize) -> String {
 pub(super) async fn project_entries(db: &DatabaseConnection) -> Result<Vec<Entry>, AppError> {
     let mut entries = Vec::new();
 
-    for project in queries::list_projects(db).await? {
+    // The search is the same for everyone, so a draft is never in it.
+    for project in queries::list_published_projects(db).await? {
         let entry = |path: String, anchor: String, text: String| Entry {
             place: project.title.clone(),
             path,
@@ -663,6 +680,7 @@ pub async fn admin_list(State(state): State<AppState>) -> Result<Html, AppError>
             slug: p.slug,
             title: p.title,
             difficulty: p.difficulty,
+            published: p.published,
             updated_at: p.updated_at.to_utc().format("%d/%m/%Y - %H:%M").to_string(),
         })
         .collect();
@@ -1005,6 +1023,23 @@ pub async fn edit_post(
         Err(e) if is_unique_violation(&e) => Ok(form_error(json, &data, &chapters, SLUG_TAKEN)),
         Err(e) => Err(AppError::Internal(e)),
     }
+}
+
+// ---------- admin: publish / back to draft ----------
+
+pub async fn visibility(
+    State(state): State<AppState>,
+    Extension(me): Extension<CurrentUser>,
+    Form(form): Form<VisibilityForm>,
+) -> Result<Response, AppError> {
+    if !queries::set_project_published(&state.db, me.id, form.id, form.published).await? {
+        return Err(AppError::NotFound);
+    }
+
+    // Cached pages and the search index must not keep the old state.
+    state.content_changed();
+
+    Ok(redirect_to_list())
 }
 
 // ---------- admin: delete ----------

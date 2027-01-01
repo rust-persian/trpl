@@ -184,6 +184,18 @@ pub async fn apply_project_suggestion<C: ConnectionTrait>(
     Ok(())
 }
 
+/// Is there an approved change of this project that is not in the repository yet?
+pub async fn has_uncommitted_project<C: ConnectionTrait>(db: &C, project_id: i32) -> Result<bool> {
+    let count = suggestions::Entity::find()
+        .filter(suggestions::Column::ProjectId.eq(project_id))
+        .filter(suggestions::Column::Status.eq(SUGGESTION_APPROVED))
+        .filter(suggestions::Column::CommitSha.is_null())
+        .count(db)
+        .await?;
+
+    Ok(count > 0)
+}
+
 /// A project that a staff member created or saved directly leaves the same
 /// trail as a suggestion (author and reviewer are the same person).
 ///

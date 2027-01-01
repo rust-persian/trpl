@@ -2,7 +2,13 @@ use anyhow::Result;
 use entity::projects;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter,
-    QueryOrder, Set,
+    QueryOrder, QuerySelect, Set, TransactionTrait,
+};
+
+use super::{
+    audit::log_action,
+    project_suggestions::{has_uncommitted_project, record_direct_project},
+    removals::{REMOVAL_PROJECT, record_removal},
 };
 
 /// The difficulty keys stored in the database, from easiest to hardest.
@@ -37,6 +43,75 @@ pub async fn list_projects(db: &DatabaseConnection) -> Result<Vec<projects::Mode
         .await?;
 
     Ok(rows)
+}
+
+/// What readers may see: drafts are left out.
+pub async fn list_published_projects(db: &DatabaseConnection) -> Result<Vec<projects::Model>> {
+    let rows = projects::Entity::find()
+        .filter(projects::Column::Published.eq(true))
+        .order_by_asc(projects::Column::Id)
+        .all(db)
+        .await?;
+
+    Ok(rows)
+}
+
+/// Publishes a draft, or turns a published project back into a draft.
+/// Returns `false` if no project with this id exists.
+pub async fn set_project_published(
+    db: &DatabaseConnection,
+    actor_id: i32,
+    id: i32,
+    published: bool,
+) -> Result<bool> {
+    // The change, its trail and the log line are saved together or not at all.
+    let txn = db.begin().await?;
+
+    // The lock makes a double click wait, so it is handled only once.
+    let Some(model) = projects::Entity::find_by_id(id)
+        .lock_exclusive()
+        .one(&txn)
+        .await?
+    else {
+        return Ok(false);
+    };
+
+    if model.published == published {
+        return Ok(true);
+    }
+
+    let mut active: projects::ActiveModel = model.into();
+    active.published = Set(published);
+    let project = active.update(&txn).await?;
+
+    let action = if published {
+        // The publisher needs a line to commit. Saves made while it was a
+        // draft are still waiting; if there is none, add one.
+        if !has_uncommitted_project(&txn, id).await? {
+            record_direct_project(&txn, actor_id, &project).await?;
+        }
+
+        "project.published"
+    } else {
+        // The file must leave the repository.
+        record_removal(&txn, actor_id, REMOVAL_PROJECT, &project.slug).await?;
+
+        "project.unpublished"
+    };
+
+    log_action(
+        &txn,
+        Some(actor_id),
+        action,
+        "project",
+        &id.to_string(),
+        &project.slug,
+    )
+    .await?;
+
+    txn.commit().await?;
+
+    Ok(true)
 }
 
 pub async fn project_by_slug(

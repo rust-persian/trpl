@@ -156,7 +156,7 @@ async fn baseline(apply: bool) -> Result<()> {
 
     let chapter_files = files.len();
 
-    for project in projects.values() {
+    for project in projects.values().filter(|project| project.published) {
         files.push((
             content::project_path(&project.slug)?,
             content::render_project(&ProjectDoc {
@@ -173,7 +173,10 @@ async fn baseline(apply: bool) -> Result<()> {
 
     println!(
         "baseline: {block_count} translated blocks in {chapter_files} chapter files, {} projects",
-        projects.len()
+        projects
+            .values()
+            .filter(|project| project.published)
+            .count()
     );
     println!("author of the commit: {}", author.name);
 
@@ -253,6 +256,11 @@ async fn plan(
             let Some(project) = projects.get(&suggestion.project_id) else {
                 return Ok(Plan::Skip("the project was deleted".to_string()));
             };
+
+            // Skipped items stay in the queue: they go out after publishing.
+            if !project.published {
+                return Ok(Plan::Skip("the project is still a draft".to_string()));
+            }
 
             let path = content::project_path(&project.slug)?;
             let text = content::render_project(&doc_of(&project.slug, suggestion));
@@ -479,8 +487,10 @@ async fn remove_deleted(
 
     let times = queue::translation_times(db).await?;
     let projects = queue::projects_by_id(db).await?;
+    // Only published projects belong in the repository.
     let slugs: HashSet<&str> = projects
         .values()
+        .filter(|project| project.published)
         .map(|project| project.slug.as_str())
         .collect();
 
@@ -596,7 +606,7 @@ async fn remove_deleted(
 
         let message = format!(
             "project: remove {slug}\n\n\
-             The project was deleted or got a new slug. Done by {}.\n",
+             The project was deleted, unpublished or got a new slug. Done by {}.\n",
             author.name
         );
 
@@ -681,14 +691,16 @@ async fn prune(apply: bool) -> Result<()> {
     }
 
     let projects = queue::projects_by_id(&db).await?;
+    // Only published projects belong in the repository.
     let slugs: HashSet<&str> = projects
         .values()
+        .filter(|project| project.published)
         .map(|project| project.slug.as_str())
         .collect();
 
     let mut change = removals::translations(&github, &head, |hash| !known.contains(hash)).await?;
 
-    if slugs.is_empty() {
+    if projects.is_empty() {
         println!("the database has no projects: project files are left alone");
     } else {
         change
