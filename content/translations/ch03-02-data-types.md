@@ -21,5 +21,8 @@
 <!-- block 6ee9d22ebeb3e7e6ac63b0540d2ff8269eb5df6950665baa7d18c6dbabcb6768 -->
 برای سایرِ انواعِ داده ، تعریف هایِ نوعِ متفاوتی خواهید دید.
 
+<!-- block 411a317973149c5ba85690eb4ff91d2f0fabe44acdd3423827e8d7dbea58feb1 -->
+### انواعِ اسکالر
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
