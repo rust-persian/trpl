@@ -42,5 +42,15 @@
 <!-- block 27e60e44ce11c63e9fe964be1cfa90724fb020fb3a1058e2249d3f6fd11e79a0 -->
 <span class="caption">جدول ۳-۱: انواعِ عدد صحیح در Rust</span>
 
+<!-- block c359f946b6e4cc6e2f3260f6f2e387d32d69bda7429e27967843e6892da03cdc -->
+|طول|با علامت|بدون علامت|
+|---|---|---|
+|۸ بیتی|`i8`|`u8`|
+|۱۶ بیتی|`i16`|`u16`|
+|۳۲ بیتی|`i32`|`u32`|
+|۶۴ بیتی|`i64`|`u64`|
+|۱۲۸ بیتی|`i128`|`u128`|
+|وابسته به معماری|`isize`|`usize`|
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
