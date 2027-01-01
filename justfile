@@ -114,3 +114,9 @@ release version:
     bash .github/release-notes.sh "$v" > /dev/null
     git tag -a "$v" -m "Release $v"
     git push origin "$v"
+
+# Translation with an AI model: prompt files per chapter, answers saved as drafts.
+# Example: just translate export ch03-02-data-types
+translate *args:
+    docker compose up -d --wait
+    cargo run -p translator -- {{args}}

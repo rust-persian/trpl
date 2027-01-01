@@ -1,0 +1,13 @@
+[package]
+name = "translator"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+book-core = { version = "0.1.0", path = "../core" }
+dotenvy = "0.15.7"
+entity = { version = "0.1.0", path = "../entity" }
+pulldown-cmark = "0.13.6"
+sea-orm = { version = "2.0", features = ["sqlx-postgres", "runtime-tokio-rustls"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }

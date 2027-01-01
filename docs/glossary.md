@@ -86,3 +86,4 @@
 - placeholder = placeholder (ترجمه نشود)
 - placeholders = placeholder ها (ترجمه نشود)
 - registry = رجیستری (registry)
+- unit type = unit (ترجمه نشود)
