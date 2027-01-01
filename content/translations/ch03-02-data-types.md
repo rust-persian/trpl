@@ -70,5 +70,14 @@
 <!-- block c5d68d5ef2e165065273f0470e7d3b438ac1a3b9c07d546208809f71b695e13d -->
 <span class="caption">جدول ۳-۲: لیترال‌های عدد صحیح در Rust</span>
 
+<!-- block fb818a65851f1c52ba2771c9d1d742d45e9b962d8137bc4094d4fabc28091dcb -->
+|لیترال‌های عددی|مثال|
+|---|---|
+|دسیمال (Decimal)|`98_222`|
+|هگزادسیمال (Hex)|`0xff`|
+|اکتال (Octal)|`0o77`|
+|باینری (Binary)|`0b1111_0000`|
+|بایت (فقط `u8`)|`b'A'`|
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
