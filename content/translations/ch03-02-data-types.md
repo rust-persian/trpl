@@ -29,5 +29,8 @@
 
 احتمالا با این موارد در زبان‌های برنامه‌نویسی دیگر آشنایی دارید. بیایید ببینیم آن‌ها در Rust چگونه کار می‌کنند.
 
+<!-- block 9f90c00e396bd4b94fa60a13da7e621ab81ad371254ddb4ef32bbb607d933843 -->
+#### انواع عدد صحیح
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
