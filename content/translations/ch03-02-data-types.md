@@ -91,5 +91,8 @@
 
 موقعیتِ اصلی استفاده از `isize` یا `usize` هم هنگام اندیس‌گذاری (indexing) روی نوعی مجموعه (collection) است.
 
+<!-- block c9e4e816d1d2f608a56ff07069be70c3f390fab52c1539abee1448d414b26986 -->
+##### سرریزِ عدد صحیح
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
