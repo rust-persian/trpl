@@ -5,7 +5,7 @@
 این فایل را ربات انتشار از روی پایگاه داده می‌سازد؛ دستی ویرایشش نکنید.
 فقط ترجمه‌های **بازبینی‌شده** شمرده می‌شوند، نه پیش‌نویس‌ها.
 
-**پیشرفت کل:** `██░░░░░░░░░░░░░░░░░░` 14٪ (636 از 4383 بخش)
+**پیشرفت کل:** `██░░░░░░░░░░░░░░░░░░` 14٪ (637 از 4383 بخش)
 
 **پروژه‌های عملی:** 0
 
@@ -21,7 +21,7 @@
 | `ch02-00-guessing-game-tutorial.md` | Programming a Guessing Game | 135 / 135 | 100% |
 | `ch03-00-common-programming-concepts.md` | Common Programming Concepts | 5 / 5 | 100% |
 | `ch03-01-variables-and-mutability.md` | Variables and Mutability | 32 / 32 | 100% |
-| `ch03-02-data-types.md` | Data Types | 12 / 73 | 16% |
+| `ch03-02-data-types.md` | Data Types | 13 / 73 | 17% |
 | `ch03-03-how-functions-work.md` | Functions | 9 / 48 | 18% |
 | `ch03-04-comments.md` | Comments | 2 / 9 | 22% |
 | `ch03-05-control-flow.md` | Control Flow | 12 / 76 | 15% |
