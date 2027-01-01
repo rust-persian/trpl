@@ -33,7 +33,9 @@
     --hl-error: #ff6b7a;
     --hl-warning: #f2c55c;
     --hl-success: #6aab73;
-    --hl-note: #16baac;
+    /* مثل cargo: note سبز و help فیروزه‌ای */
+    --hl-note: #6aab73;
+    --hl-help: #3fd0e0;
     --hl-info: #56a8f5;
 }
 
@@ -97,4 +99,5 @@
 .hl-ok { color: var(--hl-success); font-weight: 700; }
 .hl-gut { color: var(--hl-comment); }
 .hl-note { color: var(--hl-note); font-weight: 700; }
+.hl-help { color: var(--hl-help); font-weight: 700; }
 .hl-info { color: var(--hl-info); }

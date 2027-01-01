@@ -60,10 +60,27 @@ fn output_line(out: &mut String, line: &str, level: &mut &'static str) {
         escape_into(out, rest);
     } else if let Some(len) = gutter_len(trimmed) {
         emit(out, "hl-gut", &trimmed[..len]);
-        source_line(out, &trimmed[len..], level);
+
+        // A numbered line is source code, the others carry the markers.
+        if trimmed.starts_with(|c: char| c.is_ascii_digit()) {
+            out.push_str(&rust::highlight(&trimmed[len..]));
+        } else {
+            under_line(out, &trimmed[len..], level);
+        }
+    } else if let Some((len, class)) = diff_head(trimmed) {
+        emit(out, "hl-gut", &trimmed[..len]);
+        emit(out, class, &trimmed[len..]);
     } else if let Some((prefix, word)) = note_head(trimmed) {
+        let class = word_class(&trimmed[prefix..]).unwrap_or("hl-note");
+
+        // `help:` at the start of a line opens its own message;
+        // `= help:` belongs to the message above.
+        if prefix == 0 {
+            *level = class;
+        }
+
         emit(out, "hl-gut", &trimmed[..prefix]);
-        emit(out, "hl-note", &trimmed[prefix..prefix + word]);
+        emit(out, class, &trimmed[prefix..prefix + word]);
         escape_into(out, &trimmed[prefix + word..]);
     } else if let Some((word, rest)) = cargo_status(trimmed) {
         emit(out, "hl-ok", word);
@@ -130,17 +147,103 @@ fn gutter_len(line: &str) -> Option<usize> {
     }
 }
 
-/// The text after the gutter: a source line or a marker line (`^^^ label`).
-fn source_line(out: &mut String, rest: &str, level: &str) {
-    let code = rest.trim_start();
+/// `3 - old` and `3 + new` of a suggested change.
+/// Returns the length of the line number and the color of the rest.
+fn diff_head(line: &str) -> Option<(usize, &'static str)> {
+    let after_digits = line.trim_start_matches(|c: char| c.is_ascii_digit());
+    let sign = after_digits.trim_start();
 
-    escape_into(out, &rest[..rest.len() - code.len()]);
+    // There must be a number, then a space, then the sign.
+    if after_digits.len() == line.len() || sign.len() == after_digits.len() {
+        return None;
+    }
 
-    match code.chars().next() {
-        Some('^') => emit(out, level, code),
-        Some('-') => emit(out, "hl-info", code),
-        Some('+') => emit(out, "hl-ok", code),
-        _ => out.push_str(&rust::highlight(code)),
+    let class = match sign.chars().next()? {
+        '-' => "hl-err",
+        '+' | '~' => "hl-ok",
+        _ => return None,
+    };
+
+    if sign.len() > 1 && !sign[1..].starts_with(' ') {
+        return None;
+    }
+
+    Some((line.len() - sign.len(), class))
+}
+
+/// The color of a text that starts with `help:` or `note:`.
+fn word_class(text: &str) -> Option<&'static str> {
+    if text.starts_with("help:") {
+        Some("hl-help")
+    } else if text.starts_with("note:") {
+        Some("hl-note")
+    } else {
+        None
+    }
+}
+
+fn is_mark(c: char) -> bool {
+    matches!(c, '^' | '-' | '+' | '~')
+}
+
+/// A line under the source: `^^^^ help: …`, `---- label`, `+++` or `|___^`.
+fn under_line(out: &mut String, rest: &str, level: &str) {
+    let start = rest
+        .find(|c: char| !matches!(c, ' ' | '|' | '_' | '/'))
+        .unwrap_or(rest.len());
+    let (lead, mut tail) = rest.split_at(start);
+
+    if !tail.starts_with(is_mark) {
+        if word_class(tail).is_some() {
+            escape_into(out, lead);
+            label(out, tail, None);
+        } else {
+            out.push_str(&rust::highlight(rest));
+        }
+
+        return;
+    }
+
+    // `_` and `/` are part of a marker that spans several lines.
+    if lead.contains(['_', '/']) {
+        emit(out, level, lead);
+    } else {
+        escape_into(out, lead);
+    }
+
+    let mut color = level;
+
+    while let Some(mark) = tail.chars().next().filter(|&c| is_mark(c)) {
+        color = match mark {
+            '^' => level,
+            '-' => "hl-info",
+            _ => "hl-ok",
+        };
+
+        let run = tail.find(|c: char| c != mark).unwrap_or(tail.len());
+        emit(out, color, &tail[..run]);
+        tail = &tail[run..];
+
+        let gap = tail
+            .find(|c: char| !matches!(c, ' ' | '|'))
+            .unwrap_or(tail.len());
+        escape_into(out, &tail[..gap]);
+        tail = &tail[gap..];
+    }
+
+    label(out, tail, Some(color));
+}
+
+/// The text after the markers. `help:` and `note:` have their own color,
+/// any other label has the color of its marker.
+fn label(out: &mut String, text: &str, marker: Option<&str>) {
+    if text.is_empty() {
+        return;
+    }
+
+    match word_class(text).or(marker) {
+        Some(class) => emit(out, class, text),
+        None => escape_into(out, text),
     }
 }
 

@@ -594,11 +594,6 @@
     color: var(--code-muted);
 }
 
-.prose-content .out-err { color: var(--hl-error); }
-.prose-content .out-warn { color: var(--hl-warning); }
-.prose-content .out-note { color: var(--hl-note); }
-.prose-content .out-gut { color: var(--code-muted); }
-
 /* خطوط مخفی (مثل mdbook): پیش‌فرض پنهان، با دکمه‌ی چشم کم‌رنگ دیده می‌شوند */
 .prose-content pre .boring {
     display: none;

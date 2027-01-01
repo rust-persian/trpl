@@ -111,28 +111,145 @@ function cleanStderr(text) {
         .trim();
 }
 
+// ---------- رنگ‌آمیزی پیام‌های کامپایلر، مثل cargo ----------
+// کلاس‌های hl-* در highlight.css تعریف شده‌اند. همین قواعد برای بلوک‌های
+// console کتاب در crates/core/src/highlight/console.rs هم پیاده شده است.
+const LEVEL_CLASS = {
+    error: "hl-err",
+    warning: "hl-warn",
+    note: "hl-note",
+    help: "hl-help",
+};
+
+// متن کنار علامت‌ها: اگر با help: یا note: شروع شود رنگ خودش را می‌گیرد،
+// وگرنه همرنگ علامت قبلش می‌شود.
+function labelPart(text, fallback) {
+    const match = text.match(/^(help|note):/);
+
+    return [text, match ? LEVEL_CLASS[match[1]] : fallback];
+}
+
+// خطی که زیر کد می‌آید: «^^^^ help: …»، «---- …»، «+++» یا «|___^».
+function markerParts(text, level) {
+    const [, lead, rest] = text.match(/^([\s|_/]*)(.*)$/);
+
+    if (!/^[\^\-+~]/.test(rest)) {
+        return [[lead, ""], labelPart(rest, "")];
+    }
+
+    // خط زیر و اریب، بخشی از علامتِ چندخطی است.
+    const parts = [[lead, /[_/]/.test(lead) ? level : ""]];
+    const [, marks, label] = rest.match(/^((?:[\^\-+~]+[\s|]*)+)(.*)$/);
+    let color = level;
+
+    for (const piece of marks.split(/(\^+|-+|\++|~+)/)) {
+        if (/^[\s|]*$/.test(piece)) {
+            parts.push([piece, ""]);
+            continue;
+        }
+
+        if (piece[0] === "^") color = level;
+        else if (piece[0] === "-") color = "hl-info";
+        else color = "hl-ok";
+
+        parts.push([piece, color]);
+    }
+
+    parts.push(labelPart(label, color));
+
+    return parts;
+}
+
+// یک خط خروجی را به تکه‌های [متن، کلاس] می‌شکند. state.level سطح پیامی است
+// که داخلش هستیم و رنگ ^^^^ را تعیین می‌کند.
+function diagnosticParts(line, state) {
+    const body = line.trimStart();
+    const indent = line.slice(0, line.length - body.length);
+    let match;
+
+    // سرخط پیام: error[E0382]: یا warning: یا help:
+    match = body.match(/^(error|warning|note|help)(\[\w+])?:/);
+    if (match) {
+        state.level = LEVEL_CLASS[match[1]];
+
+        // خطا و هشدار کل خط را رنگ می‌کنند؛ note و help فقط همان کلمه را.
+        if (match[1] === "error" || match[1] === "warning") {
+            return [[line, state.level]];
+        }
+
+        return [
+            [indent, ""],
+            [match[0], state.level],
+            [body.slice(match[0].length), ""],
+        ];
+    }
+
+    // = note: … و = help: …
+    match = body.match(/^(= )(note|help):/);
+    if (match) {
+        return [
+            [indent + match[1], "hl-gut"],
+            [`${match[2]}:`, LEVEL_CLASS[match[2]]],
+            [body.slice(match[0].length), ""],
+        ];
+    }
+
+    if (body.startsWith("-->")) {
+        return [[line, "hl-gut"]];
+    }
+
+    // پیشنهاد تغییر: «3 - قدیمی» و «3 + جدید»
+    match = body.match(/^(\d+\s+)([-+~])(\s.*)?$/);
+    if (match) {
+        return [
+            [indent + match[1], "hl-gut"],
+            [match[2] + (match[3] ?? ""), match[2] === "-" ? "hl-err" : "hl-ok"],
+        ];
+    }
+
+    // خط‌های «3 | کد» و «  | ^^^^»
+    match = body.match(/^(\d*)(\s*\|)(.*)$/);
+    if (match) {
+        const [, number, bar, rest] = match;
+        const gutter = [indent + number + bar, "hl-gut"];
+
+        // خط شماره‌دار خودِ کد است و رنگ نمی‌گیرد.
+        if (number) {
+            return [gutter, [rest, ""]];
+        }
+
+        return [gutter, ...markerParts(rest, state.level)];
+    }
+
+    return [[line, ""]];
+}
+
 // ---------- پنل خروجی زیر کد ----------
-function appendLines(parent, text) {
+// diagnostics: فقط برای stderr؛ چاپ خودِ برنامه (stdout) رنگ نمی‌شود.
+function appendLines(parent, text, diagnostics) {
+    const state = { level: "hl-err" };
+
     for (const line of text.split("\n")) {
         const row = document.createElement("div");
         row.className = "out-line";
 
-        const trimmed = line.trimStart();
+        if (line === "") {
+            // یک خط خالی بدون محتوا ارتفاعش صفر می‌شود؛ فاصله‌ی ثابت می‌گذاریم.
+            row.textContent = "\u00a0";
+        } else if (!diagnostics) {
+            row.textContent = line;
+        } else {
+            for (const [piece, className] of diagnosticParts(line, state)) {
+                if (!piece) continue;
 
-        if (/^error([\[:])/.test(trimmed)) {
-            row.classList.add("out-err");
-        } else if (/^warning([\[:])/.test(trimmed)) {
-            row.classList.add("out-warn");
-        } else if (/^(note|help):/.test(trimmed)) {
-            row.classList.add("out-note");
-        } else if (trimmed.startsWith("-->")) {
-            row.classList.add("out-gut");
-        } else if (/^\d*\s*\|\s*[\^-]/.test(trimmed)) {
-            row.classList.add("out-err");
+                // فقط textContent: خروجی برنامه هرگز به‌عنوان HTML خوانده نمی‌شود.
+                const span = document.createElement("span");
+                span.className = className;
+                span.textContent = piece;
+                row.appendChild(span);
+            }
         }
 
-        // یک خط خالی بدون محتوا ارتفاعش صفر می‌شود؛ فاصله‌ی ثابت می‌گذاریم.
-        row.textContent = line === "" ? "\u00a0" : line;
         parent.appendChild(row);
     }
 }
@@ -185,7 +302,7 @@ function showOutput(pre, state, statusText, parts) {
         const block = document.createElement("div");
 
         block.className = part.className;
-        appendLines(block, part.text);
+        appendLines(block, part.text, part.className === "out-stderr");
         body.appendChild(block);
     }
 }
