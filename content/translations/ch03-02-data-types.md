@@ -24,5 +24,10 @@
 <!-- block 411a317973149c5ba85690eb4ff91d2f0fabe44acdd3423827e8d7dbea58feb1 -->
 ### انواعِ اسکالر
 
+<!-- block 122c8d4bb510a2717246adb364f62e64c33b8f07d18d457f1402f5ecc4976406 -->
+نوعِ *اسکالر* (scalar type) ، نشان‌دهنده‌ی مقداری واحد است ؛ زبان Rust چهار نوع اسکالر اصلی دارد: اعداد صحیح (integers) ، اعداد ممیز شناور (floating-point numbers) ، مقادیر بولین (Booleans) و کاراکترها (characters).
+
+احتمالا با این موارد در زبان‌های برنامه‌نویسی دیگر آشنایی دارید. بیایید ببینیم آن‌ها در Rust چگونه کار می‌کنند.
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
