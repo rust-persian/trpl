@@ -1,7 +1,7 @@
 <!-- Persian translation of ch03-02-data-types.md. Every block is marked with the hash of its English source. Written by the publisher; do not edit by hand. -->
 
 <!-- block d3c068d4381e56fa1886e775d00b496193c668d1ccd07b161ce3feeab8542d44 -->
-## انواع داده
+## انواعِ داده
 
 <!-- block 3d34c1fbc895ceddbfde4c0288604c3fa4e19c6bab2b9463a542885c86467813 -->
 هر مقدار در Rust دارای *نوع داده‌ی* مشخصی است که به Rust می‌گوید چه نوع داده‌ای تعیین شده تا بداند چگونه باید با آن داده کار کند.
