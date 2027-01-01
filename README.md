@@ -1,10 +1,16 @@
 # TRPL in Persian
 
+[![Static Badge](https://img.shields.io/badge/Rust%20Edition-2024-blue?logo=rust)](https://rust-lang.org)
+[![Static Badge](https://img.shields.io/badge/Rust-1.101+-blue?logo=rust)](https://rust-lang.org)
+[![CI](https://github.com/rust-persian/trpl/actions/workflows/ci.yml/badge.svg)](https://github.com/rust-persian/trpl/actions/workflows/ci.yml)
+[![Security audit](https://github.com/rust-persian/trpl/actions/workflows/audit.yml/badge.svg)](https://github.com/rust-persian/trpl/actions/workflows/audit.yml)
+[![Check upstream](https://github.com/rust-persian/trpl/actions/workflows/upstream-check.yml/badge.svg)](https://github.com/rust-persian/trpl/actions/workflows/upstream-check.yml)
+
 ترجمه فارسی کتاب The Rust Programming Language، همگام با مخزن اصلی.
 
 ## پیش‌نیازها
 
-- [Rust](https://rust-lang.org): `v1.100+`
+- [Rust](https://rust-lang.org): `v1.101+`
 - [Docker](https://docker.com)
 - just
 - bacon
@@ -45,6 +51,7 @@ just stop    # توقف دیتابیس
 - بخش `crates/publisher`: کامیت تغییرات مشارکت کنندگان و ادمین ها توسط ربات در گیت هاب
 - بخش `crates/entity`: مدل های پایگاه داده که توسط sea-orm تولید می شوند
 - بخش `crates/migration`: مایگریشن های پایگاه داده که توسط sea-orm اجرا می شوند
+- بخش `crates/translator`: ابزار کمک کننده به فرایند ترجمه توسط هوش مصنوعی
 
 ## ورود با GitHub (راه‌اندازی)
 
