@@ -1,10 +1,11 @@
 //! The core logic of the project: splitting Markdown into blocks,
-//! hashing them, rendering them to HTML and comparing two texts.
+//! hashing them, rendering them to HTML, comparing two texts and searching.
 
 mod block;
 mod code;
 mod highlight;
 mod render;
+pub mod search;
 mod similar;
 
 pub use block::{Block, BlockKind, hash_source, split_blocks};

@@ -1,5 +1,6 @@
 //! The router. Every group of pages has its own file:
 //! - `reader`: the public pages (index and chapters),
+//! - `search`: the search in the book and the projects,
 //! - `projects`: the project cards, the project pages and their admin pages,
 //! - `login`: login and logout,
 //! - `admin`, `users`, `drafts`, `orphans`, `translate`: the admin pages,
@@ -48,6 +49,7 @@ mod projects;
 pub(crate) mod rate_limit;
 mod reader;
 mod review;
+pub(crate) mod search;
 mod seo;
 mod suggest;
 pub(crate) mod text;
@@ -214,6 +216,7 @@ pub fn router(state: AppState) -> Router {
     let app = Router::new()
         .route("/", get(reader::index))
         .route("/book/{page}", get(reader::chapter))
+        .route("/search", get(search::results))
         .route("/projects", get(projects::index))
         .route("/projects/{slug}", get(projects::show))
         .route("/health", get(health))

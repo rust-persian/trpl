@@ -10,7 +10,11 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Redirect, Response},
 };
-use book_core::{Block, BlockKind, link_definitions, render_html, split_blocks};
+use book_core::{
+    Block, BlockKind, link_definitions, render_html,
+    search::{code_text, plain_text},
+    split_blocks,
+};
 use maud::{Html, html};
 use sea_orm::{DatabaseConnection, TransactionTrait};
 use serde::{Deserialize, Serialize};
@@ -18,7 +22,8 @@ use serde::{Deserialize, Serialize};
 use super::{
     cache::cached_page_for,
     outline::register_heading,
-    reader::viewer_of,
+    reader::{viewer_of, with_id},
+    search::{Entry, Text},
     text::{heading_text, index_position, page_href, persian_digits},
 };
 use crate::{
@@ -528,7 +533,7 @@ fn render_pages(
     for (number, page_blocks) in (1..).zip(pages) {
         let is_current = number == current;
 
-        for block in page_blocks {
+        for (index, block) in page_blocks.iter().enumerate() {
             let is_heading = matches!(block.kind(), BlockKind::Heading);
 
             if !is_current && !is_heading {
@@ -556,12 +561,87 @@ fn render_pages(
             }
 
             if is_current && !html.is_empty() {
+                // A heading has its own `id`; the others get one for the search.
+                if !is_heading {
+                    html = with_id(&html, &block_anchor(index));
+                }
                 blocks.push(html);
             }
         }
     }
 
     (blocks, outline)
+}
+
+/// The `id` of a block of a project page; `index` counts inside the page.
+fn block_anchor(index: usize) -> String {
+    format!("s-{index}")
+}
+
+// ---------- the texts for the search ----------
+
+/// Every project: one entry for its title and summary, and one per block.
+/// Pages and anchors are made the same way as in `render_pages`.
+pub(super) async fn project_entries(db: &DatabaseConnection) -> Result<Vec<Entry>, AppError> {
+    let mut entries = Vec::new();
+
+    for project in queries::list_projects(db).await? {
+        let entry = |path: String, anchor: String, text: String| Entry {
+            place: project.title.clone(),
+            path,
+            anchor,
+            text: Text::new(text),
+            original: None,
+            is_code: false,
+            is_project: true,
+            is_title: false,
+        };
+
+        entries.push(Entry {
+            is_title: true,
+            ..entry(
+                views::project_page_href(&project.slug, 1),
+                String::new(),
+                format!("{}. {}", project.title, project.summary),
+            )
+        });
+
+        let link_defs = link_definitions(&project.body);
+        let pages = paginate(split_blocks(&project.body));
+        // The same numbering of repeated headings as on the page.
+        let mut used = HashSet::new();
+
+        for (number, page_blocks) in (1..).zip(&pages) {
+            for (index, block) in page_blocks.iter().enumerate() {
+                let path = views::project_page_href(&project.slug, number);
+
+                match block.kind() {
+                    BlockKind::Heading => {
+                        let mut html = render_project_block(block, &link_defs);
+
+                        if let Some(heading) = register_heading(&mut html, &mut used) {
+                            entries.push(Entry {
+                                is_title: true,
+                                ..entry(path, heading.id, heading.text)
+                            });
+                        }
+                    }
+                    BlockKind::Code => entries.push(Entry {
+                        is_code: true,
+                        ..entry(path, block_anchor(index), code_text(block.source()))
+                    }),
+                    BlockKind::Html | BlockKind::Other => {}
+                    _ => entries.push(entry(
+                        path,
+                        block_anchor(index),
+                        plain_text(block.source(), &link_defs),
+                    )),
+                }
+            }
+        }
+    }
+
+    Ok(entries)
 }
 
 // ---------- admin: the list ----------

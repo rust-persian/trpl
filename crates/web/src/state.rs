@@ -9,6 +9,7 @@ use crate::{
         avatars::{self, AvatarCache},
         cache::CachedPage,
         rate_limit::RateLimiter,
+        search::{self, IndexCache},
     },
 };
 
@@ -18,6 +19,8 @@ pub struct AppState {
     // keys: "public:index", "admin:index", "public:chapter:<page>", "admin:chapter:<page>".
     // The admin variant contains edit controls, so it must never be served to visitors.
     pub pages: Cache<String, CachedPage>,
+    /// The prepared texts of the search (see `routes/search.rs`).
+    pub search_index: IndexCache,
     /// GitHub profile photos (see `routes/avatars.rs`).
     pub avatars: AvatarCache,
     /// Adds the `Secure` flag to the session cookie (use it behind HTTPS).
@@ -62,6 +65,7 @@ impl AppState {
         Self {
             db,
             pages,
+            search_index: search::new_cache(),
             avatars: avatars::new_cache(),
             cookie_secure,
             login_limiter: LoginLimiter::new(),

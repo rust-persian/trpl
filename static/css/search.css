@@ -1,0 +1,229 @@
+/* ===== جستجو =====
+   پنجره‌ی جستجو، فهرست نتیجه‌ها و رنگی شدن کلمه در صفحه‌ی مقصد. */
+
+.search-input {
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 0.9rem;
+    font: inherit;
+    color: var(--foreground);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 0.75rem;
+}
+
+.search-scopes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+/* عنوان گروه فقط برای صفحه‌خوان */
+.search-scopes legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.search-scopes label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    cursor: pointer;
+}
+
+/* تا وقتی search.js دکمه را فعال نکرده، دیده نمی‌شود */
+.site-header .search-button[hidden] {
+    display: none;
+}
+
+.search-count {
+    margin-block: 1.25rem 0.75rem;
+    color: var(--muted);
+}
+
+.search-results {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.search-results li {
+    min-width: 0;
+}
+
+.search-hit {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.8rem 1rem;
+    color: var(--foreground);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+}
+
+.search-hit:hover {
+    border-color: var(--accent);
+}
+
+.search-place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.search-tag {
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.search-text,
+.search-hidden {
+    overflow-wrap: anywhere;
+}
+
+.search-hidden {
+    color: var(--muted);
+}
+
+.search-code {
+    display: block;
+    padding: 0.6rem 0.8rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    white-space: pre;
+    text-align: left;
+    color: var(--code-fg);
+    background: var(--code-bg);
+    border-radius: 0.5rem;
+}
+
+.search-hit mark {
+    color: inherit;
+    background: color-mix(in srgb, var(--warning) 35%, transparent);
+    border-radius: 0.2rem;
+}
+
+/* ---------- صفحه‌ی مقصد ---------- */
+
+/* search.js با CSS Custom Highlight API کلمه‌ها را رنگی می‌کند،
+   بدون دست زدن به HTML صفحه. */
+::highlight(search) {
+    background-color: color-mix(in srgb, var(--warning) 45%, transparent);
+}
+
+/* کادر دور بلوکی که از نتیجه‌ی جستجو به آن رسیده‌ایم. سه ثانیه می‌ماند
+   (هم‌زمان با MARK_TIME در search.js) و در ثانیه‌ی آخر محو می‌شود. */
+.search-target {
+    outline: 3px solid var(--warning);
+    outline-offset: 4px;
+    border-radius: 0.5rem;
+    animation: search-target-fade 3s ease-in forwards;
+}
+
+@keyframes search-target-fade {
+    0%,
+    65% {
+        outline-color: var(--warning);
+    }
+    100% {
+        outline-color: transparent;
+    }
+}
+
+.prose-content [id^="c-"],
+.prose-content [id^="s-"] {
+    scroll-margin-top: 6rem;
+}
+
+/* ---------- پنجره‌ی جستجو ---------- */
+.search-dialog {
+    width: min(42rem, calc(100vw - 1.5rem));
+    max-height: min(36rem, 80dvh);
+    margin: 10dvh auto auto;
+    padding: 0;
+    color: var(--foreground);
+    background: var(--background);
+    border: 1px solid var(--border-strong);
+    border-radius: 1rem;
+    box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.3);
+}
+
+/* فقط وقتی باز است flex شود؛ وگرنه پنجره‌ی بسته هم دیده می‌شود. */
+.search-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.search-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+/* صفحه‌ی پشت پنجره اسکرول نشود */
+.search-open {
+    overflow: hidden;
+}
+
+.search-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.search-dialog-head form {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.search-dialog .search-scopes {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+}
+
+.search-close {
+    flex: none;
+    height: 2.75rem;
+    padding: 0 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+}
+
+.search-dialog-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 0.75rem 0.75rem;
+}
+
+.search-dialog-body > p {
+    margin-block: 0.75rem;
+}
+
+.search-hit.is-selected {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}

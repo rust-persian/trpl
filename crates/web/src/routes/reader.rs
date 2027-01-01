@@ -13,6 +13,7 @@ use serde_json::json;
 use super::{
     cache::cached_page_for,
     outline::register_heading,
+    search::code_anchor,
     text::{heading_text, index_position, page_href, persian_digits, translate_url},
 };
 use crate::{
@@ -414,6 +415,10 @@ fn render_block(
 
     let html = if translated {
         security::sanitize_html(&raw_html)
+    } else if matches!(kind, BlockKind::Code) {
+        // Translatable blocks get their `id` from the view; a code block has
+        // no wrapper, so the search needs one on the `<pre>` itself.
+        with_id(&raw_html, &code_anchor(block.position))
     } else {
         raw_html
     };
@@ -428,6 +433,16 @@ fn render_block(
         delete_hash,
         reviewed,
         status_hash,
+    }
+}
+
+/// Adds `id="…"` to the first tag of `html`.
+pub(super) fn with_id(html: &str, id: &str) -> String {
+    match html.find([' ', '>']) {
+        Some(at) if html.starts_with('<') => {
+            format!("{} id=\"{id}\"{}", &html[..at], &html[at..])
+        }
+        _ => html.to_string(),
     }
 }
 

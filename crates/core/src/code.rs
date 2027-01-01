@@ -62,7 +62,7 @@ fn highlight_rust(code: &str) -> (String, bool) {
 /// Rustdoc rules: `# code` is hidden, `## code` shows as `# code`.
 /// Cuts the code into runs of lines with the same state:
 /// `(is_hidden, text)`. The `# ` marker is removed from hidden lines.
-fn split_hidden_segments(text: &str) -> Vec<(bool, String)> {
+pub(crate) fn split_hidden_segments(text: &str) -> Vec<(bool, String)> {
     let mut segments: Vec<(bool, String)> = Vec::new();
 
     for line in text.split_inclusive('\n') {

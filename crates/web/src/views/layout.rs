@@ -4,6 +4,7 @@ use maud::{DOCTYPE, Html, html};
 use super::{
     assets::{asset, stylesheet_url},
     icons,
+    search::search_dialog,
     seo::Seo,
 };
 use crate::auth::{LOGIN_PATH, LOGOUT_PATH};
@@ -204,6 +205,8 @@ fn page(
                 script src=(asset("/static/js/toc.js")) defer {}
                 script src=(asset("/static/js/outline.js")) defer {}
                 script src=(asset("/static/js/project-more.js")) defer {}
+                // After code-copy.js: it may press the eye button of a code block.
+                script src=(asset("/static/js/search.js")) defer {}
                 // The translation form and the edit toggle are for every
                 // logged-in user (staff edit, contributors suggest).
                 @if viewer.is_member() {
@@ -227,6 +230,7 @@ fn page(
                 (body)
                 (footer())
                 (scroll_buttons())
+                (search_dialog())
             }
         }
     }
@@ -260,6 +264,12 @@ fn header(account: Option<Viewer>) -> Html {
                 a href="/projects" class="nav-item" title="پروژه‌ها" {
                     (icon(icons::PROJECTS))
                     span class="nav-label" { "پروژه‌ها" }
+                }
+                // Hidden until `search.js` can really open the window.
+                button type="button" class="nav-item search-button" hidden
+                       title="جستجو (/ یا Ctrl+K)" {
+                    (icon(icons::SEARCH))
+                    span class="nav-label" { "جستجو" }
                 }
                 (theme_button())
                 @match account {

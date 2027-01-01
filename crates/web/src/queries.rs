@@ -6,6 +6,7 @@
 //! - `orphans`: translations whose block is gone,
 //! - `projects`: the project cards and their texts,
 //! - `removals`: deletions that must also leave the repository,
+//! - `search`: all texts, for the search index,
 //! - `users`: the admin users.
 
 mod audit;
@@ -16,6 +17,7 @@ mod orphans;
 mod project_suggestions;
 mod projects;
 mod removals;
+mod search;
 mod suggestions;
 mod translations;
 mod users;
@@ -46,6 +48,7 @@ pub use removals::{
     REMOVAL_PROJECT, delete_project_as_staff, delete_translation_as_staff,
     delete_translations_as_staff, record_removal,
 };
+pub use search::{all_blocks_of, all_translations};
 pub use suggestions::{
     SUGGESTION_APPROVED, SUGGESTION_PENDING, SUGGESTION_REJECTED, apply_translation, count_pending,
     count_pending_of, edit_suggestion, lock_suggestion, pending_hashes_of, pending_suggestion_of,
