@@ -39,5 +39,8 @@
 
 جدول ۳-۱ انواعِ عدد صحیح داخلی (built-in) زبان Rust را نشان می‌دهد. می‌توانیم هریک از این موارد را برای تعریف نوعِ مقدارِ عدد صحیح استفاده کنیم.
 
+<!-- block 27e60e44ce11c63e9fe964be1cfa90724fb020fb3a1058e2249d3f6fd11e79a0 -->
+<span class="caption">جدول ۳-۱: انواعِ عدد صحیح در Rust</span>
+
 <!-- block ebb0dc5db82a86cb9ca177bdd9c3edf6922a1c3132c2b23fe80c727e7f707faa -->
 <span class="filename">نام فایل: src/main.rs</span>
